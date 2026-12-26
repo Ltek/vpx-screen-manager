@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.26.23
+
+- **MediaLoop is looked after too.** The update check (when the page opens, and **Check for update**) also looks for a
+  newer MediaLoop plugin, with a button to install or update it (the old copy is kept in `_previous`), and **Set up
+  MediaLoop** when VPX is not set to use it. Without MediaLoop the fitted DMD positions are not used.
+
 ## v2026.12.26.22
 
 - **The PuP pack's FullDMD media is measured.** When a table's PuP pack draws the DMD screen (its FullDMD screen, else its DMD screen, in `screens.pup`), that is what VPX 10.9 shows, so the fitter now measures the pack's own file (for example `TRON-NEON\PuPAlphas\TRON_FullDMD.png`) and not `medias\(ScoreView) *`. Before, a table like Tron Neon got a box measured on its Popper video, which VPX never shows. Tables without such a pack are measured as before. Those that have one are measured again by the next Scan New.

@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Any
 
 import fitter_measure as fm
+import fitter_medialoop as ml
 import fitter_selfupdate as upd
 from fitter_version import VERSION
 
@@ -1072,6 +1073,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.check_update or a.update:
         info = upd.check(VERSION)
         print(info["text"])
+        print(ml.status(Path(a.tables), a.vpx_root)["text"])
         if a.update and info["status"] == "newer":
             z = upd.download(info, HERE / "_update")
             upd.stage(z, HERE)
@@ -1133,6 +1135,7 @@ def main(argv: list[str] | None = None) -> int:
 def self_test() -> None:
     fm.self_test()
     upd.self_test()
+    ml.self_test()
     import fitter_ui
 
     fitter_ui.self_test()

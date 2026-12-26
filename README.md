@@ -70,6 +70,13 @@ It needs **ffmpeg**, and finds it by itself: `tools\ffmpeg.exe` next to the app,
 
 By default it reads `C:\vPinball\VPinballX\Tables` (`--tables` to change) and a 1280x720 DMD screen (`--screen`).
 
+## MediaLoop
+
+The fitted positions are used by the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin. Where DMD Fitter looks
+for its own update, it looks for MediaLoop's too, and offers **Install MediaLoop** or **Update MediaLoop** (the old copy
+is kept in `<VPX>\_previous`) and **Set up MediaLoop**, which switches it on and ranks it above Nixie in
+`VPinballX.ini` after a backup. Close VPX first. Both buttons ask before they change anything.
+
 ## Updates
 
 The page shows **Update & restart** when GitHub has a newer version. From the command line: `run_fitter.bat --check-update`, and `--update` downloads it and installs it the next time you start `run_fitter.bat` (the files it replaces are kept in `_previous\last`).

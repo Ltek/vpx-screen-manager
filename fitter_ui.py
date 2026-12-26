@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
+import fitter_medialoop as ml
 import fitter_selfupdate as upd
 import vpx_dmd_fitter as core
 from fitter_version import VERSION
@@ -354,9 +355,13 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                     r["vpx_now"], r["do"], r["note"] = list(r["new"]), False, "applied"
                     r["applied_at"], r["applied_match"] = datetime.now().strftime("%Y%m%d-%H%M%S"), True
         return {"message": f"Applied {len(pick)} table(s): {len(done)} file(s) written, each backed up first.", "done": done}
-    if path == "/api/update-check":
+    if path == "/api/update-check":  # the app and MediaLoop, at the same time
         st.update = upd.check(VERSION)
-        return st.update
+        return {**st.update, "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
+    if path == "/api/medialoop-update":
+        return {"message": ml.update(Path(st.a.tables), st.a.vpx_root), "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
+    if path == "/api/medialoop-setup":
+        return {"message": ml.setup(Path(st.a.tables), st.a.vpx_root), "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
     if path == "/api/update":
         info = st.update if st.update and st.update.get("status") == "newer" else upd.check(VERSION)
         if info.get("status") != "newer":
@@ -523,6 +528,9 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <h1>VPX DMD Fitter</h1><span id="ver">v__VERSION__</span></div><span id="upd" class="small"></span>
 <button id="chk-btn" title="Look on GitHub for a newer version now">Check for update</button>
 <button id="upd-btn" style="display:none">Update &amp; restart</button>
+<span id="ml-text" class="small muted"></span>
+<button id="ml-btn" style="display:none"></button>
+<button id="ml-set" style="display:none" title="Switch the plugin on and rank it above Nixie in VPinballX.ini">Set up MediaLoop</button>
 <button id="stop-btn" title="Stop the app (it also stops by itself a few minutes after you close this page)">Stop</button></header>
 <main>
 <div id="banner"></div>
@@ -888,11 +896,30 @@ $('undo').onclick = () => guard(async () => {
   if (!confirm(`Put back what this app changed for ${TICK.size} table(s)?`)) return;
   const r = await api('/api/undo', {tables:[...TICK]}); banner(r.message + ' Scan them again to see the positions now.', 'ok');
 });
+function showMediaLoop(m) {
+  $('ml-text').innerHTML = m.newer || !m.found ? `<span class="warn">${esc(m.text || '')}</span>` : esc(m.text || '');
+  $('ml-btn').style.display = m.newer && m.newest ? '' : 'none';
+  $('ml-btn').textContent = m.installed ? 'Update MediaLoop' : 'Install MediaLoop';
+  $('ml-set').style.display = m.setup ? '' : 'none';
+}
+async function mediaLoop(path) {
+  $('ml-btn').disabled = $('ml-set').disabled = true;
+  try { const r = await api(path); showMediaLoop(r.medialoop); banner(r.message, 'ok'); }
+  finally { $('ml-btn').disabled = $('ml-set').disabled = false; }
+}
+$('ml-btn').onclick = () => guard(async () => {
+  if (confirm('Install the newest MediaLoop into VPX? Close VPX first. An existing copy is kept in _previous.')) await mediaLoop('/api/medialoop-update');
+});
+$('ml-set').onclick = () => guard(async () => {
+  if (confirm('Switch MediaLoop on in VPinballX.ini and rank it above Nixie? The file is backed up first.')) await mediaLoop('/api/medialoop-setup');
+});
 async function checkUpdate(byHand) {
   try {
     if (byHand) { $('chk-btn').disabled = true; $('upd').innerHTML = '<span class="muted">checking GitHub ...</span>'; }
     const u = await api('/api/update-check');
-    if (byHand && u.status === 'current') banner(u.text, 'ok');
+    const m = u.medialoop || {};
+    showMediaLoop(m);
+    if (byHand && u.status === 'current') banner(u.text + ' ' + (m.text || ''), m.newer || m.setup ? 'warn' : 'ok');
     if (byHand && u.status === 'error') banner(u.text, 'warn');
     $('upd').innerHTML = u.status === 'newer' ? `<span class="warn">${esc(u.text)}</span>` : u.status === 'current' ? `<span class="ok">\u2713 the newest</span>` : `<span class="muted">${esc(u.text)}</span>`;
     $('upd-btn').style.display = u.status === 'newer' ? '' : 'none';
