@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.27.44
+
+- **Health** no longer reports a PuP file as missing when the screen still has something to show (another file beside it,
+  the FullDMD screen, or a B2S backglass that draws anyway).
+- A PuP pack that takes the backglass with nothing to show, hiding the B2S, is explained and has a **Fix**.
+
 ## v2026.12.27.43
 
 - A FullDMD that a table's `.ini` puts on the backglass or playfield screen is reported as **FullDMD on the wrong

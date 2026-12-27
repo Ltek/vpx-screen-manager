@@ -169,7 +169,7 @@ needs VPX 10.9 build 7447 or newer.
 | A DMD window smaller than its screen, which puts the DMD in the wrong place | Makes it the whole screen |
 | Another plugin drawing over a PuP pack | Puts the PuP pack first |
 | Two plugins with the same priority | Choose in VPX (F12) |
-| A PuP pack naming a video that is not there | Add the file |
+| A PuP screen that is on but has nothing to show | Shows the B2S backglass instead, when the pack hides it; else add the files |
 | A `.nix` layout VPX will not load | Repairs the safe cases |
 | Backglass art with no place for the DMD | Apply it under DMD Position |
 

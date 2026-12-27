@@ -13,6 +13,7 @@ from typing import Any
 
 import fitter_b2s as b2s_art
 import fitter_ini as ini_file
+import fitter_media as media_files
 import fitter_medialoop as ml
 import fitter_screens as screens
 import vpx109_nix as nix
@@ -21,7 +22,7 @@ import vpx109_tableini as tableini
 import vpx_screen_manager as core
 
 KINDS = {"legacy": "10.8 window settings", "screen": "FullDMD on the wrong screen", "window": "DMD window too small", "priority": "Wrong plugin draws a screen",
-         "tie": "Two plugins tied", "media": "PuP pack video missing",
+         "tie": "Two plugins tied", "media": "PuP screen with nothing to show",
          "nix": ".nix layout", "art": "Backglass art with an empty DMD"}
 # VPX's own order when no settings file names one
 DEFAULTS = {"pup": 45, "nixie": 30, "b2s": 20, "medialoop": 0}
@@ -46,6 +47,27 @@ def _rank(settings: dict[str, dict[str, str]], window: str, key: str) -> int:
         return int(float(settings.get(window.casefold(), {}).get("priority." + key, "")))
     except ValueError:
         return DEFAULTS[key]
+
+
+def _nothing_to_show(folder: Path) -> list[tuple[str, int, str]]:
+    """``[(pack name, screen number, what is missing)]`` for a PuP screen that is switched on and has nothing to show:
+    the playlist folder it starts with holds no video or picture at all.  One missing file beside others is not listed,
+    nor is the DMD screen (1) of a pack whose FullDMD screen (5) draws the DMD monitor."""
+    out = []
+    for pack in sorted((folder / "pupvideos").glob("*")):
+        rows = pupdmd.screen_rows(pack) if pack.is_dir() else {}
+        on = {n for n, r in rows.items() if r[5].casefold() not in core.PUP_IDLE}
+        for n in (5, 1, 2):
+            if n not in on or (n == 1 and 5 in on):
+                continue
+            found = pupdmd.background_check(pack, rows, n, None)
+            if found["ok"]:
+                continue
+            playlist = media_files._child(pack, rows[n][2])
+            if any(p.suffix.casefold() in media_files.IMAGES | media_files.VIDEOS for p in media_files._files(playlist)):
+                continue
+            out.append((pack.name, n, found["missing"]))
+    return out
 
 
 def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, Any]]:
@@ -79,13 +101,15 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
     # the B2S file is only opened when it can matter: it can be large
     media = core.window_media(folder, deep=b2s is not None and bool(pup or core.scoreview_media(folder)))
     on = settings.get("plugin.medialoop", {}).get("enable") == "1"
+    empty = _nothing_to_show(folder)
+    blank_backglass = any(n == 2 for _, n, _ in empty)
     for window in screens.WINDOWS:
         if settings.get(window.casefold(), {}).get((window + "Output").casefold()) != "1":
             continue
         have = _content(folder, window, media, on)
         if "pup" in have:
             above = [k for k in have if k != "pup" and _rank(settings, window, k) > _rank(settings, window, "pup")]
-            if above:
+            if above and not (window == "Backglass" and blank_backglass and above == ["b2s"]):
                 who = " and ".join(SHOWN[k] for k in above)
                 add("priority", f"{who[0].upper()}{who[1:]} draws on the {WINDOW_SHOWN[window]} instead of the PuP pack.",
                     f"pup:{window}", (window,))
@@ -99,14 +123,19 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
         if art is not None and b2s_art.entry(art.read_bytes()) is None:
             add("art", "The backglass draws its FullDMD art on the DMD screen with no place for the DMD in it. Scan it under "
                 "DMD Position and Apply.")
-    for pack in sorted((folder / "pupvideos").glob("*")):
-        rows = pupdmd.screen_rows(pack) if pack.is_dir() else {}
-        for n in (5, 1, 2):
-            if n not in rows or rows[n][5].casefold() in core.PUP_IDLE:
-                continue
-            found = pupdmd.background_check(pack, rows, n, None)
-            if not found["ok"]:
-                add("media", f"PuP pack {pack.name} names {found['missing']} for its screen {n}, and it is not there.", windows=("Backglass",) if n == 2 else ("ScoreView",))
+    for pack, n, missing in empty:
+        if n != 2:
+            add("media", f"PuP pack {pack} has nothing to show on the DMD screen: {missing} is not there.")
+            continue
+        here = settings.get("backglass", {}).get("backglassoutput") == "1"
+        if not here or (b2s is not None and _rank(settings, "Backglass", "b2s") >= _rank(settings, "Backglass", "pup")):
+            continue  # no backglass screen, or the B2S backglass draws it anyway
+        if b2s is None:
+            add("media", f"PuP pack {pack} has nothing to show on the backglass: {missing} is not there.", windows=("Backglass",))
+        else:
+            add("media", f"PuP pack {pack} takes the backglass and has nothing to show there ({missing} is not there), which "
+                "hides your B2S backglass. Fix shows the B2S instead; videos the pack plays on the backglass later are then "
+                "not seen.", "b2s:Backglass", ("Backglass",))
     return out
 
 
@@ -181,6 +210,14 @@ def fix(tables: Path, folder: Path, what: str, root: str = "") -> str:
                 screens.backup(ini, stamp)
                 ini_file.write(ini, new.encode("utf-8", errors="surrogateescape"))
         label, said = "10.8 window settings removed", "its windows are placed by your screen defaults again."
+    elif what == "b2s:Backglass":
+        app_path = screens.global_ini(tables, root)
+        if app_path is None:
+            raise ValueError("VPinballX.ini was not found.")
+        settings = screens.merged(screens.read_ini(app_path), screens.read_ini(inis[0]))
+        for ini in inis:
+            screens.edit_ini(ini, {"Backglass": {"Priority.B2S": str(max(40, _rank(settings, "Backglass", "pup") + 5))}}, {}, stamp)
+        label, said = "B2S backglass put first", "the B2S backglass is shown (started from VPX's own table list, VPX may not follow this)."
     else:
         m = re.fullmatch(r"pup:(Backglass|ScoreView|Topper)", what)
         app_path = screens.global_ini(tables, root)
@@ -225,16 +262,35 @@ def self_test() -> None:
                                             "Priority.B2S = 50\n", encoding="utf-8")
         (folder / "T.ini").write_bytes(b"[Backglass]\r\nBackglassDisplay = 1\r\nBackglassWndX = 0\r\n")
         got = {i["kind"]: i for i in check(tables)}
-        assert set(got) == {"legacy", "priority", "media"}, got
-        assert (got["legacy"]["windows"], got["priority"]["windows"], got["media"]["windows"]) == (["Backglass"],) * 3, got
+        assert set(got) == {"legacy"} and got["legacy"]["windows"] == ["Backglass"], got  # the B2S draws: the empty PuP screen does not matter
         fix(tables, folder, "legacy")
         assert b"BackglassDisplay" not in (folder / "T.ini").read_bytes()
+        (pref / "VPinballX.ini").write_text("[Backglass]\nBackglassOutput = 1\nBackglassDisplay = B [2560, 0]\n"
+                                            "Priority.PUP = 30\nPriority.B2S = 20\n", encoding="utf-8")
+        got = {i["kind"]: i for i in check(tables)}
+        assert set(got) == {"media"} and got["media"]["fix"] == "b2s:Backglass", got  # now it hides the B2S
+        fix(tables, folder, "b2s:Backglass")
+        assert b"Priority.B2S = 40" in (folder / "T.ini").read_bytes() and not check(tables), check(tables)
+        assert changes(tables)[0]["what"] == "B2S backglass put first"
+        ini_file.undo(folder)
+        (pack / "loop" / "other.mp4").write_bytes(b"x")  # one named file missing beside others: the pack has something to show
+        assert not check(tables), check(tables)
+        (pack / "loop" / "other.mp4").unlink()
+        (folder / "T.directb2s").unlink()
+        assert [i["fix"] for i in check(tables)] == [""], check(tables)
+        (folder / "T.directb2s").write_bytes(b"<DirectB2SData></DirectB2SData>")
+        (pref / "VPinballX.ini").write_text("[Backglass]\nBackglassOutput = 1\nBackglassDisplay = B [2560, 0]\n"
+                                            "Priority.B2S = 50\n", encoding="utf-8")
+        assert not check(tables), check(tables)
+        (pack / "loop" / "a.mp4").write_bytes(b"x")  # now the pack has something to show, and the B2S covers it
+        got = {i["kind"]: i for i in check(tables)}
+        assert set(got) == {"priority"} and got["priority"]["windows"] == ["Backglass"], got
         fix(tables, folder, got["priority"]["fix"])
-        assert {i["kind"] for i in check(tables)} == {"media"}, check(tables)
         assert b"Priority.PUP = 55" in (folder / "T.ini").read_bytes()
-        assert changes(tables)[0]["what"] == "PuP pack put first"
+        assert not check(tables), check(tables)
         ini_file.undo(folder)
         ini_file.undo(folder)
+        assert (folder / "T.ini").read_bytes() == b"[Backglass]\r\nBackglassDisplay = 1\r\nBackglassWndX = 0\r\n", (folder / "T.ini").read_bytes()
         (folder / "other.nix").write_text("- ScoreView\n\tWidth: 10\n\tHeight: 10\n", encoding="utf-8")
         bad = next(i for i in check(tables) if i["kind"] == "nix" and i["fix"])
         fix(tables, folder, bad["fix"])
