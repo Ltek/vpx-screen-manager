@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.27.36
+
+Ready for the rename to VPX Screen Manager. **Install this version before the repository is renamed**; an older copy
+cannot update afterwards.
+
+- The app's files are now `vpx_screen_manager.py`, `run_screen_manager.bat` and `run_screen_manager_console.bat`.
+  An installed copy keeps working from `run_fitter.bat` and your shortcuts.
+- Updates are looked for under the new repository name, then the old one.
+
 ## v2026.12.27.35
 
 - Updating works as in VPMU Manager: **Check for app update** installs a newer version and restarts in one press.

@@ -46,7 +46,7 @@ FullDMD videos and images are all different: each draws its own dark box, in its
 
 ## Use
 
-The ZIP holds one folder, `vpxfitter`. Copy it to the vPin (for example to `C:\vPinball\vpxfitter`) and double-click **`run_fitter.bat`**: a page opens in your browser.
+The ZIP holds one folder, `vpxfitter`. Copy it to the vPin (for example to `C:\vPinball\vpxfitter`) and double-click **`run_screen_manager.bat`**: a page opens in your browser.
 
 1. Check **Folders and options** (they are filled in by themselves; each says whether it was found).
 2. **Scan New** (or **Scan All**). Nothing is changed. Each table gets a row with its preview and positions. Scan New measures only tables that are new or whose FullDMD media changed since the last scan; Scan All measures every table again. **Show Scanned** shows the tables measured before, without measuring. Tables you fixed with this app are under the **Fixed** filter; **Edited** / **Not edited** and the text box narrow the list.
@@ -56,22 +56,22 @@ The ZIP holds one folder, `vpxfitter`. Copy it to the vPin (for example to `C:\v
 6. **Apply ticked** (or **Apply** on one table's row), then **Launch** to see it in VPX 10.9 (in the large picture, **Apply & launch** does both). **Undo ticked** puts the old files back.
 7. **Download results (ZIP)** gives you the pictures and the report in one file. To send only the tables that need a look, tick them and use **Troubleshooting ZIP (ticked)** (or **Troubleshooting ZIP** in a table's large picture): a few hundred KB per table.
 
-The app has no window of its own: the page is the app. **Stop** at the top stops it, and it also stops by itself a few minutes after you close the page. **Check for app update** installs a newer version and restarts into it. To troubleshoot, start `run_fitter_console.bat` instead: it shows what the app prints (otherwise in `vpxfitter.log`).
+The app has no window of its own: the page is the app. **Stop** at the top stops it, and it also stops by itself a few minutes after you close the page. **Check for app update** installs a newer version and restarts into it. To troubleshoot, start `run_screen_manager_console.bat` instead: it shows what the app prints (otherwise in `vpxfitter.log`).
 
 ### Command line
 
-The same, without the page. Open a Command Prompt in the folder (in **PowerShell**, Windows Terminal's default, type `.\run_fitter.bat` instead of `run_fitter.bat`):
+The same, without the page. Open a Command Prompt in the folder (in **PowerShell**, Windows Terminal's default, type `.\run_screen_manager.bat` instead of `run_screen_manager.bat`):
 
 ```
-run_fitter.bat --only "Cirqus"            dry run for the tables whose folder name has "Cirqus"
-run_fitter.bat --only "Cirqus" --apply
-run_fitter.bat --new                      dry run for the new or changed tables
-run_fitter.bat                            (with no option: the page)
-run_fitter.bat --apply                    every table with a clear box
-run_fitter.bat --undo
-run_fitter.bat --list                     the table folders (with --only, just the matches)
-run_fitter.bat --launch --only "Cirqus"   start that table in VPX 10.9 to look at it
-run_fitter.bat --only "Cirqus" --apply --launch    apply, then start it
+run_screen_manager.bat --only "Cirqus"            dry run for the tables whose folder name has "Cirqus"
+run_screen_manager.bat --only "Cirqus" --apply
+run_screen_manager.bat --new                      dry run for the new or changed tables
+run_screen_manager.bat                            (with no option: the page)
+run_screen_manager.bat --apply                    every table with a clear box
+run_screen_manager.bat --undo
+run_screen_manager.bat --list                     the table folders (with --only, just the matches)
+run_screen_manager.bat --launch --only "Cirqus"   start that table in VPX 10.9 to look at it
+run_screen_manager.bat --only "Cirqus" --apply --launch    apply, then start it
 ```
 
 `--launch` starts the one table you name with VPX 10.9 the way Popper's launch script does (the Unified install's settings folder, `-LessCPUThreads`, `-play`). Popper itself does not start. It looks for VPX in the folder above `--tables` (`--vpx-root` to change).
@@ -96,7 +96,7 @@ is kept in `<VPX>\_previous`) and **Set up MediaLoop**, which switches it on and
 
 ## Updates
 
-On the page, press **Check for app update**. To check and install each time the app starts, tick the box under **Setup**. From the command line: `run_fitter.bat --check-update`, and `--update` downloads it and installs it the next time you start `run_fitter.bat` (the files it replaces are kept in `_previous\last`).
+On the page, press **Check for app update**. To check and install each time the app starts, tick the box under **Setup**. From the command line: `run_screen_manager.bat --check-update`, and `--update` downloads it and installs it the next time you start `run_screen_manager.bat` (the files it replaces are kept in `_previous\last`).
 
 ## Status
 

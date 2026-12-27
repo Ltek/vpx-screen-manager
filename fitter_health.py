@@ -18,7 +18,7 @@ import fitter_screens as screens
 import vpx109_nix as nix
 import vpx109_pupdmd as pupdmd
 import vpx109_tableini as tableini
-import vpx_dmd_fitter as core
+import vpx_screen_manager as core
 
 KINDS = {"legacy": "10.8 window settings", "window": "DMD window too small", "priority": "Wrong plugin draws a screen",
          "tie": "Two plugins tied", "media": "PuP pack video missing",
