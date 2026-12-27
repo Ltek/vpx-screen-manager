@@ -206,12 +206,17 @@ def state(tables: Path, folder: Path, root_given: str = "") -> dict[str, Any]:
             "undo": (ini_file.history(folder) or [{}])[-1].get("what", "")}
 
 
+def backup(path: Path, stamp: str) -> None:
+    """Keep the file as it is in the table's backup folder."""
+    if path.is_file() and path.stat().st_size:
+        folder = path.parent / BACKUP_DIR / f"screens-{stamp}"
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, folder / path.name)
+
+
 def edit_ini(path: Path, set_keys: dict[str, dict[str, str]], remove: dict[str, list[str]], stamp: str) -> None:
     """Set and remove keys, every other line as it is; the old file is kept in the table's backup folder."""
-    if path.is_file() and path.stat().st_size:
-        backup = path.parent / BACKUP_DIR / f"screens-{stamp}"
-        backup.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, backup / path.name)
+    backup(path, stamp)
     changes: dict[str, dict[str, str | None]] = {s: {k: None for k in keys} for s, keys in remove.items()}
     for section, values in set_keys.items():
         changes.setdefault(section, {}).update(values)

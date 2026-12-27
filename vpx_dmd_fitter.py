@@ -243,13 +243,13 @@ def pup_scoreview_media(folder: Path) -> list[dict[str, Any]]:
     return out
 
 
-def window_media(folder: Path) -> dict[str, list[str]]:
+def window_media(folder: Path, deep: bool = True) -> dict[str, list[str]]:
     """What this table's folder holds for each window, so a screen is not left blank without knowing."""
     out: dict[str, list[str]] = {"Backglass": [], "ScoreView": [], "Topper": []}
     b2s = next(iter(sorted(folder.glob("*.directb2s"))), None)
     if b2s is not None:
         out["Backglass"].append("B2S backglass")
-        if b2sart.inspect(b2s).get("size"):
+        if deep and b2sart.inspect(b2s).get("size"):
             out["ScoreView"].append("B2S FullDMD art")
     pv = _ci(folder, "pupvideos", want_dir=True)
     for pack in sorted((p for p in pv.iterdir() if p.is_dir()), key=lambda p: p.name.casefold()) if pv else []:
@@ -1207,6 +1207,9 @@ def self_test() -> None:
     ml.self_test()
     screens.self_test()
     ini_file.self_test()
+    import fitter_health
+
+    fitter_health.self_test()
     import fitter_ui
 
     fitter_ui.self_test()

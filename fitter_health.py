@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""VPX Screen Manager: one list of what would make a table's screens show the wrong thing, and the fixes.
+
+Every fix changes only the table's own ``.ini`` and is recorded, so it can be undone.  Standard library only.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import fitter_ini as ini_file
+import fitter_medialoop as ml
+import fitter_screens as screens
+import vpx109_pupdmd as pupdmd
+import vpx109_tableini as tableini
+import vpx_dmd_fitter as core
+
+KINDS = {"legacy": "10.8 window settings", "window": "DMD window too small", "priority": "Wrong plugin draws a screen",
+         "tie": "Two plugins tied", "media": "PuP pack video missing"}
+# VPX's own order when no settings file names one
+DEFAULTS = {"pup": 45, "nixie": 30, "b2s": 20, "medialoop": 0}
+NAMES = {"pup": "PUP", "nixie": "Nixie", "b2s": "B2S", "medialoop": "MediaLoop"}
+SHOWN = {"pup": "the PuP pack", "nixie": "the .nix layout", "b2s": "the B2S backglass", "medialoop": "MediaLoop"}
+WINDOW_SHOWN = {"Backglass": "backglass", "ScoreView": "DMD screen", "Topper": "topper"}
+
+
+def _content(folder: Path, window: str, media: dict[str, list[str]], medialoop_on: bool) -> list[str]:
+    """The plugins that have something of this table's own to draw on the window."""
+    out = []
+    for text in media.get(window, []):
+        key = ("pup" if text.startswith("PuP pack") else "b2s" if text.startswith("B2S")
+               else "medialoop" if text.startswith("MediaLoop") and medialoop_on else "nixie" if text.startswith(".nix") else "")
+        if key and key not in out:
+            out.append(key)
+    return out
+
+
+def _rank(settings: dict[str, dict[str, str]], window: str, key: str) -> int:
+    try:
+        return int(float(settings.get(window.casefold(), {}).get("priority." + key, "")))
+    except ValueError:
+        return DEFAULTS[key]
+
+
+def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, Any]]:
+    """``[{table, kind, text, fix}]``; ``fix`` is what ``fix()`` takes, "" when there is nothing to press."""
+    out: list[dict[str, Any]] = []
+    inis = screens.table_inis(folder)
+    if not inis:
+        return out
+
+    def add(kind: str, text: str, fix: str = "") -> None:
+        out.append({"table": folder.name, "kind": kind, "text": text, "fix": fix})
+
+    for ini in inis:
+        if ini.is_file() and tableini.legacy_window_keys(ini.read_bytes().decode("utf-8", errors="surrogateescape")):
+            add("legacy", f"{ini.name} names a screen the 10.8 way, so VPX opens that window on the playfield.", "legacy")
+            break
+    why = screens.small_window(tables, folder, root)[0]
+    if why:
+        add("window", f"{why[0].upper()}{why[1:]}: a PuP pack or MediaLoop puts the DMD in the wrong place.", "window")
+    app_path = screens.global_ini(tables, root)
+    if app_path is None:
+        return out
+    settings = screens.merged(screens.read_ini(app_path), screens.read_ini(inis[0]))
+    pup = core.pup_scoreview_media(folder)
+    b2s = next(iter(folder.glob("*.directb2s")), None)
+    # the B2S file is only opened when it can matter: it can be large
+    media = core.window_media(folder, deep=b2s is not None and bool(pup or core.scoreview_media(folder)))
+    on = settings.get("plugin.medialoop", {}).get("enable") == "1"
+    for window in screens.WINDOWS:
+        if settings.get(window.casefold(), {}).get((window + "Output").casefold()) != "1":
+            continue
+        have = _content(folder, window, media, on)
+        if "pup" in have:
+            above = [k for k in have if k != "pup" and _rank(settings, window, k) > _rank(settings, window, "pup")]
+            if above:
+                who = " and ".join(SHOWN[k] for k in above)
+                add("priority", f"{who[0].upper()}{who[1:]} draws on the {WINDOW_SHOWN[window]} instead of the PuP pack.",
+                    f"pup:{window}")
+        for i, a in enumerate(have):
+            for b in have[i + 1:]:
+                if _rank(settings, window, a) == _rank(settings, window, b):
+                    add("tie", f"{SHOWN[a]} and {SHOWN[b]} have the same priority on the {WINDOW_SHOWN[window]}: which one shows "
+                        "is chance. Choose in VPX (F12, Plugins).")
+    for pack in sorted((folder / "pupvideos").glob("*")):
+        rows = pupdmd.screen_rows(pack) if pack.is_dir() else {}
+        for n in (5, 1, 2):
+            if n not in rows or rows[n][5].casefold() in core.PUP_IDLE:
+                continue
+            found = pupdmd.background_check(pack, rows, n, None)
+            if not found["ok"]:
+                add("media", f"PuP pack {pack.name} names {found['missing']} for its screen {n}, and it is not there.")
+    return out
+
+
+def check(tables: Path, root: str = "") -> list[dict[str, Any]]:
+    if not tables.is_dir():
+        raise ValueError("Set the Tables folder first.")
+    out: list[dict[str, Any]] = []
+    for folder in core.table_folders(tables, []):
+        try:
+            out += check_table(tables, folder, root)
+        except (OSError, ValueError) as exc:  # one broken table does not stop the list
+            out.append({"table": folder.name, "kind": "media", "text": f"Could not be checked: {exc}", "fix": ""})
+    return out
+
+
+def fix(tables: Path, folder: Path, what: str, root: str = "") -> str:
+    if ml.vpx_running():
+        raise ValueError("Close Visual Pinball X first: it writes the table's settings when it quits.")
+    inis = screens.table_inis(folder)
+    if not inis:
+        raise ValueError(f"No .vpx file in {folder.name}.")
+    if what == "window":
+        return screens.fix_window(tables, folder, root)
+    was = ini_file.snapshot(inis)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    if what == "legacy":
+        for ini in inis:
+            if not ini.is_file():
+                continue
+            old = ini.read_bytes().decode("utf-8", errors="surrogateescape")
+            new, removed = tableini.strip_legacy_windows(old)
+            if removed:
+                screens.backup(ini, stamp)
+                ini_file.write(ini, new.encode("utf-8", errors="surrogateescape"))
+        label, said = "10.8 window settings removed", "its windows are placed by your normal screens again."
+    else:
+        m = re.fullmatch(r"pup:(Backglass|ScoreView|Topper)", what)
+        app_path = screens.global_ini(tables, root)
+        if not m or app_path is None:
+            raise ValueError("Unknown fix.")
+        window = m.group(1)
+        settings = screens.merged(screens.read_ini(app_path), screens.read_ini(inis[0]))
+        top = max(_rank(settings, window, k) for k in DEFAULTS if k != "pup")
+        for ini in inis:
+            screens.edit_ini(ini, {window: {"Priority.PUP": str(max(40, top + 5))}}, {}, stamp)
+        label, said = "PuP pack put first", f"the PuP pack draws the {WINDOW_SHOWN[window]} (started from VPX's own table list, VPX may not follow this)."
+    ini_file.record(folder, label, was)
+    return f"{folder.name}: {said}"
+
+
+def changes(tables: Path) -> list[dict[str, str]]:
+    """The last change of every table that has one to undo, newest first."""
+    out = []
+    for folder in core.table_folders(tables, []) if tables.is_dir() else []:
+        entries = ini_file.history(folder)
+        if entries:
+            out.append({"table": folder.name, "what": entries[-1].get("what", ""), "at": entries[-1].get("at", "")})
+    return sorted(out, key=lambda c: c["at"], reverse=True)
+
+
+def self_test() -> None:
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td) / "VPX"
+        tables, pref = root / "Tables", root / "Settings" / "10.9"
+        folder = tables / "T"
+        pack = folder / "pupvideos" / "rom"
+        (pack / "loop").mkdir(parents=True)
+        pref.mkdir(parents=True)
+        (root / "VPinballX_BGFX64.exe").write_bytes(b"x")
+        (folder / "T.vpx").write_bytes(b"x")
+        (folder / "T.directb2s").write_bytes(b"<DirectB2SData></DirectB2SData>")
+        (pack / "screens.pup").write_text("ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\n"
+                                          "2,BackGlass,loop,a.mp4,1,ForceBack,0,\n", encoding="utf-8")
+        (pref / "VPinballX.ini").write_text("[Backglass]\nBackglassOutput = 1\nBackglassDisplay = B [2560, 0]\n"
+                                            "Priority.B2S = 50\n", encoding="utf-8")
+        (folder / "T.ini").write_bytes(b"[Backglass]\r\nBackglassDisplay = 1\r\nBackglassWndX = 0\r\n")
+        got = {i["kind"]: i for i in check(tables)}
+        assert set(got) == {"legacy", "priority", "media"}, got
+        fix(tables, folder, "legacy")
+        assert b"BackglassDisplay" not in (folder / "T.ini").read_bytes()
+        fix(tables, folder, got["priority"]["fix"])
+        assert {i["kind"] for i in check(tables)} == {"media"}, check(tables)
+        assert b"Priority.PUP = 55" in (folder / "T.ini").read_bytes()
+        assert changes(tables)[0]["what"] == "PuP pack put first"
+        ini_file.undo(folder)
+        ini_file.undo(folder)
+        assert (folder / "T.ini").read_bytes() == b"[Backglass]\r\nBackglassDisplay = 1\r\nBackglassWndX = 0\r\n", (folder / "T.ini").read_bytes()
+    print("fitter_health self-test passed")

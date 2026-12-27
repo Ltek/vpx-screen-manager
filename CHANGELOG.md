@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.27.32
+
+- New **Health** tab: tables with 10.8 window settings, a DMD window too small, the wrong plugin drawing a screen, two
+  plugins tied, or a PuP pack video missing. **Fix** (or **Fix all shown**) changes only the table's `.ini`.
+- **Setup** lists the changes made to tables, each with **Undo**.
+
 ## v2026.12.27.31
 
 - The app is now **VPX Screen Manager** (the download keeps its name, so updates still arrive).

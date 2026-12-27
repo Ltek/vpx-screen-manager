@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
+import fitter_health as health
 import fitter_ini as ini_file
 import fitter_medialoop as ml
 import fitter_screens as screens
@@ -404,6 +405,23 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         skipped = [r["table"] for r in pick if r["table"] not in written]
         return {"message": f"Applied {len(written)} table(s): {len(done)} file(s) written, each backed up first."
                 + (f" Nothing written for {', '.join(skipped)}: no .vpx in the folder." if skipped else ""), "done": done}
+    if path == "/api/health":
+        return {"issues": health.check(Path(a.tables), a.vpx_root), "kinds": health.KINDS}
+    if path == "/api/health-fix":
+        tables = Path(a.tables)
+        done, failed = [], []
+        for item in list(body.get("items") or [])[:1000]:
+            folder = tables / str(item.get("table") or "")
+            if folder.parent != tables or not folder.is_dir():
+                raise ValueError("Choose a table.")
+            done.append(health.fix(tables, folder, str(item.get("fix") or ""), a.vpx_root))
+            with st.lock:  # measured rows of this table are converted differently now
+                st.rows = [r for r in st.rows if r["table"] != folder.name]
+        if not done:
+            raise ValueError("Nothing to fix.")
+        return {"message": " ".join(done) if len(done) < 4 else f"Fixed {len(done)} item(s)."}
+    if path == "/api/changes":
+        return {"changes": health.changes(Path(a.tables))}
     if path == "/api/update-check":  # the app and MediaLoop, at the same time
         st.update = upd.check(VERSION)
         return {**st.update, "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
@@ -626,6 +644,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <nav id="bar">
 <button class="stepbtn" id="bar-screens"><span class="t">Screens</span><span class="n">what each screen shows</span></button>
 <button class="stepbtn" id="bar-dmd"><span class="t">DMD Position</span><span class="n">put the DMD in its box</span></button>
+<button class="stepbtn" id="bar-health"><span class="t">Health</span><span class="n" id="hl-sum">problems with your tables</span></button>
 <button class="stepbtn" id="bar-setup"><span class="t">Setup</span><span class="n" id="cfg-sum">folders, MediaLoop</span></button>
 </nav>
 <main>
@@ -653,6 +672,13 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <p class="small muted">Changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
 </div>
 </div>
+<div id="tab-health" style="display:none">
+<div class="card"><h2>Health</h2> <div class="small muted">What would make a table's screens show the wrong thing. A fix changes only that table's .ini, and <b>Undo</b> is under Setup. Close VPX first.</div>
+ <div class="row pills" id="hl-pills"></div>
+ <div class="row"><button class="primary" id="hl-fix">Fix all shown</button><button id="hl-again">Check again</button><span id="hl-busy" class="small muted"></span></div>
+ <table><thead><tr><th>Table</th><th>Problem</th><th></th></tr></thead><tbody id="hl-rows"></tbody></table>
+</div>
+</div>
 <div id="tab-setup" style="display:none">
 <div class="card" id="cfg-box"><h2>App config</h2> <div class="small muted">Folders and screen settings are found by the app; there is normally no need to change them.</div>
  <div class="grid">
@@ -667,6 +693,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
    <span>Bottom <input type="number" id="g-2" value="0"></span><span>Left <input type="number" id="g-3" value="0"></span></span></label>
  </div>
 </div>
+<div class="card"><h2>Changes</h2> <div class="small muted">The last change to each table made under Screens or Health. Undo DMD positions with Undo ticked on DMD Position.</div><table><tbody id="ch-rows"></tbody></table></div>
 </div>
 <div id="tab-dmd-results">
 <div class="card" id="res-card" style="display:none"><h2>Tables</h2>
@@ -1113,12 +1140,42 @@ const loadScreens = () => guard(async () => {
   picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); }));
   if (SWT && r.tables.includes(SWT)) await screensFor('/api/screens', {table: SWT}); else drawScreens();
 });
-const TABS = {screens: ['tab-screens'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
+let HL = [], HK = {}, HF = store.getItem('fitter-health') || '';
+const hlShown = () => HL.filter(x => !HF || x.kind === HF);
+function drawHealth() {
+  if (HF && !HL.some(x => x.kind === HF)) HF = '';
+  const chip = (k, label, n) => `<button data-k="${k}" class="${HF === k ? 'on' : ''}">${esc(label)} (${n})</button>`;
+  $('hl-pills').innerHTML = chip('', 'All', HL.length) + Object.entries(HK).map(([k, l]) => { const n = HL.filter(x => x.kind === k).length; return n ? chip(k, l, n) : ''; }).join('');
+  $('hl-pills').querySelectorAll('button').forEach(b => b.onclick = () => { HF = b.dataset.k; store.setItem('fitter-health', HF); drawHealth(); });
+  const rows = hlShown();
+  $('hl-rows').innerHTML = rows.map((x, i) => `<tr><td>${esc(x.table)}</td><td>${esc(x.text)}</td><td>${x.fix ? `<button class="hx" data-i="${i}">Fix</button> ` : ''}<button class="hln" data-t="${esc(x.table)}">Launch</button></td></tr>`).join('')
+    || '<tr><td colspan="3" class="ok">No problems found.</td></tr>';
+  $('hl-fix').disabled = !rows.some(x => x.fix);
+  $('hl-sum').textContent = HL.length ? `${HL.length} to look at` : 'no problems'; $('hl-sum').className = HL.length ? 'n warn' : 'n';
+  $('hl-rows').querySelectorAll('.hx').forEach(b => b.onclick = () => fixHealth([rows[Number(b.dataset.i)]]));
+  $('hl-rows').querySelectorAll('.hln').forEach(b => b.onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [b.dataset.t]}); banner(r.message, 'ok'); }));
+}
+const loadHealth = () => guard(async () => {
+  $('hl-busy').textContent = 'Checking your tables ...';
+  try { const r = await api('/api/health'); HL = r.issues || []; HK = r.kinds || {}; drawHealth(); } finally { $('hl-busy').textContent = ''; }
+});
+const fixHealth = items => guard(async () => { const r = await api('/api/health-fix', {items}); banner(r.message, 'ok'); await refresh(); loadHealth(); });
+$('hl-again').onclick = loadHealth;
+$('hl-fix').onclick = () => { const items = hlShown().filter(x => x.fix); if (confirm(`Fix ${items.length} item(s)? Each file is backed up first, and Undo is under Setup.`)) fixHealth(items); };
+const loadChanges = () => guard(async () => {
+  const r = await api('/api/changes');
+  $('ch-rows').innerHTML = (r.changes || []).map(c => `<tr><td>${esc(c.table)}</td><td>${esc(c.what)} <span class="small muted">${esc(c.at)}</span></td><td><button class="cu" data-t="${esc(c.table)}">Undo</button></td></tr>`).join('')
+    || '<tr><td class="muted">Nothing to undo.</td></tr>';
+  $('ch-rows').querySelectorAll('.cu').forEach(b => b.onclick = () => guard(async () => { const x = await api('/api/screens-undo', {table: b.dataset.t}); banner(x.message, 'ok'); await refresh(); loadChanges(); }));
+});
+const TABS = {screens: ['tab-screens'], dmd: ['tab-dmd', 'tab-dmd-results'], health: ['tab-health'], setup: ['tab-setup']};
 function showTab(t) {
   if (!TABS[t]) t = 'dmd';
   store.setItem('fitter-tab', t);
   Object.entries(TABS).forEach(([k, ids]) => { ids.forEach(id => $(id).style.display = k === t ? '' : 'none'); $('bar-' + k).className = 'stepbtn' + (k === t ? ' on' : ''); });
   if (t === 'screens') loadScreens();
+  if (t === 'health') loadHealth();
+  if (t === 'setup') loadChanges();
 }
 Object.keys(TABS).forEach(k => $('bar-' + k).onclick = () => showTab(k));
 showTab(store.getItem('fitter-tab') || 'dmd');
