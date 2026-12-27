@@ -320,7 +320,7 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             return {"row": _row_out(nr), "redetected": True}
         with st.lock:
             row["adj"], row["manual"], row["pick"], row["use"] = ent["adj"], ent["manual"], ent["method"], ent["use"]
-            if not ent["use"] and not ent["manual"] and row.get("note", "").startswith(("keeps VPX", "uses the 10.8", "placed by hand")):
+            if not ent["use"] and not ent["manual"] and row.get("note", "").startswith(("keeps the current", "uses the 10.8", "placed by hand")):
                 row["note"] = "back to the detected box"
             row["new"] = core.new_rect(row, a)
             core.settle(row, a)
@@ -520,7 +520,7 @@ button.primary{background:#1f6feb;border-color:#1f6feb}button:disabled{opacity:.
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .legend span{display:inline-flex;align-items:center;gap:5px;margin-right:14px}.sw{width:14px;height:10px;border:2px solid;display:inline-block}
 table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid var(--border);padding:6px;vertical-align:top;text-align:left}
-th{position:sticky;top:52px;background:var(--card);font-size:12.5px;color:var(--muted)}td img{width:320px;height:180px;display:block;border-radius:4px;background:#000}
+th{position:sticky;top:52px;background:var(--card);font-size:12.5px;color:var(--muted)}td img{width:100%;height:100%;display:block;border-radius:4px;background:#000}td{overflow-wrap:anywhere}td select{max-width:100%}.pos{margin-bottom:8px}
 td.v{font-family:Consolas,monospace;font-size:12.5px;white-space:nowrap}.pill{display:inline-block;border:1px solid var(--border);border-radius:10px;padding:0 8px;font-size:12px}
 .chip{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;font-weight:600;margin:0 4px 4px 0}
 .chip.applied{background:#1a7f37;color:#fff}.chip.changed{background:#9a6700;color:#fff}.chip.edited{background:#1f4f8f;color:#fff}
@@ -528,7 +528,7 @@ td.v{font-family:Consolas,monospace;font-size:12.5px;white-space:nowrap}.pill{di
 #banner{margin:0 0 12px}#banner div{padding:8px 12px;border-radius:6px;border:1px solid var(--border);background:var(--card2)}
 progress{width:260px}
 .sides{display:flex;gap:10px;flex-wrap:wrap;color:var(--fg)}.sides input{width:64px}
-.pv{position:relative;width:320px;height:180px}.pv img{position:absolute;inset:0}.pv .ov{position:absolute;box-sizing:border-box;pointer-events:none;border:2px solid}
+.pv{position:relative;width:clamp(200px,27vw,320px);aspect-ratio:16/9}.pv img{position:absolute;inset:0}.pv .ov{position:absolute;box-sizing:border-box;pointer-events:none;border:2px solid}
 .pv .red{position:absolute;border:2px solid var(--c-new);box-sizing:border-box;pointer-events:none}.ov.blue{border-color:var(--c-popper)}.ov.purple{border-color:var(--c-vpx)}.ov.green{border-color:var(--c-box)}.ov.orange{border-color:var(--c-frame)}
 select{background:#121720;color:var(--fg);border:1px solid var(--border);border-radius:6px;padding:7px 9px;font:inherit}
 .pick{position:relative;display:inline-block;width:min(520px,100%);vertical-align:middle}.pick input{width:100%}
@@ -556,13 +556,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <button id="stop-btn" title="Stop the app (it also stops by itself a few minutes after you close this page)">Stop</button></header>
 <main>
 <div id="banner"></div>
-<details class="card" id="sw-box"><summary><h2 style="display:inline">Swap screens for a table</h2> <span class="small muted">show the FullDMD on the backglass screen, or the other way round</span></summary>
- <p>Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span></p>
- <div id="sw-screens"></div>
- <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use my normal screens</button> <button id="sw-launch">Launch</button></p>
- <p class="small muted">Changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
-</details>
-<div class="card"><h2>Scan</h2>
+<div class="card"><h2>DMD Fitter</h2>
  <div class="row">
   <label class="ck"><input type="checkbox" id="s-keep4"> Keep the DMD 4:1, centered in the box (otherwise it fills the box)</label>
   <label class="ck"><input type="checkbox" id="s-force"> Also tick tables that need a look (an open box or a lit frame)</label>
@@ -574,10 +568,16 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
   <span id="prog"></span></div>
  <div class="small muted">A scan changes nothing: it measures each table's FullDMD media and shows what it would do. <strong>Scan New</strong> measures only new or changed tables (the first time, all of them); <strong>Scan All</strong> measures every table again; <strong>Show Scanned</strong> only shows the tables measured before, without measuring. Tables this app fixed (still at the position it wrote) are under <em>Fixed</em>.</div>
 </div>
+<details class="card" id="sw-box"><summary><h2 style="display:inline">Screen Swapper</h2> <span class="small muted">show the FullDMD on the backglass screen, or the other way round</span></summary>
+ <p>Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span></p>
+ <div id="sw-screens"></div>
+ <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use my normal screens</button> <button id="sw-launch">Launch</button></p>
+ <p class="small muted">Changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
+</details>
 <details class="card" id="cfg-box"><summary><h2 style="display:inline">App config</h2> <span class="small muted" id="cfg-sum">folders and screen settings: found by the app, no need to change them</span></summary>
  <div class="grid">
   <label>10.9 Tables folder <input type="text" id="s-tables"><span id="ok-tables" class="small"></span></label>
-  <label>10.8 DmdDevice.ini (the Popper / 10.8 positions) <input type="text" id="s-dmddevice"><span id="ok-dmddevice" class="small"></span></label>
+  <label>10.8 DmdDevice.ini (the 10.8 positions) <input type="text" id="s-dmddevice"><span id="ok-dmddevice" class="small"></span></label>
   <label>DMD screen's top-left on the desktop (X,Y) <input type="text" id="s-origin"><span id="ok-origin" class="small"></span></label>
   <label>ffmpeg <input type="text" id="s-ffmpeg"><span id="ok-ffmpeg" class="small"></span></label>
   <label>DMD screen size <input type="text" id="s-screen" placeholder="1280x720"></label>
@@ -588,7 +588,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  </div>
 </details>
 <div class="card" id="res-card" style="display:none"><h2>Tables</h2>
- <div class="legend small"><span><i class="sw" style="border-color:var(--c-popper)"></i>10.8 / Popper (DmdDevice.ini)</span><span><i class="sw" style="border-color:var(--c-vpx)"></i>VPX 10.9 now</span>
+ <div class="legend small"><span><i class="sw" style="border-color:var(--c-popper)"></i>10.8 (DmdDevice.ini)</span><span><i class="sw" style="border-color:var(--c-vpx)"></i>10.9 now</span>
   <span><i class="sw" style="border-color:var(--c-new)"></i>the new DMD</span><span><i class="sw" style="border-color:var(--c-box)"></i>dark box found</span><span><i class="sw" style="border-color:var(--c-frame)"></i>frame found</span>
   <span class="muted">(colors: change them in a table's large picture)</span></div>
  <div class="row pills" id="pills"></div>
@@ -599,20 +599,20 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
   <a id="dl" href="#" download><button type="button" title="The pictures (with the red DMD as it is now) and the report in one ZIP, to upload for a review">Download results (ZIP)</button></a>
   <button type="button" id="dl-ticked" title="Only the ticked tables, with what it takes to look into them (the grey samples, the pictures, their report rows and settings): small enough to send">Troubleshooting ZIP (ticked)</button></div>
  <div class="small muted">Click a picture to open it large with the adjust buttons. Nudge a table's red box with Top / Right / Bottom / Left (pixels, + moves that edge out): the picture shows it at once; it is saved for that table and used by Apply. VPX shows it after Apply, the next time the table starts (Launch starts it; in the large picture, Apply &amp; launch does both).</div>
- <table><thead><tr><th></th><th>Table</th><th>Preview</th><th>10.8 / Popper</th><th>VPX now</th><th>New</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+ <table><thead><tr><th></th><th>Table</th><th>Preview</th><th>Position</th><th></th></tr></thead><tbody id="rows"></tbody></table>
 </div>
 </main>
 <div id="modal"><div class="box"><div class="row" style="margin:0 0 8px"><strong id="m-title" style="flex:1"></strong><button id="m-close">Close</button></div>
  <div class="shows small" id="m-shows">Show:
   <label><input type="checkbox" data-k="box"> the box found <input type="color" data-c="box" title="Color of the dark box found"><input type="color" data-c="frame" title="Color of a frame found"></label>
-  <label><input type="checkbox" data-k="popper"> 10.8 / Popper <input type="color" data-c="popper" title="Color"></label>
-  <label><input type="checkbox" data-k="vpx"> VPX now <input type="color" data-c="vpx" title="Color"></label>
+  <label><input type="checkbox" data-k="popper"> 10.8 <input type="color" data-c="popper" title="Color"></label>
+  <label><input type="checkbox" data-k="vpx"> 10.9 now <input type="color" data-c="vpx" title="Color"></label>
   <label><input type="checkbox" data-k="red" checked> the new DMD <input type="color" data-c="new" title="Color: pick one that stands out against this video"></label>
   <label style="margin-left:auto">Brighten <input type="range" id="m-bright" min="1" max="10" step="0.5" value="1" style="width:140px"> <span id="m-bright-v">1x</span></label></div>
  <div class="pv big" id="m-pv"><img id="m-img" alt="">__OVS__<div class="red"></div></div>
  <div class="small" id="m-note" style="margin-top:6px"></div>
  <div class="ctl" id="m-ctl"></div>
- <div class="row small"><span style="color:#5b9bff">10.8 / Popper: <span id="m-pop"></span></span><span style="color:#cf7bff">VPX now: <span id="m-vpx"></span></span>
+ <div class="row small"><span style="color:#5b9bff">10.8: <span id="m-pop"></span></span><span style="color:#cf7bff">10.9 now: <span id="m-vpx"></span></span>
   <span style="color:#ff6b6b">New: <span class="nw" id="m-new"></span></span><span class="muted">+ moves that edge out. Saved for this table as you change it.</span></div>
  <div class="row"><button id="m-ch">Center horizontally</button><button id="m-cv">Center vertically</button>
   <button id="m-41" title="Make the new DMD 4:1 (a 128 x 32 DMD), keeping its width and its center">Make it 4:1</button>
@@ -624,8 +624,8 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div class="small muted">Drag the red box to move it, drag one of its edges to push or pull that side, or drag outside it to draw a new one.
   Keys: <kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&rarr;</kbd><kbd>&darr;</kbd> move 1 px (<kbd>Shift</kbd> 10 px); <kbd>Ctrl</kbd>+arrows make it wider / narrower, taller / shorter; <kbd>Esc</kbd> closes.</div>
  <div class="row small" id="m-use">Use current setting:
-  <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" id="m-use-vpx"> VPX</label>
-  <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" id="m-use-popper"> Popper</label>
+  <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" id="m-use-vpx"> 10.9</label>
+  <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" id="m-use-popper"> 10.8</label>
   <span class="muted">for a video without a frame, where the position you have now is right</span></div>
  <div class="row"><button id="m-reset">Back to the detected box</button><button id="m-dl" title="This table only, with what it takes to look into it: small enough to send">Troubleshooting ZIP</button><span style="flex:1"></span><button id="m-apply">Apply</button><button class="primary" id="m-al">Apply &amp; launch</button></div>
 </div></div>
@@ -739,6 +739,7 @@ function openModal(t) {
     if (d.mode === 'new') { rx = Math.min(d.x, x); ry = Math.min(d.y, y); rw = Math.abs(x - d.x); rh = Math.abs(y - d.y); }
     else if (d.mode === 'move') { rx += dx; ry += dy; }
     else { if (d.edges.includes('l')) { rx += dx; rw -= dx; } if (d.edges.includes('r')) rw += dx; if (d.edges.includes('t')) { ry += dy; rh -= dy; } if (d.edges.includes('b')) rh += dy; }
+    if (d.mode === 'new' && (rw < 100 || rh < 30)) { d.cur = null; row.manual = d.was; row.adj = d.adj; live(row); return; }  // a click or a slip, not a DMD
     d.cur = [rx, ry, Math.max(8, rw), Math.max(4, rh)];
     row.manual = d.cur.map(Math.round); row.adj = [0,0,0,0]; live(row);
   });
@@ -746,7 +747,7 @@ function openModal(t) {
     const row = BYNAME[MT]; if (!row || !row.preview) return; e.preventDefault(); pv.setPointerCapture(e.pointerId);
     const r = rectOf(row), [x, y, k] = toScreen(e), ed = r ? edgeAt(r, x, y, k) : [];
     const inside = r && x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3];
-    drag = {x, y, r: r || [x, y, 1, 1], mode: ed.length ? 'edge' : inside ? 'move' : 'new', edges: ed, cur: null};
+    drag = {x, y, r: r || [x, y, 1, 1], mode: ed.length ? 'edge' : inside ? 'move' : 'new', edges: ed, cur: null, was: row.manual, adj: row.adj};
   });
   const end = () => { if (!drag) return; const row = BYNAME[MT], d = drag; drag = null; if (row && d.cur) placeManual(row, d.cur); };
   pv.addEventListener('pointerup', end); pv.addEventListener('pointercancel', end);
@@ -823,7 +824,7 @@ function fillSettings(s) {
   const missing = [!s.tables_ok && 'Tables folder', !s.ffmpeg_ok && 'ffmpeg', !s.origin_ok && 'DMD screen position'].filter(Boolean);
   if (missing.length) { $('cfg-box').open = true; $('cfg-sum').textContent = 'not found: ' + missing.join(', '); $('cfg-sum').className = 'small warn'; }
   else { $('cfg-sum').textContent = 'folders and screen settings: found by the app, no need to change them'; $('cfg-sum').className = 'small muted'; }
-  mark('ok-tables', s.tables_ok, 'found', 'not found'); mark('ok-dmddevice', s.dmddevice_ok, 'found', 'not found: the 10.8 / Popper positions are not shown');
+  mark('ok-tables', s.tables_ok, 'found', 'not found'); mark('ok-dmddevice', s.dmddevice_ok, 'found', 'not found: the 10.8 positions are not shown');
   mark('ok-origin', s.origin_ok, 'from VPinballX.ini or entered', 'unknown: enter it, for example 4480,0'); mark('ok-ffmpeg', s.ffmpeg_ok, 'found', 'not found: enter the path to ffmpeg.exe');
 }
 const groups = r => !r.can ? 'none' : (r.applied_at && r.applied_match) ? 'applied' : r.note === 'already there' ? 'same' : r.do ? 'clear' : 'look';
@@ -852,13 +853,13 @@ function drawRows() {
       <strong>${esc(r.table)}</strong><div class="small muted">${esc(r.media || 'no FullDMD media (medias or a PuP pack)')}</div>${srcPick(r)}
       <div class="small ${r.do ? 'ok' : r.can ? 'warn' : 'muted'}">${esc(r.note)}</div>
       <div class="small usecur" data-t="${esc(r.table)}" style="margin:4px 0">Use current setting:
-        <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" class="uc" data-u="vpx" ${r.use === 'vpx' ? 'checked' : ''} ${r.vpx_r && r.vpx_r.length ? '' : 'disabled'}> VPX</label>
-        <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" class="uc" data-u="popper" ${r.use === 'popper' ? 'checked' : ''} ${r.popper_r && r.popper_r.length ? '' : 'disabled'}> Popper</label></div>${r.method ? `<span class="pill">${esc(r.method)}${r.method === 'dark' ? ', ' + r.sides + ' sides' : ''}</span>` : ''}${r.cached ? ' <span class="pill" title="The media did not change since it was last measured">unchanged</span>' : ''}</td>
+        <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" class="uc" data-u="vpx" ${r.use === 'vpx' ? 'checked' : ''} ${r.vpx_r && r.vpx_r.length ? '' : 'disabled'}> 10.9</label>
+        <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" class="uc" data-u="popper" ${r.use === 'popper' ? 'checked' : ''} ${r.popper_r && r.popper_r.length ? '' : 'disabled'}> 10.8</label></div>${r.method ? `<span class="pill">${esc(r.method)}${r.method === 'dark' ? ', ' + r.sides + ' sides' : ''}</span>` : ''}${r.cached ? ' <span class="pill" title="The media did not change since it was last measured">unchanged</span>' : ''}</td>
     <td>${r.preview ? `<div class="pv" data-t="${esc(r.table)}"><img loading="lazy" src="/preview/base/${encodeURIComponent(r.preview)}?t=${encodeURIComponent(S.job.done_at || '')}" alt="">${OVS}<div class="red"></div></div>` : ''}
       ${r.can ? `<div class="nudge" data-t="${esc(r.table)}"><span class="ttl">Nudge this table</span>${['Top','Right','Bottom','Left'].map((l, i) => `<span>${l} <input type="number" class="nd" data-i="${i}" value="${(r.adj || [0,0,0,0])[i]}"></span>`).join('')}</div>` : ''}</td>
-    <td class="v" style="color:#5b9bff">${esc(r.popper || '-')}<div class="small muted">${esc(r.popper_from)}</div></td>
-    <td class="v" style="color:#cf7bff">${esc(r.vpx || '-')}<div class="small muted">${esc(r.vpx_from)}</div></td>
-    <td class="v nw" style="color:#ff6b6b" data-t="${esc(r.table)}">${esc(r.new || '-')}</td>
+    <td class="v"><div class="pos" style="color:#5b9bff"><b>10.8</b> ${esc(r.popper || '-')}<div class="small muted">${esc(r.popper_from)}</div></div>
+      <div class="pos" style="color:#cf7bff"><b>10.9 now</b> ${esc(r.vpx || '-')}<div class="small muted">${esc(r.vpx_from)}</div></div>
+      <div class="pos" style="color:#ff6b6b"><b>New</b> <span class="nw" data-t="${esc(r.table)}">${esc(r.new || '-')}</span></div></td>
     <td><button class="ln" data-t="${esc(r.table)}" title="Start this table in VPX 10.9 (not through Popper)">Launch</button>
       ${r.can ? `<div style="margin-top:6px"><button class="ap" data-t="${esc(r.table)}" title="Write this table's new position (each file is backed up first); Launch starts the table">Apply</button></div>` : ''}</td></tr>`).join('');
   $('rows').querySelectorAll('.ap').forEach(b => b.onclick = () => guard(async () => { const r = await api('/api/apply', {tables:[b.dataset.t]}); TICK.delete(b.dataset.t); banner(r.message, 'ok'); await refresh(); }));
@@ -1111,7 +1112,7 @@ def self_test() -> None:
                 handle(st, "/api/settings", {"adjust": [0, 0, 0, 0]})
                 # "Use current setting": VPX's position as it is, nothing to write; a drawn box clears it
                 ur = handle(st, "/api/table", {"table": r["table"], "use": "vpx"})["row"]
-                assert ur["use"] == "vpx" and ur["new"] == ur["vpx"] and ur["vpx"] and not ur["do"] and "VPX" in ur["note"], ur
+                assert ur["use"] == "vpx" and ur["new"] == ur["vpx"] and ur["vpx"] and not ur["do"] and "10.9" in ur["note"], ur
                 ur = handle(st, "/api/table", {"table": r["table"], "manual": [10, 20, 300, 80]})["row"]
                 assert ur["use"] == "" and ur["new"] == "10,20,300,80", ur
                 ur = handle(st, "/api/table", {"table": r["table"], "use": "", "manual": None})["row"]

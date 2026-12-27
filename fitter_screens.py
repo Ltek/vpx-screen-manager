@@ -121,6 +121,18 @@ def screen_settings(app: dict[str, dict[str, str]], screen: dict[str, Any]) -> d
     return {k: out[k] if out[k] and out[k] != "16384" else defaults[k] for k in SCREEN_KEYS}
 
 
+def full_size(ini: dict[str, dict[str, str]], window: str, found: list[dict[str, Any]]) -> tuple[int, int]:
+    """The window's size when it covers its whole screen, else (0, 0): a DMD-sized window is not a swapped screen."""
+    size = window_size(ini, window, found)
+    if _get(ini, window, "FullScreen") != "0":
+        return size
+    screen = next((s for s in found if s["id"] == _get(ini, window, "Display")), None)
+    if screen and screen["width"]:
+        return size if size == (screen["width"], screen["height"]) else (0, 0)
+    at_corner = _int(_get(ini, window, "WndX")) == 0 and _int(_get(ini, window, "WndY")) == 0
+    return size if at_corner else (0, 0)
+
+
 def table_inis(folder: Path) -> list[Path]:
     """The ``.ini`` of each ``.vpx`` in the folder (VPX reads ``<table>.ini``)."""
     return [p.with_suffix(".ini") for p in sorted(folder.glob("*.vpx"))]
@@ -136,7 +148,7 @@ def dmd_scale(tables: Path, folder: Path, screen: tuple[int, int], root_given: s
         app_path = global_ini(tables, root_given)
         if app_path is None:
             break
-        w, h = window_size(merged(read_ini(app_path), table), "ScoreView", screens(app_path, [ini]))
+        w, h = full_size(merged(read_ini(app_path), table), "ScoreView", screens(app_path, [ini]))
         if w and h:
             return w / screen[0], h / screen[1]
     return 1.0, 1.0
@@ -249,7 +261,7 @@ def apply(tables: Path, folder: Path, want: dict[str, str] | None, set_pup: Any,
     scaled = 0
     for ini in table_inis(folder):
         table = read_ini(ini)
-        before = window_size(merged(app, table), "ScoreView", now["screens"])
+        before = full_size(merged(app, table), "ScoreView", now["screens"])
         remove: dict[str, list[str]] = {}
         set_keys: dict[str, dict[str, str]] = {}
         if want is None:
@@ -269,7 +281,7 @@ def apply(tables: Path, folder: Path, want: dict[str, str] | None, set_pup: Any,
         if not set_keys and not (remove and ini.is_file()):
             continue
         edit_ini(ini, set_keys, remove, stamp)
-        after = window_size(merged(app, read_ini(ini)), "ScoreView", now["screens"])
+        after = full_size(merged(app, read_ini(ini)), "ScoreView", now["screens"])
         if all(before) and all(after) and before != after:
             scaled += _scale_dmd(folder, ini, (after[0] / before[0], after[1] / before[1]), stamp, set_pup,
                                  pups if ini == table_inis(folder)[0] else [])
@@ -314,6 +326,9 @@ def self_test() -> None:
         assert b"Display" not in text and b"ScoreView.DMD = 36,384,1204,308 ; mine" in text, text
         assert dmd_scale(tables, folder, (1280, 720)) == (1.0, 1.0)
         assert list((folder / BACKUP_DIR).glob("screens-*/Avengers.ini"))
+        ini.write_bytes(b"[ScoreView]\r\nScoreViewDisplay = " + small.encode() + b"\r\nScoreViewFullScreen = 0\r\n"
+                        b"ScoreViewWndX = 19\r\nScoreViewWndY = 314\r\nScoreViewWidth = 985\r\nScoreViewHeight = 265\r\n")
+        assert dmd_scale(tables, folder, (1280, 720)) == (1.0, 1.0), "a DMD-sized window was read as another screen"
         try:
             apply(tables, folder, {"Backglass": pf}, set_pup, [])
         except ValueError:

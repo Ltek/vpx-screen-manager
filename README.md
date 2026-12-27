@@ -26,7 +26,7 @@ FullDMD videos and images are all different: each draws its own dark box, in its
 ## Safe by default
 
 - **A dry run first.** You get a CSV report and one picture per table, with on the media:
-  - **blue**: the 10.8 / Popper position (from 10.8's `DmdDevice.ini`)
+  - **blue**: the 10.8 position (from 10.8's `DmdDevice.ini`)
   - **purple**: what VPX 10.9 uses now (the PuP pack's `displays.pup`, else `ScoreView.DMD` in the table's `.ini`)
   - **red**: the new DMD
   - **green / orange**: the box it found (a dark box / a frame)
@@ -70,9 +70,9 @@ It needs **ffmpeg**, and finds it by itself: `tools\ffmpeg.exe` next to the app,
 
 By default it reads `C:\vPinball\VPinballX\Tables` (`--tables` to change) and a 1280x720 DMD screen (`--screen`).
 
-## Swap screens for a table
+## Screen Swapper
 
-Open **Swap screens for a table**, pick the table, and choose what each screen shows: the FullDMD (Score View), the
+Open **Screen Swapper**, pick the table, and choose what each screen shows: the FullDMD (Score View), the
 backglass, the topper or nothing. Picking what another screen shows swaps the two. **Save for this table** writes the
 table's own `.ini` (never `VPinballX.ini`), keeps the old one in the table's `vpxwiz-backup` folder, and resizes the DMD
 position to the new screen. **Use my normal screens** puts the table back. A screen is listed once VPX has used it.

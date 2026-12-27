@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.27.26
+
+- **DMD Fitter** (the scan) is at the top and **Screen Swapper** below it.
+- The positions are stacked in one column, named **10.8**, **10.9 now** and **New** (10.8's comes from `DmdDevice.ini`
+  only, not from Popper). The table fits a narrower window.
+- A click or a slip in the large picture no longer draws a tiny DMD box.
+- Fixed: a table whose `.ini` gives the FullDMD a DMD-sized window on a named screen had its positions resized wrongly
+  since 2026.12.27.24.
+
 ## v2026.12.27.25
 
 - The folders and screen settings are in their own **App config** section, closed unless something was not found.

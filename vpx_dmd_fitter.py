@@ -609,7 +609,7 @@ def write_report(rows: list[dict[str, Any]], path: Path, a: argparse.Namespace) 
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["table", "media", "10.8 / Popper (DmdDevice.ini)", "10.8 from", "VPX 10.9 now", "VPX from", "now (ini)", "now (displays.pup)",
+        w.writerow(["table", "media", "10.8 (DmdDevice.ini)", "10.8 from", "10.9 now", "10.9 from", "now (ini)", "now (displays.pup)",
                     "method", "box sides", "box (fitted)", "adjust all (T,R,B,L)", "adjust this table (T,R,B,L)", "new", "action", "note", "preview"])
         for r in rows:
             w.writerow([r["table"], r["media"], fmt(r.get("popper")), r.get("popper_from", ""), fmt(r.get("vpx_now")), r.get("vpx_from", ""),
@@ -710,10 +710,10 @@ def settle(row: dict[str, Any], a: argparse.Namespace) -> None:
     if use == "vpx" and row.get("vpx_now"):
         row["new"] = new_rect(row, a)
         row["do"] = row["new"] != list(row["vpx_now"])  # nothing to write unless it was nudged
-        row["note"] = "keeps VPX's current position"
+        row["note"] = "keeps the current 10.9 position"
     elif use == "popper" and row.get("popper"):
         row["new"] = new_rect(row, a)
-        row["do"], row["note"] = True, "uses the 10.8 / Popper position"
+        row["do"], row["note"] = True, "uses the 10.8 position"
     elif row.get("manual"):
         row["new"] = new_rect(row, a)
         row["do"], row["note"] = True, "placed by hand"
@@ -1040,7 +1040,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--min-sides", type=int, default=3, help="apply only boxes closed by a frame on at least this many sides (default 3)")
     ap.add_argument("--force", action="store_true", help="apply boxes with fewer closed sides too")
     ap.add_argument("--only", action="append", default=[], help="only tables whose folder name contains this (repeatable)")
-    ap.add_argument("--dmddevice", default="", help="10.8's DmdDevice.ini, for the Popper (10.8) position (default: found next to the VPX install)")
+    ap.add_argument("--dmddevice", default="", help="10.8's DmdDevice.ini, for the 10.8 position (default: found next to the VPX install)")
     ap.add_argument("--dmd-origin", default="", help="the DMD screen's top-left on the desktop, X,Y (default: from VPinballX.ini's ScoreViewDisplay)")
     ap.add_argument("--ffmpeg", default="", help="path to ffmpeg (default: it is searched for: tools folder, PATH, the vPin's folders)")
     ap.add_argument("--new", action="store_true", help="measure only the tables that are new or whose media changed since the last scan")
@@ -1109,7 +1109,7 @@ def main(argv: list[str] | None = None) -> int:
     ddp = find_dmddevice(a.dmddevice, tables)
     dd = read_dmddevice(ddp)
     origin = dmd_origin(a.dmd_origin, tables)
-    print(f"10.8 / Popper positions: {ddp} ({len(dd)} sections)" if ddp else "10.8 / Popper positions: DmdDevice.ini not found (--dmddevice)", flush=True)
+    print(f"10.8 positions: {ddp} ({len(dd)} sections)" if ddp else "10.8 positions: DmdDevice.ini not found (--dmddevice)", flush=True)
     print(f"DMD screen top-left: {origin[0]},{origin[1]}" if origin else "DMD screen top-left: unknown (--dmd-origin X,Y), so the 10.8 positions are not shown", flush=True)
     prev = HERE / "dmd-fitter-preview"
 
@@ -1122,12 +1122,12 @@ def main(argv: list[str] | None = None) -> int:
     def fmt(rr: list[int] | None) -> str:
         return ",".join(str(n) for n in rr) if rr else "-"
 
-    print(f"{'table':40} {'10.8/Popper':19} {'VPX now':19}    {'new':19} note")
+    print(f"{'table':40} {'10.8':19} {'10.9 now':19}    {'new':19} note")
     for r in rows:
         print(f"{r['table'][:40]:40} {fmt(r['popper']):19} {fmt(r['vpx_now']):19} {'->' if r['do'] else '  '} {fmt(r['new']):19} {r['note']}")
     print(f"\n{len(todo)} table(s) would change, {len(rows) - len(todo)} left alone.")
     rep = write_report(rows, prev / REPORT, a)
-    print(f"Report: {rep}\nPreview pictures: {prev}\n  blue: 10.8 / Popper (DmdDevice.ini)   purple: VPX 10.9 now   red: the new DMD   green / orange: the box found (dark box / frame)")
+    print(f"Report: {rep}\nPreview pictures: {prev}\n  blue: 10.8 (DmdDevice.ini)   purple: 10.9 now   red: the new DMD   green / orange: the box found (dark box / frame)")
     if not a.apply:
         print("Dry run: nothing was changed. Add --apply to write.")
         return 0
@@ -1188,7 +1188,7 @@ def self_test() -> None:
     assert new_rect({"base": [100, 100, 200, 50], "use": "popper", "popper": None, "adj": [0, 0, 0, 0]}, argparse.Namespace(adjust=[0, 0, 0, 0], grow=0, screen=(1280, 720))) == [100, 100, 200, 50]
     rw = {"base": [100, 100, 200, 50], "use": "vpx", "vpx_now": [1, 2, 3, 4], "adj": [0, 0, 0, 0], "do": True, "note": ""}
     settle(rw, ns)
-    assert rw["new"] == [1, 2, 3, 4] and not rw["do"] and "VPX" in rw["note"], rw
+    assert rw["new"] == [1, 2, 3, 4] and not rw["do"] and "10.9" in rw["note"], rw
     with tempfile.TemporaryDirectory() as td:
         f = Path(td) / "adj.json"
         save_table_adjust({"A": [1, 0, 0, 0], "B": [0, 0, 0, 0]}, f)
