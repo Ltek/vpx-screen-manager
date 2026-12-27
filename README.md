@@ -144,6 +144,8 @@ needs VPX 10.9 build 7447 or newer.
 
 ## 🩺 Health
 
+**Show** draws your screens with the problem one marked in red, with **Fix**, **Adjust the DMD** and **Launch**.
+
 | Finds | Fix |
 |---|---|
 | A table `.ini` that names a screen the 10.8 way, so that window opens on the playfield | Removes those lines |

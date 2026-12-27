@@ -641,13 +641,15 @@ select{background:#121720;color:var(--fg);border:1px solid var(--border);border-
 input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border);border-radius:4px;background:none;cursor:pointer;vertical-align:middle}
 .pv.big .ov{border-width:2px}.shows{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 0}.shows label{flex-direction:row;align-items:center;gap:5px;color:var(--fg);font-size:13px}
 .pv{cursor:zoom-in}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;z-index:20;align-items:center;justify-content:center}
-#modal .box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;max-width:96vw}
+#modal,#hm{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;z-index:20;overflow:auto;padding:12px 0}
+#modal .box,#hm .box{margin:auto;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;max-width:96vw}
 #modal .pv.big{width:min(1280px,92vw);height:auto;aspect-ratio:16/9;cursor:default}#modal .pv.big img{width:100%;height:100%}
 #modal .ctl{display:grid;grid-template-columns:repeat(4,auto) 1fr;gap:6px 14px;align-items:center;margin-top:10px}
 #modal .side{display:flex;align-items:center;gap:4px}#modal .side input{width:64px}#modal .side button{padding:2px 9px}
 #modal .pv.big .red{pointer-events:auto;cursor:move}#modal .pv.big{cursor:crosshair;user-select:none;touch-action:none}
 #modal kbd{border:1px solid var(--border);border-radius:4px;padding:0 5px;font-size:11px;background:#0f131a}
+#hm .box{width:min(900px,94vw)}#hm .scr{position:relative}#hm .scr.bad{border-color:var(--err);border-width:3px}#hm .scr span,#hm .scr b{position:relative;z-index:1}
+.win{position:absolute;border:2px dashed var(--err);background:rgba(255,107,107,.15)}
 </style></head><body>
 <header><div class="brand"><a href="https://github.com/Ltek" target="_blank" rel="noopener" title="LTek on GitHub"><img class="logo" alt="LTek" width="40" height="40" src="data:image/png;base64,__LOGO__"></a>
 <h1>VPX Screen Manager</h1><span id="ver">v__VERSION__</span></div><span id="upd" class="small"></span>
@@ -732,6 +734,12 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 </div>
 </main>
+<div id="hm"><div class="box"><div class="row" style="margin:0 0 8px"><strong id="hm-title" style="flex:1"></strong><button id="hm-close">Close</button></div>
+ <p class="warn" id="hm-text"></p>
+ <div id="hm-map" style="display:flex;gap:8px;align-items:flex-end"></div>
+ <p class="small muted" id="hm-note"></p>
+ <div class="row"><button class="primary" id="hm-fix">Fix</button><button id="hm-dmd">Adjust the DMD</button><button id="hm-launch">Launch</button></div>
+</div></div>
 <div id="modal"><div class="box"><div class="row" style="margin:0 0 8px"><strong id="m-title" style="flex:1"></strong><button id="m-close">Close</button></div>
  <div class="shows small" id="m-shows">Show:
   <label><input type="checkbox" data-k="box"> the box found <input type="color" data-c="box" title="Color of the dark box found"><input type="color" data-c="frame" title="Color of a frame found"></label>
@@ -1186,10 +1194,11 @@ function drawHealth() {
   $('hl-pills').innerHTML = chip('', 'All', HL.length) + Object.entries(HK).map(([k, l]) => { const n = HL.filter(x => x.kind === k).length; return n ? chip(k, l, n) : ''; }).join('');
   $('hl-pills').querySelectorAll('button').forEach(b => b.onclick = () => { HF = b.dataset.k; store.setItem('fitter-health', HF); drawHealth(); });
   const rows = hlShown();
-  $('hl-rows').innerHTML = rows.map((x, i) => `<tr><td>${esc(x.table)}</td><td>${esc(x.text)}</td><td>${x.fix ? `<button class="hx" data-i="${i}">Fix</button> ` : ''}<button class="hln" data-t="${esc(x.table)}">Launch</button></td></tr>`).join('')
+  $('hl-rows').innerHTML = rows.map((x, i) => `<tr><td>${esc(x.table)}</td><td>${esc(x.text)}</td><td style="white-space:nowrap"><button class="hs" data-i="${i}">Show</button> ${x.fix ? `<button class="hx" data-i="${i}">Fix</button> ` : ''}<button class="hln" data-t="${esc(x.table)}">Launch</button></td></tr>`).join('')
     || '<tr><td colspan="3" class="ok">No problems found.</td></tr>';
   $('hl-fix').disabled = !rows.some(x => x.fix);
   $('hl-sum').textContent = HL.length ? `${HL.length} to look at` : 'no problems'; $('hl-sum').className = HL.length ? 'n warn' : 'n';
+  $('hl-rows').querySelectorAll('.hs').forEach(b => b.onclick = () => showProblem(rows[Number(b.dataset.i)]));
   $('hl-rows').querySelectorAll('.hx').forEach(b => b.onclick = () => fixHealth([rows[Number(b.dataset.i)]]));
   $('hl-rows').querySelectorAll('.hln').forEach(b => b.onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [b.dataset.t]}); banner(r.message, 'ok'); }));
 }
@@ -1198,6 +1207,51 @@ const loadHealth = () => guard(async () => {
   try { const r = await api('/api/health'); HL = r.issues || []; HK = r.kinds || {}; drawHealth(); } finally { $('hl-busy').textContent = ''; }
 });
 const fixHealth = items => guard(async () => { const r = await api('/api/health-fix', {items}); banner(r.message, 'ok'); await refresh(); loadHealth(); });
+// the screens, with the one a problem is about marked, and the window on it drawn to scale
+let HM = null;
+const closeProblem = () => { $('hm').style.display = 'none'; HM = null; };
+function problemMap(x, st) {
+  const playfield = st.screens.find(s => s.playfield), wins = x.windows && x.windows.length ? x.windows : ['ScoreView'];
+  const name = w => (st.windows.find(v => v.id === w) || {name: w}).name;
+  const known = id => st.screens.some(s => s.id === id);
+  // where each window of the table really opens: a screen VPX does not know means the playfield
+  const where = {}; Object.keys(st.now).forEach(w => where[w] = known(st.now[w]) ? st.now[w] : playfield && playfield.id);
+  if (x.kind === 'legacy') wins.forEach(w => where[w] = playfield && playfield.id);
+  const bad = wins.map(w => where[w]).filter(Boolean);
+  $('hm-map').innerHTML = st.screens.map(s => {
+    const on = Object.keys(where).filter(w => where[w] === s.id);
+    const boxes = on.map(w => { const m = /window (\d+)x(\d+) at (-?\d+), (-?\d+)/.exec((st.modes || {})[w] || '');
+      return m && s.width && x.kind === 'window' && wins.includes(w) ? `<div class="win" style="left:${100 * m[3] / s.width}%;top:${100 * m[4] / s.height}%;width:${100 * m[1] / s.width}%;height:${100 * m[2] / s.height}%"></div>` : ''; }).join('');
+    const shows = [...(s.playfield ? ['Playfield'] : []), ...on.map(name)];
+    return `<div class="scr ${bad.includes(s.id) ? 'bad' : shows.length ? '' : 'none'}" style="flex:${s.width || 1280} 1 0;aspect-ratio:${s.width || 16}/${s.height || 9}">${boxes}<b>${esc(shows.join(' + ') || 'Nothing')}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>`; }).join('');
+  const off = wins.filter(w => !where[w]).map(name);
+  $('hm-note').textContent = `In red: the screen with the problem (${wins.map(name).join(', ')}).`
+    + (x.kind === 'window' ? ' The dashed box is the window as it is now.' : '') + (off.length ? ` Switched off now: ${off.join(', ')}.` : '');
+}
+const showProblem = x => guard(async () => {
+  const r = await api('/api/screens', {table: x.table}); HM = x;
+  $('hm-title').textContent = x.table; $('hm-text').textContent = x.text;
+  problemMap(x, r.state);
+  $('hm-fix').style.display = x.fix ? '' : 'none';
+  $('hm-dmd').style.display = (x.windows || []).includes('ScoreView') ? '' : 'none';
+  $('hm').style.display = 'flex';
+});
+$('hm-close').onclick = closeProblem;
+$('hm').onclick = e => { if (e.target === $('hm')) closeProblem(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && HM) closeProblem(); });
+$('hm-fix').onclick = () => { const x = HM; closeProblem(); fixHealth([x]); };
+$('hm-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [HM.table]}); banner(r.message, 'ok'); });
+$('hm-dmd').onclick = () => guard(async () => {
+  const t = HM.table; closeProblem();
+  if (!(BYNAME[t] && BYNAME[t].preview)) {  // not measured in this session: measure this table first
+    banner(`Measuring ${t} ...`, '');
+    await api('/api/scan', {settings: settingsFromPage(), only: [t], new: true});
+    do { await new Promise(done => setTimeout(done, 700)); await refresh(); } while (S.job.running);
+    banner('');
+  }
+  if (BYNAME[t] && BYNAME[t].preview) openModal(t);
+  else banner((BYNAME[t] && BYNAME[t].note) || S.job.error || `${t} has no FullDMD media to place the DMD on.`, 'warn');
+});
 $('hl-again').onclick = loadHealth;
 $('hl-fix').onclick = () => { const items = hlShown().filter(x => x.fix); if (confirm(`Fix ${items.length} item(s)? Each file is backed up first, and Undo is under Setup.`)) fixHealth(items); };
 const loadChanges = () => guard(async () => {

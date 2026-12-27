@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.27.39
+
+- **Health** has a **Show** button: your screens with the problem one marked, and **Fix**, **Adjust the DMD** and
+  **Launch**.
+- The large popups scroll on a short window, so **Close** can no longer be cut off.
+
 ## v2026.12.27.38
 
 - The selected tab's bottom border shows again, and the line under the header is gone.

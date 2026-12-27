@@ -55,12 +55,14 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
     if not inis:
         return out
 
-    def add(kind: str, text: str, fix: str = "") -> None:
-        out.append({"table": folder.name, "kind": kind, "text": text, "fix": fix})
+    def add(kind: str, text: str, fix: str = "", windows: tuple[str, ...] = ("ScoreView",)) -> None:
+        out.append({"table": folder.name, "kind": kind, "text": text, "fix": fix, "windows": list(windows)})
 
     for ini in inis:
-        if ini.is_file() and tableini.legacy_window_keys(ini.read_bytes().decode("utf-8", errors="surrogateescape")):
-            add("legacy", f"{ini.name} names a screen the 10.8 way, so VPX opens that window on the playfield.", "legacy")
+        keys = tableini.legacy_window_keys(ini.read_bytes().decode("utf-8", errors="surrogateescape")) if ini.is_file() else []
+        if keys:
+            named = tuple(w for w in screens.WINDOWS if any(k.casefold().startswith(f"[{w}]".casefold()) for k in keys))
+            add("legacy", f"{ini.name} names a screen the 10.8 way, so VPX opens that window on the playfield.", "legacy", named)
             break
     why = screens.small_window(tables, folder, root)[0]
     if why:
@@ -83,12 +85,12 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
             if above:
                 who = " and ".join(SHOWN[k] for k in above)
                 add("priority", f"{who[0].upper()}{who[1:]} draws on the {WINDOW_SHOWN[window]} instead of the PuP pack.",
-                    f"pup:{window}")
+                    f"pup:{window}", (window,))
         for i, a in enumerate(have):
             for b in have[i + 1:]:
                 if _rank(settings, window, a) == _rank(settings, window, b):
                     add("tie", f"{SHOWN[a]} and {SHOWN[b]} have the same priority on the {WINDOW_SHOWN[window]}: which one shows "
-                        "is chance. Choose in VPX (F12, Plugins).")
+                        "is chance. Choose in VPX (F12, Plugins).", windows=(window,))
     if b2s is not None and not pup and _rank(settings, "ScoreView", "b2s") > _rank(settings, "ScoreView", "nixie"):
         art = b2s_art.backglass(folder)
         if art is not None and b2s_art.entry(art.read_bytes()) is None:
@@ -101,7 +103,7 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
                 continue
             found = pupdmd.background_check(pack, rows, n, None)
             if not found["ok"]:
-                add("media", f"PuP pack {pack.name} names {found['missing']} for its screen {n}, and it is not there.")
+                add("media", f"PuP pack {pack.name} names {found['missing']} for its screen {n}, and it is not there.", windows=("Backglass",) if n == 2 else ("ScoreView",))
     return out
 
 
@@ -113,7 +115,8 @@ def check_nix(tables: Path, root: str = "") -> list[dict[str, Any]]:
             continue
         name = Path(it["file"]).name
         text = " ".join(it["problems"] + it["notes"]) or it["fix_text"]
-        out.append({"table": it["table"], "kind": "nix", "text": f"{name}: {text}", "fix": f"nix:{it['id']}" if it["fix"] else ""})
+        out.append({"table": it["table"], "kind": "nix", "text": f"{name}: {text}", "fix": f"nix:{it['id']}" if it["fix"] else "",
+                    "windows": ["ScoreView"]})
     return out
 
 
@@ -220,6 +223,7 @@ def self_test() -> None:
         (folder / "T.ini").write_bytes(b"[Backglass]\r\nBackglassDisplay = 1\r\nBackglassWndX = 0\r\n")
         got = {i["kind"]: i for i in check(tables)}
         assert set(got) == {"legacy", "priority", "media"}, got
+        assert (got["legacy"]["windows"], got["priority"]["windows"], got["media"]["windows"]) == (["Backglass"],) * 3, got
         fix(tables, folder, "legacy")
         assert b"BackglassDisplay" not in (folder / "T.ini").read_bytes()
         fix(tables, folder, got["priority"]["fix"])
