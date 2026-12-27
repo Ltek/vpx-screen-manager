@@ -638,7 +638,8 @@ header button{background:#252f40;border-radius:6px;padding:4px 10px;font-size:13
 #bar{display:flex;gap:6px;overflow-x:auto;padding:4px 18px;max-width:1400px;margin:0 auto}
 .stepbtn{flex:0 0 220px;text-align:left;padding:7px 9px;border-radius:10px;background:var(--card);border:2px solid var(--border);display:flex;flex-direction:column;gap:2px}
 .stepbtn.on{background:#1d2a3f;box-shadow:0 0 0 2px var(--accent)}.stepbtn .t{font-weight:600;font-size:14px}.stepbtn .n{color:var(--muted);font-size:12px}.stepbtn .n.warn{color:var(--warn)}
-#sw-map{display:flex;gap:8px;align-items:flex-end;margin:8px 0;max-width:900px}
+#sw-map{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin:8px 0}
+#sw-map .col{display:flex;flex-direction:column;gap:5px;min-width:0;max-width:460px}#sw-map select{width:100%}
 .scr{border:2px solid var(--accent);border-radius:6px;background:#0f131a;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px;min-width:0;overflow:hidden}
 .scr.none{border-color:var(--border);border-style:dashed}
 .swrow{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--border)}.swrow select{max-width:320px}
@@ -711,13 +712,14 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 </div>
 <div id="tab-screens" style="display:none">
-<div class="card"><p style="margin:0">Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span> <button id="sw-none">No table</button></p>
+<div class="card"><p style="margin:0">Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span> <button id="sw-refresh" title="Read the table's files again: after you change them, or after playing it">Refresh table info</button> <button id="sw-none">No table</button></p>
  <div class="small muted">Choose a table to see and change what its screens show, and to check its media.</div></div>
-<div class="card"><h2>Layout</h2><div class="small muted" id="sw-caption">Your screens, left to right</div><div id="sw-map"></div><div class="small" id="sw-off"></div></div>
-<div class="card" id="sw-box"><h2>Screen Swapper</h2> <span class="small muted">show the FullDMD on the backglass screen, or the other way round, for one table</span>
- <div id="sw-screens"><p class="muted small">Choose a table above.</p></div>
+<div class="card" id="sw-box"><h2>Screen Layout &amp; Swapper</h2> <div class="small muted" id="sw-caption">Your screens, left to right</div>
+ <div id="sw-map"></div>
+ <div class="small" id="sw-off"></div>
+ <p class="small" id="sw-state" style="margin:6px 0 0"></p>
  <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use screen defaults</button> <button id="sw-undo">Undo last change</button> <button id="sw-launch">Launch</button></p>
- <p class="small muted">Changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
+ <p class="small muted" style="margin-bottom:0">Choose under a screen what it shows; picking what another screen shows swaps the two. Saving changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
 </div>
 <div class="card" id="mc-box"><h2>Medias Checker</h2> <div class="small muted">Is everything in the table's <b>medias</b> folder that VPX and MediaLoop show? What is missing but Popper has can be copied in. Popper's files are not changed, nothing is overwritten, and <b>Undo</b> is under Setup.</div>
  <p class="small" id="mc-popper"></p>
@@ -1170,43 +1172,40 @@ const nameOf = w => (SW_ALL.windows.find(x => x.id === w) || {name: w}).name;
 let SW_ALL = null;  // the screen defaults, shown before a table is chosen
 const shortName = id => id.replace(/ \[.*$/, '');
 const fileLines = f => !f ? '' : `<div class="files small"><div><b>medias:</b> ${esc(f.medias || 'none')}</div><div><b>Popper:</b> ${esc(f.popper || 'none')}</div></div>`;
-function drawMap() {
+// one column per screen: the screen drawn to shape, then (for a table) what it shows and the files for it
+function drawScreens() {
   const src = SW || SW_ALL;
   if (!src) return;
   const what = SW ? WANT : SW_ALL.normal;
-  const on = id => Object.keys(what).filter(w => what[w] === id).map(nameOf);
-  $('sw-caption').textContent = SW ? `Your screens, left to right, for ${SW.table}` : 'Your screens, left to right, by default';
-  $('sw-map').innerHTML = src.screens.map(s => { const shows = s.playfield ? ['Playfield'] : on(s.id);
-    const keys = SW ? (s.playfield ? ['Playfield'] : Object.keys(what).filter(w => what[w] === s.id)) : [];
-    const files = keys.map(k => fileLines((SW.files || {})[k])).join('');
-    return `<div class="scr ${shows.length ? '' : 'none'}" style="flex:${s.width || 1280} 1 0;min-height:${Math.round((s.height || 720) * 0.15)}px"><b>${esc(shows.join(', ') || 'Nothing')}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span>${files}</div>`; }).join('');
-  const off = src.windows.filter(w => !what[w.id]).map(w => w.name);
+  const onIt = id => Object.keys(what).find(w => what[w] === id) || '';
+  const list = (map, id) => Object.keys(map).filter(w => map[w] === id).map(nameOf).join(', ') || 'Nothing';
+  $('sw-caption').textContent = SW ? `Your screens, left to right, for ${SW.table}` : 'Your screens, left to right, by default. Choose a table above to change what they show for it.';
+  $('sw-map').innerHTML = src.screens.map((s, i) => {
+    const w = s.playfield ? '' : onIt(s.id), shows = s.playfield ? 'Playfield' : w ? nameOf(w) : 'Nothing';
+    let under = '';
+    if (SW && s.playfield) under = fileLines((SW.files || {}).Playfield);
+    else if (SW) {
+      const media = w ? (SW.media || {})[w] || [] : [];
+      const mode = Object.keys(SW.now).filter(x => SW.now[x] === s.id).map(x => SW.modes[x]).join(', ');
+      under = `<select class="sw-win" data-i="${i}"><option value="">Nothing</option>${SW.windows.map(x => `<option value="${x.id}" ${w === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        <div class="small muted">Saved now: <b>${esc(list(SW.now, s.id))}</b>${mode ? ` (${esc(mode)})` : ''}<br>Default: <b>${esc(list(SW.normal, s.id))}</b></div>
+        ${w ? fileLines((SW.files || {})[w]) : ''}
+        ${w ? `<div class="small ${media.length ? 'muted' : 'warn'}">${media.length ? 'This table has: ' + esc(media.join(', ')) : 'This table has nothing of its own for it'}</div>` : ''}`;
+    }
+    return `<div class="col" style="flex:${s.width || 1280} 1 210px"><div class="scr ${w || s.playfield ? '' : 'none'}" style="aspect-ratio:${s.width || 16}/${s.height || 9}"><b>${esc(shows)}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>${under}</div>`; }).join('');
+  const off = src.windows.filter(x => !what[x.id]).map(x => x.name);
   $('sw-off').textContent = off.length ? 'Off: ' + off.join(', ') : '';
-}
-function drawScreens() {
-  drawMap();
-  if (!SW) { $('sw-screens').innerHTML = '<p class="muted small">Choose a table above.</p>'; $('sw-buttons').style.display = 'none'; return; }
-  const onIt = id => Object.keys(WANT).find(w => WANT[w] === id) || '';
-  const saved = id => Object.keys(SW.now).filter(w => SW.now[w] === id).map(nameOf).join(', ') || 'Nothing';
-  const normal = id => Object.keys(SW.normal).filter(w => SW.normal[w] === id).map(nameOf).join(', ') || 'Nothing';
-  $('sw-screens').innerHTML = SW.screens.map((s, i) => { const w = onIt(s.id), media = w ? (SW.media || {})[w] || [] : [];
-    const mode = Object.keys(SW.now).filter(x => SW.now[x] === s.id).map(x => SW.modes[x]).join(', ');
-    return `<div class="swrow"><div><b>${esc(shortName(s.id))}</b> <span class="small muted">${s.width ? `${s.width}x${s.height} ` : ''}${esc(s.id.slice(shortName(s.id).length).trim())}</span></div>
-      ${s.playfield ? '<div class="muted">Playfield</div>' + fileLines((SW.files || {}).Playfield) : `<select class="sw-win" data-i="${i}"><option value="">Nothing</option>${SW.windows.map(x => `<option value="${x.id}" ${w === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-      <div class="small muted">Saved now: <b>${esc(saved(s.id))}</b>${mode ? ` (${esc(mode)})` : ''} &middot; Default: <b>${esc(normal(s.id))}</b></div>
-      ${w ? fileLines((SW.files || {})[w]) : ''}
-      ${w ? `<div class="small ${media.length ? 'muted' : 'warn'}">${media.length ? 'This table has for it: ' + esc(media.join(', ')) : 'This table has nothing of its own for it'}</div>` : ''}`}</div>`; }).join('')
-    + (SW.windows.some(x => (WANT[x.id] || '') !== (SW.now[x.id] || '')) ? '<p class="small warn">Not saved yet.</p>'
-      : SW.changed ? '<p class="small warn">This table has its own screens.</p>' : '<p class="small muted">This table uses your screen defaults.</p>');
-  $('sw-screens').querySelectorAll('.sw-win').forEach(sel => sel.onchange = () => {
+  $('sw-state').innerHTML = !SW ? '' : SW.windows.some(x => (WANT[x.id] || '') !== (SW.now[x.id] || '')) ? '<span class="warn">Not saved yet.</span>'
+    : SW.changed ? '<span class="warn">This table has its own screens.</span>' : '<span class="muted">This table uses your screen defaults.</span>';
+  $('sw-map').querySelectorAll('.sw-win').forEach(sel => sel.onchange = () => {
     const id = SW.screens[Number(sel.dataset.i)].id, was = onIt(id), now = sel.value;
     const from = now ? WANT[now] || '' : '';
     if (was) WANT[was] = '';
     if (now) { WANT[now] = id; if (was && from) WANT[was] = from; }   // taking what another screen shows swaps the two
     drawScreens();
   });
-  $('sw-buttons').style.display = '';
-  $('sw-undo').disabled = !SW.undo; $('sw-undo').title = SW.undo ? 'Undo: ' + SW.undo : 'Nothing to undo';
+  $('sw-buttons').style.display = SW ? '' : 'none';
+  $('sw-undo').disabled = !(SW && SW.undo); $('sw-undo').title = SW && SW.undo ? 'Undo: ' + SW.undo : 'Nothing to undo';
 }
 async function screensFor(path, body) {
   const r = await api(path, body); SW = r.state; WANT = {}; SW_ALL = SW_ALL || SW;
@@ -1227,7 +1226,7 @@ function drawNormal() {
   $('nm-undo').disabled = !SW_ALL.undo;
 }
 function setNormal(state) { SW_ALL = state; NW = {}; (state.windows || []).forEach(w => NW[w.id] = state.normal[w.id] || ''); drawNormal(); }
-const saveNormal = (path, body) => guard(async () => { const r = await api(path, body); setNormal(r.state); banner(r.message, 'ok'); if (SWT && SW) await screensFor('/api/screens', {table: SWT}); else drawMap(); });
+const saveNormal = (path, body) => guard(async () => { const r = await api(path, body); setNormal(r.state); banner(r.message, 'ok'); if (SWT && SW) await screensFor('/api/screens', {table: SWT}); else drawScreens(); });
 $('nm-save').onclick = () => { if (confirm('Save these as your screen defaults? VPinballX.ini is backed up first.')) saveNormal('/api/normal-apply', {want: NW}); };
 $('nm-undo').onclick = () => saveNormal('/api/normal-undo', {});
 let MC = null, MC_ALL = false;
@@ -1262,6 +1261,11 @@ const copyMedia = items => guard(async () => {
 });
 $('mc-all').onclick = () => { MC_ALL = true; loadMedia(); };
 $('mc-copy').onclick = () => { const items = mcItems(); if (confirm(`Copy Popper's media into medias for ${items.length} table(s)? Nothing is overwritten.`)) copyMedia(items); };
+$('sw-refresh').onclick = () => guard(async () => {
+  $('sw-refresh').disabled = true;
+  try { await loadScreens(); if (MC_ALL || SWT) await loadMedia(); banner(SWT ? `Read ${SWT} again.` : 'Read your screens again.', 'ok'); }
+  finally { $('sw-refresh').disabled = false; }
+});
 $('sw-none').onclick = () => { SWT = ''; SW = null; MC = null; MC_ALL = false; store.setItem('fitter-swap-table', ''); $('sw-table').value = ''; drawScreens(); drawMedia(); loadScreens(); };
 const loadScreens = () => guard(async () => {
   const r = await api('/api/screens', {}); setNormal(r.state);

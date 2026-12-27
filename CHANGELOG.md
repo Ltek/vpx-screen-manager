@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.27.47
+
+- **Screens**: the layout and the swapper are one section, with each screen's choice and files under its picture.
+- **Refresh table info** next to the table picker reads the table's files again.
+
 ## v2026.12.27.46
 
 - **Health** counts pictures from screens a PuP pack stacks on the backglass, and offers the table's backglass video in

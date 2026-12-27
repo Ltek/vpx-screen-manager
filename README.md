@@ -25,7 +25,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 
 - 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows
 - 🗂️ **Medias Checker**: what a table's `medias` folder lacks, copied from PinUP Popper
-- 🔀 **Screen Swapper**: put the FullDMD on the backglass monitor (or the other way round) for one table
+- 🔀 **Screen Layout & Swapper**: put the FullDMD on the backglass monitor (or the other way round) for one table
 - 🎯 **DMD position found for you**: each table's own FullDMD video or picture is measured, whatever its shape
 - 🎞️ **PuP packs, Popper media and backglass (B2S) art** are all measured
 - ✋ **Adjust by hand** on a large picture: drag, resize, arrow keys, per-edge nudges
@@ -101,13 +101,15 @@ after you close the page.
 
 Choose a table at the top to see and change what its screens show, and to check its media.
 
-- **Layout**: your monitors left to right, with what each shows and, for the chosen table, the file set for it in
-  `medias` and in PinUP Popper. Anything switched off is listed underneath.
-- **Screen Swapper**: choose what each monitor shows for the table: FullDMD / Score View, backglass, topper or nothing.
-  Picking what another monitor shows swaps the two. Each monitor lists what is saved now, its default, whether it is full
-  screen or a window, and what the table has for it.
-  - **Save for this table** writes the table's own `.ini` and resizes the DMD position to the new screen.
-  - **Use screen defaults** puts the table back. **Undo last change** takes back the last save.
+- **Screen Layout & Swapper**: your monitors left to right, drawn to shape. For the chosen table, under each monitor:
+  - a drop-down with what it shows: FullDMD / Score View, backglass, topper or nothing. Picking what another monitor
+    shows swaps the two
+  - what is saved now (and whether full screen or a window) and what your default is
+  - the file set for it in `medias` and in PinUP Popper, and what the table has for it
+
+  **Save for this table** writes the table's own `.ini` and resizes the DMD position to the new screen. **Use screen
+  defaults** puts the table back, and **Undo last change** takes back the last save.
+- **Refresh table info**, next to the table picker, reads the table's files again.
 - **Medias Checker**: whether the table's `medias` folder has its playfield, backglass, FullDMD (`ScoreView`) and wheel
   (and topper, when you have one), plus the optional sounds and pictures Popper has for it.
   - **Copy** brings a missing one over from `POPMedia`, named the way VPX expects. The FullDMD file comes from Popper's
