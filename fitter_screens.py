@@ -16,7 +16,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import fitter_ini as ini_file
 import fitter_medialoop as ml
+import vpx109_pupdmd as pupdmd
 
 WINDOWS = ("Backglass", "ScoreView", "Topper")
 LABELS = {"Backglass": "Backglass", "ScoreView": "FullDMD / Score View", "Topper": "Topper"}
@@ -25,6 +27,7 @@ SCREEN_KEYS = ("FullScreen", "WndX", "WndY", "Width", "Height", "FSWidth", "FSHe
                "Rotation")
 ALL_KEYS = ("Output", "Display") + SCREEN_KEYS
 BACKUP_DIR = "vpxwiz-backup"
+DISPLAY_ID = re.compile(r".*\[-?\d+, -?\d+\]$")  # "NAME [x, y]"; a 10.8 ini can hold a display number instead
 _LOG = re.compile(r"was created on display (?P<id>.+? \[-?\d+, -?\d+\]) \[(?P<w>\d+)x(?P<h>\d+) (?P<hz>[\d.]+)Hz")
 _DMD = re.compile(r"^(\s*ScoreView\.DMD\s*=\s*)(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(.*)$", re.I)
 
@@ -67,6 +70,8 @@ def screens(app_ini: Path, extra: list[Path] = ()) -> list[dict[str, Any]]:
     found: dict[str, dict[str, Any]] = {}
 
     def add(sid: str, w: int = 0, h: int = 0, hz: str = "") -> None:
+        if not DISPLAY_ID.match(sid):
+            return
         s = found.setdefault(sid, {"id": sid, "width": 0, "height": 0, "hz": "", "playfield": False})
         if w and h:
             s["width"], s["height"], s["hz"] = w, h, hz or s["hz"]
@@ -83,7 +88,8 @@ def screens(app_ini: Path, extra: list[Path] = ()) -> list[dict[str, Any]]:
     playfield = read_ini(app_ini).get("player", {}).get("playfielddisplay", "")
     if playfield:
         add(playfield)
-        found[playfield]["playfield"] = True
+        if playfield in found:
+            found[playfield]["playfield"] = True
     for s in found.values():
         if s["width"] >= 16384:
             s["width"] = s["height"] = 0
@@ -172,50 +178,20 @@ def state(tables: Path, folder: Path, root_given: str = "") -> dict[str, Any]:
     here = assignment(merged(app, read_ini(inis[0])))
     normal = assignment(app)
     return {"table": folder.name, "screens": found, "windows": [{"id": w, "name": LABELS[w]} for w in WINDOWS],
-            "now": here, "normal": normal, "changed": here != normal}
+            "now": here, "normal": normal, "changed": here != normal,
+            "undo": (ini_file.history(folder) or [{}])[-1].get("what", "")}
 
 
 def edit_ini(path: Path, set_keys: dict[str, dict[str, str]], remove: dict[str, list[str]], stamp: str) -> None:
     """Set and remove keys, every other line as it is; the old file is kept in the table's backup folder."""
-    old = path.read_bytes() if path.is_file() else b""
-    if old:
+    if path.is_file() and path.stat().st_size:
         backup = path.parent / BACKUP_DIR / f"screens-{stamp}"
         backup.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, backup / path.name)
-    eol = b"\n" if old and b"\r\n" not in old else b"\r\n"
-    lines = old.split(eol) if old else []
-    if lines and not lines[-1]:
-        lines.pop()
-
-    def bounds(section: str) -> tuple[int, int] | None:
-        head = f"[{section}]".lower().encode()
-        start = next((i for i, l in enumerate(lines) if l.strip().lstrip(b"\xef\xbb\xbf").lower() == head), None)
-        if start is None:
-            return None
-        return start, next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith(b"[")), len(lines))
-
-    def name(line: bytes) -> bytes:
-        return line.split(b"=")[0].strip().lower()
-
-    for section, keys in remove.items():
-        b = bounds(section)
-        if b:
-            gone = {k.lower().encode() for k in keys}
-            lines[b[0] + 1:b[1]] = [l for l in lines[b[0] + 1:b[1]] if name(l) not in gone]
+    changes: dict[str, dict[str, str | None]] = {s: {k: None for k in keys} for s, keys in remove.items()}
     for section, values in set_keys.items():
-        if bounds(section) is None:
-            lines += ([b""] if lines else []) + [f"[{section}]".encode()]
-        for key, value in values.items():
-            start, end = bounds(section)  # type: ignore[misc]
-            line = f"{key} = {value}".encode()
-            at = next((i for i in range(start + 1, end) if name(lines[i]) == key.lower().encode()), None)
-            if at is not None:
-                lines[at] = line
-                continue
-            while end - 1 > start and not lines[end - 1].strip():
-                end -= 1
-            lines.insert(end, line)
-    path.write_bytes(eol.join(lines) + eol if lines else b"")
+        changes.setdefault(section, {}).update(values)
+    ini_file.edit(path, changes)
 
 
 def _scale_dmd(folder: Path, ini: Path, factor: tuple[float, float], stamp: str, set_pup: Any, pups: list[tuple[Path, list[int]]]) -> int:
@@ -230,12 +206,12 @@ def _scale_dmd(folder: Path, ini: Path, factor: tuple[float, float], stamp: str,
                 rect = scale([int(m[n]) for n in (2, 3, 4, 5)], factor)
                 lines[i] = (m[1] + ",".join(map(str, rect)) + m[6]).encode("utf-8", errors="surrogateescape")
                 changed += 1
-        ini.write_bytes(eol.join(lines))
+        ini_file.write(ini, eol.join(lines))
     for path, rect in pups:
         backup = folder / BACKUP_DIR / f"screens-{stamp}"
         backup.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, backup / f"{path.parent.name}__{path.name}")
-        path.write_bytes(set_pup(path.read_bytes(), scale(rect, factor)))
+        ini_file.write(path, set_pup(path.read_bytes(), scale(rect, factor)))
         changed += 1
     return changed
 
@@ -259,6 +235,8 @@ def apply(tables: Path, folder: Path, want: dict[str, str] | None, set_pup: Any,
                 raise ValueError("That screen or window is not one of the list.")
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     scaled = 0
+    was = ini_file.snapshot(table_inis(folder))
+    moved: list[tuple[Path, list[int], list[int]]] = []
     for ini in table_inis(folder):
         table = read_ini(ini)
         before = full_size(merged(app, table), "ScoreView", now["screens"])
@@ -283,12 +261,52 @@ def apply(tables: Path, folder: Path, want: dict[str, str] | None, set_pup: Any,
         edit_ini(ini, set_keys, remove, stamp)
         after = full_size(merged(app, read_ini(ini)), "ScoreView", now["screens"])
         if all(before) and all(after) and before != after:
-            scaled += _scale_dmd(folder, ini, (after[0] / before[0], after[1] / before[1]), stamp, set_pup,
-                                 pups if ini == table_inis(folder)[0] else [])
+            factor = (after[0] / before[0], after[1] / before[1])
+            mine = pups if ini == table_inis(folder)[0] else []
+            scaled += _scale_dmd(folder, ini, factor, stamp, set_pup, mine)
+            moved += [(path, rect, scale(rect, factor)) for path, rect in mine]
+    ini_file.record(folder, "Use my normal screens" if want is None else "Screens changed", was, moved)
     note = " The DMD position was resized to the new screen." if scaled else ""
     if want is None:
         return f"{folder.name} uses your normal screens again.{note}"
     return f"Saved the screens for {folder.name}.{note} Press Launch to check them."
+
+
+def small_window(tables: Path, folder: Path, root_given: str = "") -> tuple[str, dict[str, str | None]]:
+    """``(why, [ScoreView] changes)`` when this table's DMD window is smaller than its screen: MediaLoop and PuP place
+    the DMD inside the window, so positions measured for the whole screen land in the wrong place."""
+    app_path = global_ini(tables, root_given)
+    inis = table_inis(folder)
+    if app_path is None or not inis:
+        return "", {}
+    app, table = read_ini(app_path), read_ini(inis[0])
+    eff = merged(app, table).get("scoreview", {})
+    if eff.get("scoreviewoutput") != "1" or eff.get("scoreviewfullscreen") != "0":
+        return "", {}
+    monitors = []
+    for s in screens(app_path, inis):
+        x, y = (int(n) for n in re.findall(r"\[(-?\d+), (-?\d+)\]", s["id"])[0])
+        monitors.append({"left": x, "top": y, "width": s["width"], "height": s["height"]})
+    screen = pupdmd.scoreview_screen(eff, monitors)
+    if screen is None or not any(m["width"] and (m["left"], m["top"]) == screen[0] for m in monitors):
+        return "", {}  # the screen's real size is unknown: nothing is claimed
+    why, updates = pupdmd.whole_screen(table.get("scoreview", {}), app.get("scoreview", {}) if not table.get("scoreview", {}).get("scoreviewdisplay") else eff, screen)
+    return why, {k: (None if v == "\0" else v) for k, v in updates.items()}
+
+
+def fix_window(tables: Path, folder: Path, root_given: str = "") -> str:
+    if ml.vpx_running():
+        raise ValueError("Close Visual Pinball X first: it writes the table's settings when it quits.")
+    why, changes = small_window(tables, folder, root_given)
+    if not why:
+        return "The DMD window already covers its screen."
+    was = ini_file.snapshot(table_inis(folder))
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    for ini in table_inis(folder):
+        edit_ini(ini, {"ScoreView": {k: v for k, v in changes.items() if v is not None}},
+                 {"ScoreView": [k for k, v in changes.items() if v is None]}, stamp)
+    ini_file.record(folder, "DMD window made the whole screen", was)
+    return f"{folder.name}: the DMD window now covers its whole screen."
 
 
 def self_test() -> None:
@@ -326,6 +344,27 @@ def self_test() -> None:
         assert b"Display" not in text and b"ScoreView.DMD = 36,384,1204,308 ; mine" in text, text
         assert dmd_scale(tables, folder, (1280, 720)) == (1.0, 1.0)
         assert list((folder / BACKUP_DIR).glob("screens-*/Avengers.ini"))
+        # each change can be undone on its own: the reset first, then the swap
+        ini_file.undo(folder)
+        assert state(tables, folder)["now"]["Backglass"] == small and b"54,576,1806,462" in ini.read_bytes()
+        ini_file.undo(folder)
+        assert not state(tables, folder)["changed"] and b"36,384,1204,308 ; mine" in ini.read_bytes(), ini.read_bytes()
+        # a 10.8 ini naming a display by number is not a screen
+        ini.write_bytes(b"[Backglass]\r\nBackglassDisplay = 1\r\n")
+        assert [s["id"] for s in state(tables, folder)["screens"]] == [pf, big, small]
+        # a DMD-sized window is reported, made whole, and put back by Undo
+        small_ini = (b"[ScoreView]\r\nScoreViewFullScreen = 0\r\nScoreViewWndX = 19\r\nScoreViewWndY = 314\r\n"
+                     b"ScoreViewWidth = 985\r\nScoreViewHeight = 265\r\n")
+        ini.write_bytes(small_ini)
+        app_text = (pref / "VPinballX.ini").read_text()
+        (pref / "VPinballX.ini").write_text(app_text.replace("BackglassOutput = 1", "BackglassOutput = 1"))
+        (pref / "vpinball.log").write_text(f"was created on display {small} [1280x720 60.0Hz\n")
+        assert "smaller than the screen" in small_window(tables, folder)[0], small_window(tables, folder)
+        fix_window(tables, folder)
+        assert not small_window(tables, folder)[0] and b"ScoreViewWidth = 1280" in ini.read_bytes()
+        ini_file.undo(folder)
+        assert ini.read_bytes() == small_ini
+        (pref / "vpinball.log").unlink()
         ini.write_bytes(b"[ScoreView]\r\nScoreViewDisplay = " + small.encode() + b"\r\nScoreViewFullScreen = 0\r\n"
                         b"ScoreViewWndX = 19\r\nScoreViewWndY = 314\r\nScoreViewWidth = 985\r\nScoreViewHeight = 265\r\n")
         assert dmd_scale(tables, folder, (1280, 720)) == (1.0, 1.0), "a DMD-sized window was read as another screen"

@@ -1,5 +1,18 @@
 # Changelog
 
+## v2026.12.27.30
+
+Fixes:
+
+- **Apply** on a table without an `.ini` wrote nothing but reported it as applied. It now makes `<table>.ini`, and only what was written counts as applied.
+- **Apply** could write to another `.ini` in the folder; it uses the table's own.
+- **Undo** put the whole old file back, losing later changes (a screen swap, say). It now undoes only the DMD position.
+- **Screen Swapper** failed on a table `.ini` from 10.8 that names a screen by number.
+- **Apply** and **Undo** wait for Visual Pinball X to be closed.
+- A table whose DMD window is smaller than its screen is flagged, with a button to make the window the whole screen.
+- **Screen Swapper** has **Undo last change**, including for **Use my normal screens**.
+- A hardlinked 10.8 `.ini` is no longer edited in place.
+
 ## v2026.12.27.29
 
 - Filters, search boxes, colors, brightness, the Show boxes and open sections are kept between starts (they were lost every time).

@@ -20,6 +20,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
+import fitter_ini as ini_file
+
 REPO = "Ltek/vpx-medialoop"
 FILES_API = f"https://api.github.com/repos/{REPO}/contents/?ref=release-files"
 RAW = f"https://raw.githubusercontent.com/{REPO}/release-files/"
@@ -117,31 +119,9 @@ def settings_needed(ini: Path) -> dict[str, dict[str, str]]:
 
 def set_ini(path: Path, changes: dict[str, dict[str, str]]) -> str:
     """Set these keys, leaving every other line as it is; returns the backup's name."""
-    old = path.read_bytes()
     saved = path.with_name(f"{path.name}.bak-{datetime.now().strftime('%Y%m%d-%H%M%S')}")
     shutil.copy2(path, saved)
-    eol = b"\r\n" if b"\r\n" in old else b"\n"
-    lines = old.split(eol)
-    if lines and not lines[-1]:
-        lines.pop()
-    for section, values in changes.items():
-        head = f"[{section}]".lower().encode()
-        start = next((i for i, l in enumerate(lines) if l.strip().lstrip(b"\xef\xbb\xbf").lower() == head), None)
-        if start is None:
-            lines += [b"", f"[{section}]".encode()]
-            start = len(lines) - 1
-        end = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith(b"[")), len(lines))
-        while end - 1 > start and not lines[end - 1].strip():
-            end -= 1  # keep the blank line before the next section where it is
-        for key, value in values.items():
-            line = f"{key} = {value}".encode()
-            at = next((i for i in range(start + 1, end) if lines[i].split(b"=")[0].strip().lower() == key.lower().encode()), None)
-            if at is None:
-                lines.insert(end, line)
-                end += 1
-            else:
-                lines[at] = line
-    path.write_bytes(eol.join(lines) + eol)
+    ini_file.edit(path, changes)
     return saved.name
 
 

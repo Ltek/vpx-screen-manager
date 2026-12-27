@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
+import fitter_ini as ini_file
 import fitter_medialoop as ml
 import fitter_screens as screens
 import fitter_selfupdate as upd
@@ -90,7 +91,7 @@ class State:
         _SCREEN[0] = tuple(a.screen)
         tables = Path(a.tables)
         ddp = core.find_dmddevice(a.dmddevice, tables)
-        org = core.dmd_origin(a.dmd_origin, tables)
+        org = core.dmd_origin(a.dmd_origin, tables, a.vpx_root)
         ff = core.find_ffmpeg(a.ffmpeg, tables) if tables.is_dir() else core.find_ffmpeg(a.ffmpeg)
         return {
             "tables": str(tables), "tables_ok": tables.is_dir(),
@@ -120,7 +121,7 @@ def _row_out(r: dict[str, Any]) -> dict[str, Any]:
             "source": r.get("source", ""), "source_auto": r.get("source_auto", ""), "source_pick": r.get("source_pick", ""),
             "sources": r.get("sources") or [], "files": r.get("files") or [], "file": r.get("file", ""),
             "can": bool(r.get("new")), "base": r.get("base") or [], "adj": r.get("adj") or [0, 0, 0, 0],
-            "manual": r.get("manual") or [], "pick": r.get("pick", "auto"), "use": r.get("use") or "",
+            "manual": r.get("manual") or [], "pick": r.get("pick", "auto"), "use": r.get("use") or "", "window": r.get("window", ""),
             "popper_r": r.get("popper") or [], "vpx_r": r.get("vpx_now") or [], "box_r": core.box_on_screen(r.get("box"), st_screen()) or []}
 
 
@@ -184,7 +185,7 @@ def _scan(st: State, only: list[str], new: bool = False, cached_only: bool = Fal
         if not ff and not cached_only:
             raise OSError("ffmpeg was not found: put ffmpeg.exe in the app's tools folder, or enter its path.")
         dd = core.read_dmddevice(core.find_dmddevice(a.dmddevice, tables))
-        org = core.dmd_origin(a.dmd_origin, tables)
+        org = core.dmd_origin(a.dmd_origin, tables, a.vpx_root)
         a.only = only
 
         def progress(n: int, total: int, name: str) -> None:
@@ -195,6 +196,7 @@ def _scan(st: State, only: list[str], new: bool = False, cached_only: bool = Fal
         rows = core.plan(tables, a, ff, prev, progress, dd, org, use_cache=new, cache_only=cached_only)
         for r in rows:
             r["rendered"] = list(r["new"]) if r.get("new") else None
+            r["window"] = screens.small_window(tables, Path(r["folder"]), a.vpx_root)[0]
         with st.lock:
             if only:  # a partial scan replaces only its own tables
                 names = {r["table"] for r in rows}
@@ -381,6 +383,8 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             if why:
                 raise ValueError(why)
             return {"message": f"Started {names[0]} in VPX 10.9 (not through Popper)."}
+        if ml.vpx_running():
+            raise ValueError("Close Visual Pinball X first: it writes the table's settings when it quits.")
         if path == "/api/undo":
             done: list[str] = []
             for n in names:
@@ -391,18 +395,21 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         if not pick:
             raise ValueError("None of the ticked tables has a new position (scan them first).")
         done = core.apply(pick, datetime.now().strftime("%Y%m%d-%H%M%S"))
+        written = {d.split(": ", 1)[0] for d in done}
         with st.lock:
             for r in st.rows:
-                if r["table"] in set(names) and r.get("new"):
+                if r["table"] in written:
                     r["vpx_now"], r["do"], r["note"] = list(r["new"]), False, "applied"
                     r["applied_at"], r["applied_match"] = datetime.now().strftime("%Y%m%d-%H%M%S"), True
-        return {"message": f"Applied {len(pick)} table(s): {len(done)} file(s) written, each backed up first.", "done": done}
+        skipped = [r["table"] for r in pick if r["table"] not in written]
+        return {"message": f"Applied {len(written)} table(s): {len(done)} file(s) written, each backed up first."
+                + (f" Nothing written for {', '.join(skipped)}: no .vpx in the folder." if skipped else ""), "done": done}
     if path == "/api/update-check":  # the app and MediaLoop, at the same time
         st.update = upd.check(VERSION)
         return {**st.update, "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
     if path == "/api/medialoop-update":
         return {"message": ml.update(Path(st.a.tables), st.a.vpx_root), "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
-    if path in ("/api/screens", "/api/screens-apply", "/api/screens-reset"):
+    if path in ("/api/screens", "/api/screens-apply", "/api/screens-reset", "/api/screens-undo", "/api/whole"):
         tables = Path(a.tables)
         name = str(body.get("table") or "")
         if path == "/api/screens" and not name:
@@ -413,7 +420,20 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         if not name or folder.parent != tables or not folder.is_dir():
             raise ValueError("Choose a table.")
         message = ""
-        if path != "/api/screens":
+        if path == "/api/screens-undo":
+            if ml.vpx_running():
+                raise ValueError("Close Visual Pinball X first: it writes the table's settings when it quits.")
+            message = ini_file.undo(folder, core.pup_rect, core.set_pup_rect)
+            with st.lock:
+                st.rows = [r for r in st.rows if r["table"] != name]
+        elif path == "/api/whole":
+            message = screens.fix_window(tables, folder, a.vpx_root)
+            with st.lock:
+                for r in st.rows:
+                    if r["table"] == name:
+                        r["window"] = ""
+            return {"message": message}
+        elif path != "/api/screens":
             want = None if path == "/api/screens-reset" else {str(k): str(v or "") for k, v in (body.get("want") or {}).items()}
             message = screens.apply(tables, folder, want, core.set_pup_rect, core.pup_displays(folder), a.vpx_root)
             with st.lock:  # measured rows of this table are converted differently now
@@ -613,7 +633,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <details class="card" id="sw-box"><summary><h2 style="display:inline">Screen Swapper</h2> <span class="small muted">show the FullDMD on the backglass screen, or the other way round</span></summary>
  <p>Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span></p>
  <div id="sw-screens"></div>
- <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use my normal screens</button> <button id="sw-launch">Launch</button></p>
+ <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use my normal screens</button> <button id="sw-undo">Undo last change</button> <button id="sw-launch">Launch</button></p>
  <p class="small muted">Changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
 </details>
 <details class="card" id="cfg-box"><summary><h2 style="display:inline">App config</h2> <span class="small muted" id="cfg-sum">folders and screen settings: found by the app, no need to change them</span></summary>
@@ -898,6 +918,7 @@ function drawRows() {
         : `<span class="chip changed" title="This app wrote a position for this table on ${esc(r.applied_at)}, but it is different now">Applied ${esc(r.applied_at)}, changed since</span>`) : ''}${r.edited ? '<span class="chip edited" title="You nudged it, placed it by hand, chose a detection method or Use current setting">Edited</span>' : ''}</div>
       <strong>${esc(r.table)}</strong><div class="small muted">${esc(r.media || 'no FullDMD media (medias or a PuP pack)')}</div>${srcPick(r)}
       <div class="small ${r.do ? 'ok' : r.can ? 'warn' : 'muted'}">${esc(r.note)}</div>
+      ${r.window ? `<div class="small warn">The DMD would land in the wrong place: ${esc(r.window)}.</div><button type="button" class="wh" data-t="${esc(r.table)}">Make the DMD window the whole screen</button>` : ''}
       <div class="small usecur" data-t="${esc(r.table)}" style="margin:4px 0">Use current setting:
         <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" class="uc" data-u="vpx" ${r.use === 'vpx' ? 'checked' : ''} ${r.vpx_r && r.vpx_r.length ? '' : 'disabled'}> 10.9</label>
         <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" class="uc" data-u="popper" ${r.use === 'popper' ? 'checked' : ''} ${r.popper_r && r.popper_r.length ? '' : 'disabled'}> 10.8</label></div>${r.method ? `<span class="pill">${esc(r.method)}${r.method === 'dark' ? ', ' + r.sides + ' sides' : ''}</span>` : ''}${r.cached ? ' <span class="pill" title="The media did not change since it was last measured">unchanged</span>' : ''}</td>
@@ -913,6 +934,7 @@ function drawRows() {
   $('rows').querySelectorAll('.usecur .uc').forEach(c => c.onchange = () => setUse(c.closest('.usecur').dataset.t, c.checked ? c.dataset.u : ''));
   liveAll(); applyBright();
   $('rows').querySelectorAll('.tk').forEach(c => c.onchange = () => { c.checked ? TICK.add(c.dataset.t) : TICK.delete(c.dataset.t); count(); });
+  $('rows').querySelectorAll('.wh').forEach(b => b.onclick = () => guard(async () => { const r = await api('/api/whole', {table: b.dataset.t}); banner(r.message, 'ok'); await refresh(); }));
   $('rows').querySelectorAll('.ln').forEach(b => b.onclick = () => guard(async () => { const r = await api('/api/launch', {tables:[b.dataset.t]}); banner(r.message, 'ok'); }));
   count();
 }
@@ -1036,6 +1058,7 @@ function drawScreens() {
     drawScreens();
   });
   $('sw-buttons').style.display = '';
+  $('sw-undo').disabled = !SW.undo; $('sw-undo').title = SW.undo ? 'Undo: ' + SW.undo : 'Nothing to undo';
 }
 async function screensFor(path, body) {
   const r = await api(path, body); SW = r.state; WANT = {};
@@ -1050,6 +1073,7 @@ $('sw-box').ontoggle = () => { if ($('sw-box').open) guard(async () => {
 ['sw-box','cfg-box'].forEach(id => { $(id).addEventListener('toggle', () => store.setItem('fitter-open-' + id, $(id).open ? '1' : '')); if (store.getItem('fitter-open-' + id)) $(id).open = true; });
 $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));
 $('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
+$('sw-undo').onclick = () => guard(() => screensFor('/api/screens-undo', {table: SWT}));
 $('sw-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
 async function checkUpdate(byHand) {
   try {
@@ -1093,7 +1117,8 @@ def self_test() -> None:
         t = Path(td) / "VPinballX" / "Tables"
         (t / "Cirqus Voltaire (Bally 1997)" / "medias").mkdir(parents=True)
         (t / "Cirqus Voltaire (Bally 1997)" / "medias" / "(ScoreView) C.mp4").write_bytes(b"x")
-        (t / "Cirqus Voltaire (Bally 1997)" / "C.ini").write_bytes(b"[Plugin.MediaLoop]\r\nScoreView.DMD = 19,394,1244,317\r\n")
+        (t / "Cirqus Voltaire (Bally 1997)" / "Cirqus Voltaire (Bally 1997).vpx").write_bytes(b"x")
+        (t / "Cirqus Voltaire (Bally 1997)" / "Cirqus Voltaire (Bally 1997).ini").write_bytes(b"[Plugin.MediaLoop]\r\nScoreView.DMD = 19,394,1244,317\r\n")
         a = argparse.Namespace(tables=str(t), dmddevice="", dmd_origin="4480,0", ffmpeg="", vpx_root="", screen=(1280, 720), aspect=None, grow=0,
                                force=False, min_sides=3, only=[], port=0, no_browser=True)
         a.cache_path = Path(td) / "cache.json"
@@ -1129,7 +1154,7 @@ def self_test() -> None:
                 pass
             out = handle(st, "/api/apply", {"tables": [r["table"]]})
             assert "Applied 1" in out["message"], out
-            assert b"ScoreView.DMD = 96,396,1088,288" in (t / "Cirqus Voltaire (Bally 1997)" / "C.ini").read_bytes()
+            assert b"ScoreView.DMD = 96,396,1088,288" in (t / "Cirqus Voltaire (Bally 1997)" / "Cirqus Voltaire (Bally 1997).ini").read_bytes()
             s_ap = handle(st, "/api/state", {})["rows"][0]
             assert s_ap["note"] == "applied" and s_ap["applied_at"] and s_ap["applied_match"], s_ap
             assert "Put back 1" in handle(st, "/api/undo", {"tables": [r["table"]]})["message"]
@@ -1222,7 +1247,7 @@ def self_test() -> None:
                     (core.HERE / APP_SETTINGS).write_bytes(had_set)
             rep_text = zipfile.ZipFile(io.BytesIO(data)).read("dmd-fitter-preview/" + core.REPORT).decode()
             assert "adjust this table" in rep_text and r["table"] in rep_text
-            assert b"19,394,1244,317" in (t / "Cirqus Voltaire (Bally 1997)" / "C.ini").read_bytes()
+            assert b"19,394,1244,317" in (t / "Cirqus Voltaire (Bally 1997)" / "Cirqus Voltaire (Bally 1997).ini").read_bytes()
             try:
                 handle(st, "/api/launch", {"tables": ["../evil"]})
                 raise AssertionError("a folder outside Tables was launched")

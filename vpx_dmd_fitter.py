@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Any
 
 import fitter_measure as fm
+import fitter_ini as ini_file
 import fitter_medialoop as ml
 import fitter_screens as screens
 import fitter_selfupdate as upd
@@ -270,22 +271,37 @@ def ini_files(folder: Path) -> list[Path]:
     return [p for p in sorted(folder.glob("*.ini")) if p.is_file()]
 
 
+def dmd_inis(folder: Path) -> list[Path]:
+    """The .ini VPX reads for each table in the folder: ``<table>.ini``, else ``<folder>.ini``, else (new)
+    ``<table>.ini``."""
+    shared = folder / f"{folder.name}.ini"
+    out: list[Path] = []
+    for vpx in sorted(folder.glob("*.vpx")):
+        own = vpx.with_suffix(".ini")
+        use = own if own.is_file() or not shared.is_file() else shared
+        if use not in out:
+            out.append(use)
+    return out
+
+
 def read_ini_dmd(folder: Path) -> tuple[Path, str] | None:
-    for ini in ini_files(folder):
-        sec = ""
-        try:
-            lines = ini.read_text(encoding="utf-8", errors="replace").splitlines()
-        except OSError:
-            continue
-        for ln in lines:
-            m = SECTION.match(ln)
-            if m:
-                sec = m.group("s").strip().casefold()
-            elif sec == "plugin.medialoop":
-                d = DMD_LINE.match(ln)
-                if d:
-                    return ini, d.group("v").strip()
+    for ini in dmd_inis(folder):
+        if ini.is_file():
+            hit = ini_file.parse(ini.read_bytes()).get("plugin.medialoop", {}).get("scoreview.dmd")
+            if hit:
+                return ini, hit[2].split(";", 1)[0].strip()
     return None
+
+
+def pup_rect(path: Path) -> list[int] | None:
+    """The ScoreView rectangle of one ``displays.pup``."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        entries = data.get("Displays") if isinstance(data, dict) else None
+        sv = [e for e in (entries or []) if isinstance(e, dict) and str(e.get("Target", "")).casefold() == "scoreview"]
+        return [int(float(sv[0].get(k, 0))) for k in ("X", "Y", "W", "H")] if sv else None
+    except (OSError, ValueError):
+        return None
 
 
 def pup_displays(folder: Path) -> list[tuple[Path, list[int]]]:
@@ -334,13 +350,14 @@ def find_dmddevice(explicit: str, tables: Path) -> Path | None:
     return None
 
 
-def dmd_origin(explicit: str, tables: Path) -> tuple[int, int] | None:
+def dmd_origin(explicit: str, tables: Path, root: str = "") -> tuple[int, int] | None:
     """The DMD screen's top-left on the desktop: ``--dmd-origin X,Y``, else VPinballX.ini's ``ScoreViewDisplay = NAME [x, y]``."""
 
     if explicit:
         m = re.fullmatch(r"\s*(-?\d+)\s*,\s*(-?\d+)\s*", explicit)
         return (int(m.group(1)), int(m.group(2))) if m else None
-    for ini in (tables.parent / "Settings" / "10.9" / "VPinballX.ini", Path(os.environ.get("APPDATA", "")) / "VPinballX" / "10.9" / "VPinballX.ini"):
+    found = screens.global_ini(tables, root)  # the file the rest of the app reads
+    for ini in [found] if found else []:
         try:
             text = ini.read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -920,18 +937,19 @@ def apply(rows: list[dict[str, Any]], stamp: str) -> list[str]:
         except (OSError, ValueError):
             log = []
         targets: list[tuple[str, Path, Any]] = []
-        ini = read_ini_dmd(folder)
-        inis = [ini[0]] if ini else ini_files(folder)[:1]
-        for p in inis:
-            targets.append(("ScoreView.DMD", p, set_ini_dmd))
-        for p, _cur in pup_displays(folder):
-            targets.append(("displays.pup", p, set_pup_rect))
-        for where, p, fn in targets:
-            dest = bak / (p.parent.name + "__" + p.name if where == "displays.pup" else p.name)
-            shutil.copy2(p, dest)
-            write_new(p, fn(p.read_bytes(), screens.scale(r["new"], r.get("scale") or (1.0, 1.0))))
-            med = Path(r["media_path"]) if r.get("media_path") else scoreview_media(folder)  # the media it was measured on
-            log.append({"file": str(p), "backup": str(dest), "where": where, "after": r["new"], "at": stamp,
+        pups = pup_displays(folder)
+        inis = dmd_inis(folder)
+        if not inis and not pups:
+            continue  # no table here to write for
+        rect = screens.scale(r["new"], r.get("scale") or (1.0, 1.0))
+        med = Path(r["media_path"]) if r.get("media_path") else scoreview_media(folder)  # the media it was measured on
+        for where, p, fn in [("ScoreView.DMD", p, set_ini_dmd) for p in inis] + [("displays.pup", p, set_pup_rect) for p, _ in pups]:
+            dest = ""
+            if p.is_file():
+                dest = str(bak / (p.parent.name + "__" + p.name if where == "displays.pup" else p.name))
+                shutil.copy2(p, dest)
+            write_new(p, fn(p.read_bytes() if dest else b"", rect))
+            log.append({"file": str(p), "backup": dest, "where": where, "after": r["new"], "at": stamp,
                         "media": media_signature(med) if med else None})
             done.append(f"{r['table']}: {where} -> {r['new']}")
         log_path.write_text(json.dumps(log, indent=1), encoding="utf-8")
@@ -949,10 +967,7 @@ def undo(tables: Path, only: list[str]) -> list[str]:
         except (OSError, ValueError):
             continue
         for e in reversed(log):
-            b, f = Path(e["backup"]), Path(e["file"])
-            if b.is_file():
-                write_new(f, b.read_bytes())
-                done.append(f"{folder.name}: {e['where']} put back")
+            done += [f"{folder.name}: {e['where']} put back"] if _put_back(e) else []
         lp.unlink()
     return done
 
@@ -960,6 +975,24 @@ def undo(tables: Path, only: list[str]) -> list[str]:
 # --------------------------------------------------------------------------- launching a table
 
 EXE_NAME = "VPinballX_BGFX64.exe"
+
+
+def _put_back(e: dict[str, Any]) -> bool:
+    """Put back the one value this entry wrote; whatever else changed in the file since stays."""
+    f, backup = Path(e["file"]), Path(e["backup"]) if e.get("backup") else None
+    if not f.is_file() or (backup is not None and not backup.is_file()):
+        return False
+    if e["where"] == "displays.pup":
+        old = pup_rect(backup) if backup else None
+        if old is None:
+            return False
+        write_new(f, set_pup_rect(f.read_bytes(), old))
+        return True
+    hit = ini_file.parse(backup.read_bytes()).get("plugin.medialoop", {}).get("scoreview.dmd") if backup else None
+    ini_file.edit(f, {"Plugin.MediaLoop": {"ScoreView.DMD": hit[2] if hit else None}})
+    if backup is None and ini_file.empty(f):
+        f.unlink()  # the app made it
+    return True
 
 
 def table_folders(tables: Path, only: list[str]) -> list[Path]:
@@ -1090,6 +1123,9 @@ def main(argv: list[str] | None = None) -> int:
     if not tables.is_dir():
         print(f"{tables} is not a folder.", file=sys.stderr)
         return 2
+    if (a.undo or a.apply) and ml.vpx_running():
+        print("Close Visual Pinball X first: it writes the table's settings when it quits.", file=sys.stderr)
+        return 4
     if a.undo:
         res = undo(tables, a.only)
         print("\n".join(res) if res else "Nothing to put back.")
@@ -1144,6 +1180,7 @@ def self_test() -> None:
     upd.self_test()
     ml.self_test()
     screens.self_test()
+    ini_file.self_test()
     import fitter_ui
 
     fitter_ui.self_test()
@@ -1273,6 +1310,7 @@ def self_test() -> None:
             (f1 / "medias").mkdir(parents=True)
             (f1 / "medias" / "(ScoreView) Framed.mp4").write_bytes(b"x")
             (f1 / "Framed.ini").write_bytes(b"[Plugin.MediaLoop]\r\nScoreView.DMD = 19,314,985,265\r\n")
+            (f1 / "Framed.vpx").write_bytes(b"x")
             (f1 / "pupvideos" / "rom").mkdir(parents=True)
             src = t / "old.pup"
             src.write_bytes(pup)
@@ -1333,7 +1371,17 @@ def self_test() -> None:
             vpx_ok = r5["Framed"].get("skipped")
             assert vpx_ok and not [c for c in calls if "Framed" in c], (calls, r5["Framed"])
             assert all("media" in e for e in json.loads((f1 / BACKUP_DIR / LOG).read_text()) if e.get("at") == lg[-1]["at"])
+            (f1 / "Framed.ini").write_bytes((f1 / "Framed.ini").read_bytes() + b"[Backglass]\r\nBackglassOutput = 0\r\n")  # changed after Apply
             assert len(undo(t, [])) >= 2 and b"19,314,985,265" in (f1 / "Framed.ini").read_bytes() and (f1 / "pupvideos" / "rom" / "displays.pup").read_bytes() == pup
+            assert b"BackglassOutput = 0" in (f1 / "Framed.ini").read_bytes(), "Undo took back a later change"
+            # a table with no .ini gets one (not a stray file in the folder), and Undo removes it again
+            f4 = t / "NoIni"
+            f4.mkdir()
+            (f4 / "NoIni.vpx").write_bytes(b"x")
+            (f4 / "A-notes.ini").write_bytes(b"[x]\r\n")
+            done4 = apply([{"do": True, "new": [1, 2, 3, 4], "folder": str(f4), "table": "NoIni", "media_path": ""}], "T3")
+            assert done4 and b"ScoreView.DMD = 1,2,3,4" in (f4 / "NoIni.ini").read_bytes() and (f4 / "A-notes.ini").read_bytes() == b"[x]\r\n", done4
+            assert undo(t, ["NoIni"]) and not (f4 / "NoIni.ini").exists()
 
         # the PuP pack's FullDMD media (screens.pup) is the default when a pack draws the ScoreView; the table can choose
         with tempfile.TemporaryDirectory() as td:
