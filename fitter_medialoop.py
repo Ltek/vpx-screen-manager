@@ -136,8 +136,9 @@ def vpx_running() -> bool:
     return any(line.lower().startswith('"vpinballx') for line in out.splitlines())
 
 
-def status(tables: Path, given: str = "", get: Callable[[str], bytes] = _get) -> dict[str, Any]:
-    """For the page: installed and newest version, and whether VPX is set to use it. Never raises."""
+def status(tables: Path, given: str = "", get: Callable[[str], bytes] = _get, online: bool = True) -> dict[str, Any]:
+    """For the page: installed and newest version, and whether VPX is set to use it. Never raises.  Without ``online``
+    only the computer is looked at."""
     out: dict[str, Any] = {"found": False, "installed": False, "version": "", "newest": "", "newer": False,
                            "setup": False, "text": ""}
     root = vpx_root(tables, given)
@@ -148,6 +149,11 @@ def status(tables: Path, given: str = "", get: Callable[[str], bytes] = _get) ->
         out.update(found=True, **plugin_info(root))
         ini = app_ini(root)
         out["setup"] = bool(out["installed"] and ini and settings_needed(ini))
+        if not online:
+            out["newer"] = not out["installed"]  # Install looks the version up when pressed
+            out["newest"] = "" if out["installed"] else "latest"
+            out["text"] = f"MediaLoop {out['version']}." if out["installed"] else "MediaLoop is not installed."
+            return out
         out["newest"] = newest_online(get)["version"]
     except Exception as exc:  # noqa: BLE001 - offline, rate limit: said, not fatal
         out["text"] = f"MediaLoop: could not look for a newer version ({exc})."
@@ -250,6 +256,8 @@ def self_test() -> None:
         assert b"Enable = 1" in text and b"ScoreViewWidth = 1280\r\n" in text, text
         done = status(tables, get=release("2026.12.26.8"))
         assert not done["newer"] and not done["setup"], done
+        local = status(tables, get=lambda url: (_ for _ in ()).throw(AssertionError("went online")), online=False)
+        assert local["installed"] and not local["newer"], local
         offline = status(tables, get=lambda url: (_ for _ in ()).throw(OSError("offline")))
         assert "could not look" in offline["text"] and offline["installed"], offline
     print("fitter_medialoop self-test passed")

@@ -56,7 +56,7 @@ The ZIP holds one folder, `vpxfitter`. Copy it to the vPin (for example to `C:\v
 6. **Apply ticked** (or **Apply** on one table's row), then **Launch** to see it in VPX 10.9 (in the large picture, **Apply & launch** does both). **Undo ticked** puts the old files back.
 7. **Download results (ZIP)** gives you the pictures and the report in one file. To send only the tables that need a look, tick them and use **Troubleshooting ZIP (ticked)** (or **Troubleshooting ZIP** in a table's large picture): a few hundred KB per table.
 
-The app has no window of its own: the page is the app. **Stop** at the top stops it, and it also stops by itself a few minutes after you close the page. **Update & restart** shows up at the top when there is a newer version. To troubleshoot, start `run_fitter_console.bat` instead: it shows what the app prints (otherwise in `vpxfitter.log`).
+The app has no window of its own: the page is the app. **Stop** at the top stops it, and it also stops by itself a few minutes after you close the page. **Check for app update** installs a newer version and restarts into it. To troubleshoot, start `run_fitter_console.bat` instead: it shows what the app prints (otherwise in `vpxfitter.log`).
 
 ### Command line
 
@@ -96,7 +96,7 @@ is kept in `<VPX>\_previous`) and **Set up MediaLoop**, which switches it on and
 
 ## Updates
 
-The page shows **Update & restart** when GitHub has a newer version. From the command line: `run_fitter.bat --check-update`, and `--update` downloads it and installs it the next time you start `run_fitter.bat` (the files it replaces are kept in `_previous\last`).
+On the page, press **Check for app update**. To check and install each time the app starts, tick the box under **Setup**. From the command line: `run_fitter.bat --check-update`, and `--update` downloads it and installs it the next time you start `run_fitter.bat` (the files it replaces are kept in `_previous\last`).
 
 ## Status
 

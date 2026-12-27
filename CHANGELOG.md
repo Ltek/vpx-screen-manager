@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.27.35
+
+- Updating works as in VPMU Manager: **Check for app update** installs a newer version and restarts in one press.
+- The app no longer goes online when it opens. Tick **Check for an app update when it starts** under Setup to have it do so.
+
 ## v2026.12.27.34
 
 - **DMD Position** also measures a backglass's own FullDMD art (`.directb2s`), for tables with no PuP pack on the DMD

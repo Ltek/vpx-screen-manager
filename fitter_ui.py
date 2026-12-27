@@ -74,7 +74,7 @@ class State:
         self.last_ping = time.time()
         self.stop = threading.Event()
         self.restart = False
-        self.update: dict[str, Any] | None = None
+        self.auto_update = False  # set by serve(): check for an app update when the page first opens
         a.table_settings = core.load_table_settings()
         self.app = load_app_settings()
         if not getattr(a, "adjust", None):
@@ -101,6 +101,7 @@ class State:
             "ffmpeg": ff or a.ffmpeg, "ffmpeg_ok": bool(ff),
             "screen": f"{a.screen[0]}x{a.screen[1]}", "aspect": a.aspect or "", "adjust": core.global_sides(a), "force": bool(a.force),
             "vpx_root": a.vpx_root,
+            "check_at_start": bool(self.app.get("check_at_start")),
             "save_dir": self.app.get("save_dir", ""), "save_dir_ok": bool(self.app.get("save_dir")) and Path(self.app.get("save_dir", "")).is_dir(),
         }
 
@@ -172,6 +173,10 @@ def _apply_settings(st: State, body: dict[str, Any]) -> None:
             for r in st.rows:
                 if r.get("base"):
                     r["new"] = core.new_rect(r, a)
+    if "check_at_start" in body and bool(body["check_at_start"]) != bool(st.app.get("check_at_start")):
+        st.app["check_at_start"] = bool(body["check_at_start"])
+        with _save_lock:
+            save_app_settings(st.app)
     if "save_dir" in body:
         st.app["save_dir"] = str(body["save_dir"] or "").strip()
         with _save_lock:
@@ -428,9 +433,23 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         return {"message": " ".join(done) if len(done) < 4 else f"Fixed {len(done)} item(s)."}
     if path == "/api/changes":
         return {"changes": health.changes(Path(a.tables))}
-    if path == "/api/update-check":  # the app and MediaLoop, at the same time
-        st.update = upd.check(VERSION)
-        return {**st.update, "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
+    if path == "/api/start":  # what happens when the page opens: off the internet unless checks at start are on
+        auto, st.auto_update = st.auto_update, False
+        return {"auto": auto, "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root, online=False)}
+    if path == "/api/app-update":  # "Check for app update": install a newer version and restart into it
+        info = upd.check(VERSION)
+        out = {"status": info["status"], "restart": False, "message": info["text"], "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
+        if info["status"] != "newer":
+            return out
+        with st.lock:
+            if st.job["running"]:
+                raise ValueError("A scan is running: check for the update when it is done.")
+        upd.stage(upd.download(info, core.HERE / "_update"), core.HERE)
+        if os.name != "nt" or not (core.HERE / "run_fitter.bat").is_file():
+            return {**out, "message": f"Downloaded {info['latest']}: it installs the next time you start run_fitter.bat."}
+        st.restart = str(info["latest"])
+        st.stop.set()
+        return {**out, "restart": True, "message": f"Installing {info['latest']}. It restarts by itself; this page reloads."}
     if path == "/api/medialoop-update":
         return {"message": ml.update(Path(st.a.tables), st.a.vpx_root), "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
     if path in ("/api/screens", "/api/screens-apply", "/api/screens-reset", "/api/screens-undo", "/api/whole"):
@@ -465,17 +484,6 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         return {"message": message, "state": {**screens.state(tables, folder, a.vpx_root), "media": core.window_media(folder)}}
     if path == "/api/medialoop-setup":
         return {"message": ml.setup(Path(st.a.tables), st.a.vpx_root), "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
-    if path == "/api/update":
-        info = st.update if st.update and st.update.get("status") == "newer" else upd.check(VERSION)
-        if info.get("status") != "newer":
-            raise ValueError(info.get("text") or "No newer version.")
-        z = upd.download(info, core.HERE / "_update")
-        upd.stage(z, core.HERE)
-        if os.name != "nt" or not (core.HERE / "run_fitter.bat").is_file():
-            return {"restart": False, "message": f"Downloaded {info['latest']}: it installs the next time you start run_fitter.bat."}
-        st.restart = str(info["latest"])
-        st.stop.set()
-        return {"restart": True, "message": f"Installing {info['latest']} and starting again ..."}
     if path == "/api/quit":
         st.stop.set()
         return {"ok": True}
@@ -565,6 +573,8 @@ def _restart(port: int, version: str = "") -> None:
 
 def serve(a: argparse.Namespace) -> int:
     st = State(a)
+    # not after a restart for an update (--no-browser): a copy that failed to install would restart for ever
+    st.auto_update = bool(st.app.get("check_at_start")) and not getattr(a, "no_browser", False)
     httpd = ThreadingHTTPServer(("127.0.0.1", int(getattr(a, "port", 0) or 0)), make_handler(st, PAGE))
     port = httpd.server_address[1]
     url = f"http://127.0.0.1:{port}/"
@@ -641,8 +651,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </style></head><body>
 <header><div class="brand"><a href="https://github.com/Ltek" target="_blank" rel="noopener" title="LTek on GitHub"><img class="logo" alt="LTek" width="40" height="40" src="data:image/png;base64,__LOGO__"></a>
 <h1>VPX Screen Manager</h1><span id="ver">v__VERSION__</span></div><span id="upd" class="small"></span>
-<button id="chk-btn" title="Look on GitHub for a newer version now">Check for update</button>
-<button id="upd-btn" style="display:none">Update &amp; restart</button>
+<button id="chk-btn" title="Install a newer version from GitHub and restart into it">Check for app update</button>
 <span id="ml-text" class="small muted"></span>
 <button id="ml-btn" style="display:none"></button>
 <button id="ml-set" style="display:none" title="Switch the plugin on and rank it above Nixie in VPinballX.ini">Set up MediaLoop</button>
@@ -698,6 +707,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
   <label>ffmpeg <input type="text" id="s-ffmpeg"><span id="ok-ffmpeg" class="small"></span></label>
   <label>DMD screen size <input type="text" id="s-screen" placeholder="1280x720"></label>
   <label>Save ZIPs to this folder (empty: your browser's Downloads) <input type="text" id="s-savedir" placeholder="C:\\vPinball"><span id="ok-savedir" class="small"></span></label>
+  <label class="ck"><input type="checkbox" id="s-autoupd"> Check for an app update when it starts, and install it (needs internet)</label>
   <label>Move every DMD's edges out by (pixels; negative: in)
    <span class="sides"><span>Top <input type="number" id="g-0" value="0"></span><span>Right <input type="number" id="g-1" value="0"></span>
    <span>Bottom <input type="number" id="g-2" value="0"></span><span>Left <input type="number" id="g-3" value="0"></span></span></label>
@@ -935,7 +945,7 @@ async function api(path, body) {
 function banner(msg, kind) { $('banner').innerHTML = msg ? `<div class="${kind || ''}">${esc(msg)}</div>` : ''; }
 async function guard(fn) { try { await fn(); } catch (e) { banner(e.message, 'err'); } }
 function settingsFromPage() {
-  return {tables:$('s-tables').value, dmddevice:$('s-dmddevice').value, origin:$('s-origin').value, ffmpeg:$('s-ffmpeg').value, save_dir:$('s-savedir').value,
+  return {tables:$('s-tables').value, dmddevice:$('s-dmddevice').value, origin:$('s-origin').value, ffmpeg:$('s-ffmpeg').value, save_dir:$('s-savedir').value, check_at_start:$('s-autoupd').checked,
           screen:$('s-screen').value, adjust:[0,1,2,3].map(i => parseInt($('g-' + i).value || '0', 10)), aspect:$('s-keep4').checked ? '4' : '', force:$('s-force').checked};
 }
 function fillSettings(s) {
@@ -943,7 +953,7 @@ function fillSettings(s) {
   put('s-savedir', s.save_dir);
   $('ok-savedir').innerHTML = !s.save_dir ? '<span class="muted">ZIPs go to your browser\'s Downloads</span>' : s.save_dir_ok ? '<span class="ok">\u2713 ZIPs are saved here</span>' : '<span class="warn">this folder does not exist</span>';
   put('s-tables', s.tables); put('s-dmddevice', s.dmddevice); put('s-origin', s.origin); put('s-ffmpeg', s.ffmpeg); put('s-screen', s.screen);
-  (s.adjust || [0,0,0,0]).forEach((v, i) => put('g-' + i, v)); $('s-keep4').checked = !!s.aspect; $('s-force').checked = !!s.force;
+  (s.adjust || [0,0,0,0]).forEach((v, i) => put('g-' + i, v)); $('s-keep4').checked = !!s.aspect; $('s-force').checked = !!s.force; $('s-autoupd').checked = !!s.check_at_start;
   const mark = (id, ok, good, bad) => $(id).innerHTML = ok ? `<span class="ok">\u2713 ${good}</span>` : `<span class="warn">${bad}</span>`;
   const missing = [!s.tables_ok && 'Tables folder', !s.ffmpeg_ok && 'ffmpeg', !s.origin_ok && 'DMD screen position'].filter(Boolean);
   $('cfg-sum').textContent = missing.length ? 'not found: ' + missing.join(', ') : 'folders, MediaLoop';
@@ -1027,6 +1037,7 @@ $('scan-only').onclick = () => guard(() => { const o = $('only').value.trim(); i
 $('only').onkeydown = e => { if (e.key === 'Enter') $('scan-only').click(); };
 ['s-tables','s-dmddevice','s-origin','s-ffmpeg','s-screen','s-savedir'].forEach(id => $(id).onchange = () => guard(async () => { const r = await api('/api/settings', settingsFromPage()); fillSettings(r.settings); }));
 [0,1,2,3].forEach(i => $('g-' + i).oninput = () => { GLOBAL = settingsFromPage().adjust; liveAll(); clearTimeout(GT); GT = setTimeout(() => guard(async () => { await api('/api/settings', settingsFromPage()); await refresh(); }), 500); });
+$('s-autoupd').onchange = () => guard(async () => { const r = await api('/api/settings', {check_at_start: $('s-autoupd').checked}); fillSettings(r.settings); });
 ['s-keep4','s-force'].forEach(id => $(id).onchange = () => guard(async () => { const r = await api('/api/settings', settingsFromPage()); fillSettings(r.settings); banner('Scan again to see the change.', ''); }));
 async function saveOrDownload(names) {  // names: null = everything
   if (S && S.settings && S.settings.save_dir) {
@@ -1210,29 +1221,22 @@ $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {tabl
 $('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
 $('sw-undo').onclick = () => guard(() => screensFor('/api/screens-undo', {table: SWT}));
 $('sw-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
-async function checkUpdate(byHand) {
+async function appUpdate(byHand) {
   try {
-    if (byHand) { $('chk-btn').disabled = true; $('upd').innerHTML = '<span class="muted">checking GitHub ...</span>'; }
-    const u = await api('/api/update-check');
-    const m = u.medialoop || {};
+    $('chk-btn').disabled = true; $('upd').innerHTML = '<span class="muted">checking GitHub ...</span>';
+    const r = await api('/api/app-update'), m = r.medialoop || {};
     showMediaLoop(m);
-    if (byHand && u.status === 'current') banner(u.text + ' ' + (m.text || ''), m.newer || m.setup ? 'warn' : 'ok');
-    if (byHand && u.status === 'error') banner(u.text, 'warn');
-    $('upd').innerHTML = u.status === 'newer' ? `<span class="warn">${esc(u.text)}</span>` : u.status === 'current' ? `<span class="ok">\u2713 the newest</span>` : `<span class="muted">${esc(u.text)}</span>`;
-    $('upd-btn').style.display = u.status === 'newer' ? '' : 'none';
-  } catch (e) { $('upd').textContent = ''; if (byHand) banner(e.message, 'err'); }
-  finally { $('chk-btn').disabled = false; }
+    $('upd').innerHTML = r.status === 'current' ? '<span class="ok">\u2713 the newest</span>' : '';
+    if (r.status === 'newer') banner(r.message, 'ok');
+    else if (byHand || r.status === 'error') banner(r.message + (r.status === 'current' ? ' ' + (m.text || '') : ''), r.status === 'error' || m.newer || m.setup ? 'warn' : 'ok');
+    if (r.restart) { const t0 = Date.now(); let down = false; const wait = setInterval(async () => {
+      try { const x = await fetch('/', {cache:'no-store'}); if (x.ok && down) { clearInterval(wait); location.reload(); } } catch (e) { down = true; }
+      if (Date.now() - t0 > 90000) { clearInterval(wait); banner('The app did not come back within 90 seconds. Start run_fitter.bat yourself; if the update did not install, send vpxfitter-update.log from the app\'s folder.', 'err'); }
+    }, 1500); }
+    else $('chk-btn').disabled = false;
+  } catch (e) { $('upd').textContent = ''; banner(e.message, 'err'); $('chk-btn').disabled = false; }
 }
-$('chk-btn').onclick = () => checkUpdate(true);
-$('upd-btn').onclick = () => guard(async () => {
-  if (!confirm('Download the new version, install it and start again? The page reloads by itself.')) return;
-  $('upd-btn').disabled = true; banner('Downloading ...');
-  const r = await api('/api/update'); banner(r.message, 'ok');
-  if (r.restart) { const t0 = Date.now(); let down = false; const wait = setInterval(async () => {
-    try { const x = await fetch('/', {cache:'no-store'}); if (x.ok && down) { clearInterval(wait); location.reload(); } } catch (e) { down = true; }
-    if (Date.now() - t0 > 90000) { clearInterval(wait); banner('The app did not come back within 90 seconds. Start run_fitter.bat yourself; if the update did not install, send vpxfitter-update.log from the app\'s folder.', 'err'); }
-  }, 1500); }
-});
+$('chk-btn').onclick = () => appUpdate(true);
 $('stop-btn').onclick = () => guard(async () => {
   if (!confirm('Stop VPX Screen Manager? Start run_fitter.bat to use it again.')) return;
   await api('/api/quit'); document.querySelectorAll('button').forEach(b => b.disabled = true);
@@ -1240,7 +1244,8 @@ $('stop-btn').onclick = () => guard(async () => {
 });
 setInterval(() => api('/api/ping').catch(() => {}), 10000);
 api('/api/ping').catch(() => {});
-guard(refresh); checkUpdate();
+guard(refresh);
+guard(async () => { const r = await api('/api/start'); if (r.medialoop) showMediaLoop(r.medialoop); if (r.auto) await appUpdate(false); });
 </script></body></html>"""
 
 
@@ -1368,6 +1373,9 @@ def self_test() -> None:
                 sv = handle(st, "/api/export-save", {"tables": [r["table"]]})
                 assert Path(sv["path"]).parent == sd and Path(sv["path"]).read_bytes()[:2] == b"PK", sv
                 handle(st, "/api/settings", {"save_dir": ""})
+                assert not handle(st, "/api/start", {})["auto"]  # off the internet unless asked
+                assert handle(st, "/api/settings", {"check_at_start": True})["settings"]["check_at_start"]
+                handle(st, "/api/settings", {"check_at_start": False})
                 # what you choose is kept for the next start: App config values and the page's filters
                 handle(st, "/api/settings", {"screen": "1920x1080", "force": True, "aspect": "4"})
                 handle(st, "/api/pref", {"key": "fitter-search", "value": "godz"})
