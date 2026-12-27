@@ -63,8 +63,11 @@ def _nothing_to_show(folder: Path) -> list[tuple[str, int, str]]:
             found = pupdmd.background_check(pack, rows, n, None)
             if found["ok"]:
                 continue
-            playlist = media_files._child(pack, rows[n][2])
-            if any(p.suffix.casefold() in media_files.IMAGES | media_files.VIDEOS for p in media_files._files(playlist)):
+            # the screen's own folder, and those of screens the pack places on top of it (Avatar, PunkPark: the picture
+            # comes from screens stacked on the backglass screen)
+            stacked = [n] + [m for m in on if m != n and core._pup_root(rows, m) == n]
+            if any(p.suffix.casefold() in media_files.IMAGES | media_files.VIDEOS
+                   for m in stacked if rows[m][2] for p in media_files._files(media_files._child(pack, rows[m][2]))):
                 continue
             out.append((pack.name, n, found["missing"]))
     return out
@@ -130,7 +133,11 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
         here = settings.get("backglass", {}).get("backglassoutput") == "1"
         if not here or (b2s is not None and _rank(settings, "Backglass", "b2s") >= _rank(settings, "Backglass", "pup")):
             continue  # no backglass screen, or the B2S backglass draws it anyway
-        if b2s is None:
+        if b2s is None and on and media.get("Backglass") and "MediaLoop media" in media["Backglass"]:
+            if _rank(settings, "Backglass", "medialoop") < _rank(settings, "Backglass", "pup"):
+                add("media", f"PuP pack {pack} takes the backglass and has nothing to show there ({missing} is not there), which "
+                    "hides the table's backglass video in medias. Fix shows that video instead.", "ml:Backglass", ("Backglass",))
+        elif b2s is None:
             add("media", f"PuP pack {pack} has nothing to show on the backglass: {missing} is not there.", windows=("Backglass",))
         else:
             add("media", f"PuP pack {pack} takes the backglass and has nothing to show there ({missing} is not there), which "
@@ -210,14 +217,16 @@ def fix(tables: Path, folder: Path, what: str, root: str = "") -> str:
                 screens.backup(ini, stamp)
                 ini_file.write(ini, new.encode("utf-8", errors="surrogateescape"))
         label, said = "10.8 window settings removed", "its windows are placed by your screen defaults again."
-    elif what == "b2s:Backglass":
+    elif what in ("b2s:Backglass", "ml:Backglass"):
         app_path = screens.global_ini(tables, root)
         if app_path is None:
             raise ValueError("VPinballX.ini was not found.")
         settings = screens.merged(screens.read_ini(app_path), screens.read_ini(inis[0]))
         for ini in inis:
-            screens.edit_ini(ini, {"Backglass": {"Priority.B2S": str(max(40, _rank(settings, "Backglass", "pup") + 5))}}, {}, stamp)
-        label, said = "B2S backglass put first", "the B2S backglass is shown (started from VPX's own table list, VPX may not follow this)."
+            key = "Priority.B2S" if what.startswith("b2s") else "Priority.MediaLoop"
+            screens.edit_ini(ini, {"Backglass": {key: str(max(40, _rank(settings, "Backglass", "pup") + 5))}}, {}, stamp)
+        name = "B2S backglass" if what.startswith("b2s") else "backglass video"
+        label, said = f"{name[0].upper()}{name[1:]} put first", f"the {name} is shown (started from VPX's own table list, VPX may not follow this)."
     else:
         m = re.fullmatch(r"pup:(Backglass|ScoreView|Topper)", what)
         app_path = screens.global_ini(tables, root)
@@ -278,6 +287,22 @@ def self_test() -> None:
         (pack / "loop" / "other.mp4").unlink()
         (folder / "T.directb2s").unlink()
         assert [i["fix"] for i in check(tables)] == [""], check(tables)
+        (folder / "medias").mkdir()
+        (folder / "medias" / "(Backglass) T.mp4").write_bytes(b"x")
+        with (pref / "VPinballX.ini").open("a", encoding="utf-8") as f:
+            f.write("[Plugin.MediaLoop]\nEnable = 1\n")
+        assert [i["fix"] for i in check(tables)] == ["ml:Backglass"], check(tables)
+        fix(tables, folder, "ml:Backglass")
+        assert b"Priority.MediaLoop = 40" in (folder / "T.ini").read_bytes() and not check(tables), check(tables)
+        ini_file.undo(folder)
+        (folder / "medias" / "(Backglass) T.mp4").unlink()
+        # the picture from a screen stacked on the backglass screen counts
+        (pack / "top").mkdir()
+        (pack / "top" / "a.png").write_bytes(b"x")
+        screens_pup = (pack / "screens.pup").read_text(encoding="utf-8")
+        (pack / "screens.pup").write_text(screens_pup + '7,Over,top,,1,ForceOn,0,"2,0,0,100,100"\n', encoding="utf-8")
+        assert not check(tables), check(tables)
+        (pack / "screens.pup").write_text(screens_pup, encoding="utf-8")
         (folder / "T.directb2s").write_bytes(b"<DirectB2SData></DirectB2SData>")
         (pref / "VPinballX.ini").write_text("[Backglass]\nBackglassOutput = 1\nBackglassDisplay = B [2560, 0]\n"
                                             "Priority.B2S = 50\n", encoding="utf-8")
