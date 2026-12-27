@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import fitter_b2s as b2s_art
 import fitter_ini as ini_file
 import fitter_medialoop as ml
 import fitter_screens as screens
@@ -21,7 +22,7 @@ import vpx_dmd_fitter as core
 
 KINDS = {"legacy": "10.8 window settings", "window": "DMD window too small", "priority": "Wrong plugin draws a screen",
          "tie": "Two plugins tied", "media": "PuP pack video missing",
-         "nix": ".nix layout"}
+         "nix": ".nix layout", "art": "Backglass art with an empty DMD"}
 # VPX's own order when no settings file names one
 DEFAULTS = {"pup": 45, "nixie": 30, "b2s": 20, "medialoop": 0}
 NAMES = {"pup": "PUP", "nixie": "Nixie", "b2s": "B2S", "medialoop": "MediaLoop"}
@@ -88,6 +89,11 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
                 if _rank(settings, window, a) == _rank(settings, window, b):
                     add("tie", f"{SHOWN[a]} and {SHOWN[b]} have the same priority on the {WINDOW_SHOWN[window]}: which one shows "
                         "is chance. Choose in VPX (F12, Plugins).")
+    if b2s is not None and not pup and _rank(settings, "ScoreView", "b2s") > _rank(settings, "ScoreView", "nixie"):
+        art = b2s_art.backglass(folder)
+        if art is not None and b2s_art.entry(art.read_bytes()) is None:
+            add("art", "The backglass draws its FullDMD art on the DMD screen with no place for the DMD in it. Scan it under "
+                "DMD Position and Apply.")
     for pack in sorted((folder / "pupvideos").glob("*")):
         rows = pupdmd.screen_rows(pack) if pack.is_dir() else {}
         for n in (5, 1, 2):

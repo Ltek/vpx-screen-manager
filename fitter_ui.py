@@ -338,7 +338,7 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         redetect = "method" in body and body["method"] in core.fm.METHODS and body["method"] != ent["method"]
         if "source" in body or "file" in body:  # another FullDMD media to measure: detect that table again
             src = body.get("source", ent["source"])
-            src = src if src in ("medias", "pup") else ""
+            src = src if src in ("medias", "pup", "b2s") else ""
             fil = str(body.get("file", ent["file"]) or "") if src == "pup" else ""
             if (src, fil) != (ent["source"], ent["file"]):
                 ent["source"], ent["file"], redetect = src, fil, True
@@ -798,7 +798,7 @@ function sendNudge(row) {
 }
 // which FullDMD media is measured: shown only when the table has a choice (medias and a PuP pack, or a pack with several files)
 function srcPick(r) {
-  const nm = {pup: 'PuP pack', medias: 'medias folder'}, out = [];
+  const nm = {pup: 'PuP pack', medias: 'medias folder', b2s: 'backglass art'}, out = [];
   if ((r.sources || []).length > 1) out.push(`<label class="small">Measure <select class="srcsel" data-t="${esc(r.table)}">
     <option value="" ${r.source_pick ? '' : 'selected'}>Automatic (${esc(nm[r.source_auto] || r.source_auto)}${r.source_auto === 'pup' ? ': it draws the DMD screen' : ''})</option>
     ${r.sources.map(k => `<option value="${k}" ${r.source_pick === k ? 'selected' : ''}>${esc(nm[k] || k)}</option>`).join('')}</select></label>`);

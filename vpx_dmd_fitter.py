@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Any
 
 import fitter_measure as fm
+import fitter_b2s as b2s
 import fitter_ini as ini_file
 import fitter_medialoop as ml
 import fitter_screens as screens
@@ -277,7 +278,9 @@ def choose_media(folder: Path, ts: dict[str, Any]) -> tuple[Path | None, dict[st
 
     med = scoreview_media(folder)
     pup = pup_scoreview_media(folder)
-    sources = (["pup"] if pup else []) + (["medias"] if med else [])
+    # the backglass's own art: only when nothing else draws the DMD screen (no PuP pack on it, no .nix layout)
+    art = None if pup or any(folder.glob("*.nix")) else b2s.picture(folder)
+    sources = (["pup"] if pup else []) + (["medias"] if med else []) + (["b2s"] if art else [])
     auto = sources[0] if sources else ""
     want = ts.get("source") or ""
     src = want if want in sources else auto
@@ -290,6 +293,9 @@ def choose_media(folder: Path, ts: dict[str, Any]) -> tuple[Path | None, dict[st
     if src == "medias" and med is not None:
         info["label"] = "medias: " + med.name
         return med, info
+    if src == "b2s" and art is not None:
+        info["label"] = "backglass art (.directb2s)"
+        return art, info
     return None, info
 
 
@@ -588,7 +594,7 @@ def _table_entry(v: Any) -> dict[str, Any]:
     man = v.get("manual") if isinstance(v.get("manual"), list) and len(v["manual"]) == 4 else None
     meth = v.get("method") if v.get("method") in fm.METHODS else "auto"
     use = v.get("use") if v.get("use") in ("vpx", "popper") else ""
-    src = v.get("source") if v.get("source") in ("medias", "pup") else ""  # which FullDMD media to measure ("": automatic)
+    src = v.get("source") if v.get("source") in ("medias", "pup", "b2s") else ""  # which FullDMD media to measure ("": automatic)
     fil = str(v.get("file") or "") if src == "pup" else ""  # the pack's file, when it has several
     return {"adj": [int(x) for x in adj], "manual": [int(x) for x in man] if man else None, "method": meth, "use": use,
             "source": src, "file": fil}
@@ -798,6 +804,7 @@ def plan(tables: Path, a: argparse.Namespace, ffmpeg: str, prev_dir: Path | None
                                "box": None, "new": None, "do": False, "note": "", "now_ini": "", "now_pup": ""}
         ini = read_ini_dmd(folder)
         pups = pup_displays(folder)
+        row["screen"] = list(a.screen)
         row["scale"] = screens.dmd_scale(tables, folder, a.screen, getattr(a, "vpx_root", ""))
         if row["scale"] != (1.0, 1.0):
             back = (1 / row["scale"][0], 1 / row["scale"][1])
@@ -809,6 +816,12 @@ def plan(tables: Path, a: argparse.Namespace, ffmpeg: str, prev_dir: Path | None
         # what VPX 10.9 uses now: a PuP pack's displays.pup draws the DMD screen when there is one, else MediaLoop's line
         row["vpx_now"] = pups[0][1] if pups else _rect(row["now_ini"])
         row["vpx_from"] = "displays.pup" if pups else ("table .ini" if row["vpx_now"] else (row["now_ini"] or "not set"))
+        if src["source"] == "b2s":
+            now = b2s.current(folder, a.screen)
+            last = last_applied(folder)
+            if now and last and max(abs(x - y) for x, y in zip(last["after"], now)) <= 2:
+                now = list(last["after"])  # the picture's pixels round a screen position by a pixel or so
+            row["vpx_now"], row["vpx_from"], row["now_ini"] = now, "backglass (.directb2s)" if now else "not set", ""
         row["popper"], row["popper_from"] = popper_rect(folder, dd or {}, origin)
         if media is None:
             row["note"] = "no (ScoreView) media: left alone"
@@ -965,6 +978,10 @@ def apply(rows: list[dict[str, Any]], stamp: str) -> list[str]:
         targets: list[tuple[str, Path, Any]] = []
         pups = pup_displays(folder)
         inis = dmd_inis(folder)
+        if r.get("source") == "b2s":
+            done += _apply_b2s(r, folder, bak, log, stamp)
+            log_path.write_text(json.dumps(log, indent=1), encoding="utf-8")
+            continue
         if not inis and not pups:
             continue  # no table here to write for
         rect = screens.scale(r["new"], r.get("scale") or (1.0, 1.0))
@@ -980,6 +997,30 @@ def apply(rows: list[dict[str, Any]], stamp: str) -> list[str]:
             done.append(f"{r['table']}: {where} -> {r['new']}")
         log_path.write_text(json.dumps(log, indent=1), encoding="utf-8")
     return done
+
+
+def _apply_b2s(r: dict[str, Any], folder: Path, bak: Path, log: list[dict[str, Any]], stamp: str) -> list[str]:
+    """The DMD entry into the backglass file, and B2S first on a full screen DMD window in the table's .ini."""
+    art = b2s.backglass(folder)
+    size = b2s.b2sart.inspect(art)["size"] if art else None
+    if art is None or size is None:
+        return []
+    screen = tuple(r.get("screen") or (1280, 720))
+    keep = bak / art.name
+    shutil.copy2(art, keep)
+    write_new(art, b2s.with_dmd(art.read_bytes(), r["new"], size, screen))
+    sig = media_signature(Path(r["media_path"])) if r.get("media_path") else None
+    entry = {"backup": str(keep), "file": str(art), "where": "directb2s", "after": r["new"], "at": stamp, "media": sig}
+    inis = dmd_inis(folder)
+    for ini in inis:
+        old = ""
+        if ini.is_file():
+            old = str(bak / ini.name)
+            shutil.copy2(ini, old)
+        ini_file.edit(ini, {"ScoreView": {"Priority.B2S": "40", "ScoreViewFullScreen": "1"}})
+        log.append({**entry, "file": str(ini), "backup": old, "where": "b2s-ini"})
+    log.append(entry)  # last: what fixed_unchanged compares
+    return [f"{r['table']}: backglass DMD -> {r['new']}"]
 
 
 def undo(tables: Path, only: list[str]) -> list[str]:
@@ -1008,6 +1049,18 @@ def _put_back(e: dict[str, Any]) -> bool:
     f, backup = Path(e["file"]), Path(e["backup"]) if e.get("backup") else None
     if not f.is_file() or (backup is not None and not backup.is_file()):
         return False
+    if e["where"] == "directb2s":
+        old = b2s.entry(backup.read_bytes()) if backup else None
+        data = f.read_bytes()
+        write_new(f, b2s.b2sart.with_entry(data, tuple(old)) if old else b2s.without_dmd(data))
+        return True
+    if e["where"] == "b2s-ini":
+        was = ini_file.parse(backup.read_bytes()).get("scoreview", {}) if backup else {}
+        ini_file.edit(f, {"ScoreView": {k: (was[k.casefold()][2] if k.casefold() in was else None)
+                                        for k in ("Priority.B2S", "ScoreViewFullScreen")}})
+        if backup is None and ini_file.empty(f):
+            f.unlink()
+        return True
     if e["where"] == "displays.pup":
         old = pup_rect(backup) if backup else None
         if old is None:
@@ -1207,6 +1260,7 @@ def self_test() -> None:
     ml.self_test()
     screens.self_test()
     ini_file.self_test()
+    b2s.self_test()
     import fitter_health
 
     fitter_health.self_test()
@@ -1449,6 +1503,35 @@ def self_test() -> None:
             m, info = choose_media(f, _table_entry({"source": "pup"}))
             assert m is not None and m.name.startswith("(ScoreView)") and info["sources"] == ["medias"], info
             assert _table_entry({"source": "bad", "file": "x"})["source"] == "" and _table_entry({"source": "medias", "file": "x"})["file"] == ""
+
+        # backglass art: measured, the entry written into the .directb2s, and Undo takes it out again
+        fm.grab_gray = lambda ffmpeg, media, **k: pic  # type: ignore[assignment]
+        with tempfile.TemporaryDirectory() as td:
+            import base64
+
+            t = Path(td)
+            f = t / "Art"
+            f.mkdir()
+            (f / "Art.vpx").write_bytes(b"x")
+            png = bytes([0x89]) + b"PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + (1280).to_bytes(4, "big") + (720).to_bytes(4, "big")
+            art = b'<DirectB2SData>\r\n<Images><DMDImage Value="' + base64.b64encode(png) + b'"/></Images>\r\n</DirectB2SData>'
+            (f / "Art.directb2s").write_bytes(art)
+            real_cache, b2s.CACHE = b2s.CACHE, t / "cache"
+            picture = b2s.picture
+            b2s.picture = lambda folder, cache=t / "cache": picture(folder, cache)  # type: ignore[assignment]
+            try:
+                a = argparse.Namespace(only=[], screen=(1280, 720), aspect=None, fill=False, grow=0, min_sides=3, force=False, cache_path=t / "c.json",
+                                       table_settings={})
+                r6 = plan(t, a, "ffmpeg", None, names=["Art"])[0]
+                assert r6["source"] == "b2s" and r6["new"] == [96, 396, 1088, 288] and r6["vpx_now"] is None and r6["do"], r6
+                assert apply([r6], "T9") == ["Art: backglass DMD -> [96, 396, 1088, 288]"]
+                assert b'Target="ScoreView" X="96" Y="396"' in (f / "Art.directb2s").read_bytes()
+                assert b"Priority.B2S = 40" in (f / "Art.ini").read_bytes()
+                r7 = plan(t, a, "ffmpeg", None, names=["Art"])[0]
+                assert r7["vpx_now"] == [96, 396, 1088, 288] and r7["applied_match"] and not r7["do"], r7
+                assert len(undo(t, [])) == 2 and b"ScoreView" not in (f / "Art.directb2s").read_bytes() and not (f / "Art.ini").exists()
+            finally:
+                b2s.CACHE, b2s.picture = real_cache, picture
 
         # "Show Scanned": nothing is measured; only the tables measured before are shown
         calls.clear()

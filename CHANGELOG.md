@@ -1,5 +1,12 @@
 # Changelog
 
+## v2026.12.27.34
+
+- **DMD Position** also measures a backglass's own FullDMD art (`.directb2s`), for tables with no PuP pack on the DMD
+  screen and no `.nix`. Apply writes the DMD's place into the backglass file (backed up first) and puts B2S first for
+  that table. Needs VPX 10.9 build 7447 or newer.
+- **Health** flags backglass art that shows an empty DMD window.
+
 ## v2026.12.27.33
 
 - **Screens** has **Normal screens**: choose what each monitor shows for every table, with Undo.

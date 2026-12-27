@@ -25,6 +25,14 @@ FullDMD videos and images are all different: each draws its own dark box, in its
 - Writes it where the table reads it: `[Plugin.MediaLoop] ScoreView.DMD` in the table's own `.ini`, and the ScoreView entry of a PuP pack's `displays.pup`.
 - A table with no FullDMD media, or no clear box, is listed and left alone.
 
+## Tabs
+
+- **Screens**: what each screen shows, swapped per table if wanted, and your normal screens.
+- **DMD Position**: everything above: scan, check and apply the DMD's place. A backglass's own FullDMD art (`.directb2s`)
+  is measured too when nothing else draws the DMD screen.
+- **Health**: tables whose screens would show the wrong thing, with **Fix**.
+- **Setup**: folders, and the changes made to tables, each with **Undo**.
+
 ## Safe by default
 
 - **A dry run first.** You get a CSV report and one picture per table, with on the media:
