@@ -14,12 +14,14 @@ from typing import Any
 import fitter_ini as ini_file
 import fitter_medialoop as ml
 import fitter_screens as screens
+import vpx109_nix as nix
 import vpx109_pupdmd as pupdmd
 import vpx109_tableini as tableini
 import vpx_dmd_fitter as core
 
 KINDS = {"legacy": "10.8 window settings", "window": "DMD window too small", "priority": "Wrong plugin draws a screen",
-         "tie": "Two plugins tied", "media": "PuP pack video missing"}
+         "tie": "Two plugins tied", "media": "PuP pack video missing",
+         "nix": ".nix layout"}
 # VPX's own order when no settings file names one
 DEFAULTS = {"pup": 45, "nixie": 30, "b2s": 20, "medialoop": 0}
 NAMES = {"pup": "PUP", "nixie": "Nixie", "b2s": "B2S", "medialoop": "MediaLoop"}
@@ -97,6 +99,18 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
     return out
 
 
+def check_nix(tables: Path, root: str = "") -> list[dict[str, Any]]:
+    """What VPX will not load, or only partly, of the .nix layouts, and B2S art squeezed into a small DMD window."""
+    out = []
+    for it in nix.review(tables, screens.global_ini(tables, root))["items"]:
+        if it["status"] == "ok" and not it["fix"]:
+            continue
+        name = Path(it["file"]).name
+        text = " ".join(it["problems"] + it["notes"]) or it["fix_text"]
+        out.append({"table": it["table"], "kind": "nix", "text": f"{name}: {text}", "fix": f"nix:{it['id']}" if it["fix"] else ""})
+    return out
+
+
 def check(tables: Path, root: str = "") -> list[dict[str, Any]]:
     if not tables.is_dir():
         raise ValueError("Set the Tables folder first.")
@@ -106,7 +120,31 @@ def check(tables: Path, root: str = "") -> list[dict[str, Any]]:
             out += check_table(tables, folder, root)
         except (OSError, ValueError) as exc:  # one broken table does not stop the list
             out.append({"table": folder.name, "kind": "media", "text": f"Could not be checked: {exc}", "fix": ""})
-    return out
+    try:
+        out += check_nix(tables, root)
+    except (OSError, ValueError) as exc:
+        out.append({"table": "(all)", "kind": "nix", "text": f"The .nix layouts could not be checked: {exc}", "fix": ""})
+    return sorted(out, key=lambda i: i["table"].casefold())
+
+
+def fix_nix(tables: Path, folder: Path, ident: str, root: str = "") -> str:
+    item = next((i for i in nix.review(tables, screens.global_ini(tables, root))["items"] if i["id"] == ident and i["table"] == folder.name), None)
+    if item is None or not item["fix"]:
+        raise ValueError("There is nothing to repair there any more.")
+    source = Path(item["file"])
+    if item["fix"] == "copy-name":
+        dest = sorted(folder.glob("*.vpx"))[0].with_suffix(".nix")
+        if dest.exists():
+            raise ValueError(f"{dest.name} is already there.")
+        dest.write_bytes(source.read_bytes())
+        ini_file.record(folder, f"{source.name} copied as {dest.name}", {}, made=[dest])
+        return f"{folder.name}: copied {source.name} as {dest.name}."
+    inis = screens.table_inis(folder)
+    was = ini_file.snapshot(inis)
+    for ini in inis:
+        screens.edit_ini(ini, {"ScoreView": {"ScoreViewFullScreen": "1"}}, {}, datetime.now().strftime("%Y%m%d-%H%M%S"))
+    ini_file.record(folder, "Backglass DMD art made full screen", was)
+    return f"{folder.name}: the DMD window is full screen for this table."
 
 
 def fix(tables: Path, folder: Path, what: str, root: str = "") -> str:
@@ -117,6 +155,8 @@ def fix(tables: Path, folder: Path, what: str, root: str = "") -> str:
         raise ValueError(f"No .vpx file in {folder.name}.")
     if what == "window":
         return screens.fix_window(tables, folder, root)
+    if what.startswith("nix:"):
+        return fix_nix(tables, folder, what[4:], root)
     was = ini_file.snapshot(inis)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     if what == "legacy":
@@ -182,5 +222,11 @@ def self_test() -> None:
         assert changes(tables)[0]["what"] == "PuP pack put first"
         ini_file.undo(folder)
         ini_file.undo(folder)
+        (folder / "other.nix").write_text("- ScoreView\n\tWidth: 10\n\tHeight: 10\n", encoding="utf-8")
+        bad = next(i for i in check(tables) if i["kind"] == "nix" and i["fix"])
+        fix(tables, folder, bad["fix"])
+        assert (folder / "T.nix").is_file()
+        ini_file.undo(folder)
+        assert not (folder / "T.nix").exists() and (folder / "other.nix").is_file()
         assert (folder / "T.ini").read_bytes() == b"[Backglass]\r\nBackglassDisplay = 1\r\nBackglassWndX = 0\r\n", (folder / "T.ini").read_bytes()
     print("fitter_health self-test passed")

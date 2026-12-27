@@ -405,6 +405,12 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         skipped = [r["table"] for r in pick if r["table"] not in written]
         return {"message": f"Applied {len(written)} table(s): {len(done)} file(s) written, each backed up first."
                 + (f" Nothing written for {', '.join(skipped)}: no .vpx in the folder." if skipped else ""), "done": done}
+    if path == "/api/normal-apply":
+        message = screens.apply_normal(Path(a.tables), {str(k): str(v or "") for k, v in (body.get("want") or {}).items()}, a.vpx_root)
+        return {"message": message, "state": screens.normal_state(Path(a.tables), a.vpx_root)}
+    if path == "/api/normal-undo":
+        message = screens.undo_normal(Path(a.tables), a.vpx_root)
+        return {"message": message, "state": screens.normal_state(Path(a.tables), a.vpx_root)}
     if path == "/api/health":
         return {"issues": health.check(Path(a.tables), a.vpx_root), "kinds": health.KINDS}
     if path == "/api/health-fix":
@@ -670,6 +676,10 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div id="sw-screens"></div>
  <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use my normal screens</button> <button id="sw-undo">Undo last change</button> <button id="sw-launch">Launch</button></p>
  <p class="small muted">Changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
+</div>
+<div class="card" id="nm-box"><h2>Normal screens</h2> <div class="small muted">What each screen shows for every table without screens of its own (VPinballX.ini, backed up first). Close VPX first.</div>
+ <div id="nm-screens"></div>
+ <p><button class="primary" id="nm-save">Save my normal screens</button> <button id="nm-undo">Undo last change</button></p>
 </div>
 </div>
 <div id="tab-health" style="display:none">
@@ -1135,8 +1145,25 @@ async function screensFor(path, body) {
   SW.windows.forEach(w => WANT[w.id] = SW.now[w.id] || '');
   drawScreens(); if (r.message) { banner(r.message, 'ok'); await refresh(); }
 }
+let NW = {};
+function drawNormal() {
+  const onIt = id => Object.keys(NW).find(w => NW[w] === id) || '';
+  $('nm-screens').innerHTML = SW_ALL.screens.map((s, i) => s.playfield ? '' : `<div class="swrow"><div><b>${esc(shortName(s.id))}</b> <span class="small muted">${s.width ? `${s.width}x${s.height} ` : ''}${esc(s.id.slice(shortName(s.id).length).trim())}</span></div>
+    <select class="nm-win" data-i="${i}"><option value="">Nothing</option>${SW_ALL.windows.map(x => `<option value="${x.id}" ${onIt(s.id) === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`).join('');
+  $('nm-screens').querySelectorAll('.nm-win').forEach(sel => sel.onchange = () => {
+    const id = SW_ALL.screens[Number(sel.dataset.i)].id, was = onIt(id), now = sel.value, from = now ? NW[now] || '' : '';
+    if (was) NW[was] = '';
+    if (now) { NW[now] = id; if (was && from) NW[was] = from; }
+    drawNormal();
+  });
+  $('nm-undo').disabled = !SW_ALL.undo;
+}
+function setNormal(state) { SW_ALL = state; NW = {}; (state.windows || []).forEach(w => NW[w.id] = state.normal[w.id] || ''); drawNormal(); }
+const saveNormal = (path, body) => guard(async () => { const r = await api(path, body); setNormal(r.state); banner(r.message, 'ok'); if (SWT && SW) await screensFor('/api/screens', {table: SWT}); else drawMap(); });
+$('nm-save').onclick = () => { if (confirm('Save these as your normal screens? VPinballX.ini is backed up first.')) saveNormal('/api/normal-apply', {want: NW}); };
+$('nm-undo').onclick = () => saveNormal('/api/normal-undo', {});
 const loadScreens = () => guard(async () => {
-  const r = await api('/api/screens', {}); SW_ALL = r.state;
+  const r = await api('/api/screens', {}); setNormal(r.state);
   picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); }));
   if (SWT && r.tables.includes(SWT)) await screensFor('/api/screens', {table: SWT}); else drawScreens();
 });

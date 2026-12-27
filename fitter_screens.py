@@ -18,6 +18,7 @@ from typing import Any
 
 import fitter_ini as ini_file
 import fitter_medialoop as ml
+import vpx109_displays as displays
 import vpx109_pupdmd as pupdmd
 
 WINDOWS = ("Backglass", "ScoreView", "Topper")
@@ -184,7 +185,13 @@ def normal_state(tables: Path, root_given: str = "") -> dict[str, Any]:
         raise ValueError("VPinballX.ini was not found: start VPX 10.9 once and quit it.")
     app = read_ini(app_path)
     here = assignment(app)
-    return {"screens": screens(app_path), "windows": [{"id": w, "name": LABELS[w]} for w in WINDOWS], "normal": here,
+    found = screens(app_path)
+    known = {s["id"] for s in found}
+    for sid in displays.windows_display_ids().values():  # monitors VPX has not used yet (Windows only)
+        if sid not in known:
+            found.append({"id": sid, "width": 0, "height": 0, "hz": "", "playfield": False})
+    found.sort(key=lambda s: [int(n) for n in re.findall(r"\[(-?\d+), (-?\d+)\]", s["id"])[0]])
+    return {"undo": (ini_file.history(app_path.parent) or [{}])[-1].get("what", ""), "screens": found, "windows": [{"id": w, "name": LABELS[w]} for w in WINDOWS], "normal": here,
             "modes": {w: window_mode(app, w) for w in here}}
 
 
@@ -338,6 +345,48 @@ def fix_window(tables: Path, folder: Path, root_given: str = "") -> str:
     return f"{folder.name}: the DMD window now covers its whole screen."
 
 
+def apply_normal(tables: Path, want: dict[str, str], root_given: str = "") -> str:
+    """What each screen shows in VPinballX.ini, for every table without screens of its own."""
+    if ml.vpx_running():
+        raise ValueError("Close Visual Pinball X first: it writes its settings when it quits.")
+    app_path = global_ini(tables, root_given)
+    if app_path is None:
+        raise ValueError("VPinballX.ini was not found: start VPX 10.9 once and quit it.")
+    now = normal_state(tables, root_given)
+    by_id = {s["id"]: s for s in now["screens"]}
+    chosen = [v for v in want.values() if v]
+    if len(chosen) != len(set(chosen)):
+        raise ValueError("Each screen can show one thing only.")
+    app = read_ini(app_path)
+    changes: dict[str, dict[str, str | None]] = {}
+    for window, sid in want.items():
+        if window not in WINDOWS or (sid and (sid not in by_id or by_id[sid]["playfield"])):
+            raise ValueError("That screen or window is not one of the list.")
+        if sid == now["normal"].get(window, ""):
+            continue
+        if not sid:
+            changes[window] = {window + "Output": "0"}
+            continue
+        values = screen_settings(app, by_id[sid])
+        changes[window] = {window + "Output": "1", window + "Display": sid, **{window + k: v for k, v in values.items() if v}}
+    if not changes:
+        return "Nothing to change."
+    was = ini_file.snapshot([app_path])
+    shutil.copy2(app_path, app_path.with_name(f"{app_path.name}.bak-{datetime.now().strftime('%Y%m%d-%H%M%S')}"))
+    ini_file.edit(app_path, changes)
+    ini_file.record(app_path.parent, "Normal screens changed", was)
+    return "Saved your normal screens. If the FullDMD moved, check DMD Position again."
+
+
+def undo_normal(tables: Path, root_given: str = "") -> str:
+    if ml.vpx_running():
+        raise ValueError("Close Visual Pinball X first: it writes its settings when it quits.")
+    app_path = global_ini(tables, root_given)
+    if app_path is None:
+        raise ValueError("VPinballX.ini was not found.")
+    return ini_file.undo(app_path.parent)
+
+
 def self_test() -> None:
     import tempfile
 
@@ -361,6 +410,11 @@ def self_test() -> None:
         assert [s["id"] for s in st["screens"]] == [pf, big, small] and st["screens"][0]["playfield"], st
         assert st["now"] == {"Backglass": big, "ScoreView": small} and not st["changed"], st
         set_pup = lambda data, rect: data  # noqa: E731
+        original = (pref / "VPinballX.ini").read_bytes()
+        apply_normal(tables, {"Backglass": small, "ScoreView": big, "Topper": ""})
+        assert normal_state(tables)["normal"] == {"Backglass": small, "ScoreView": big} and normal_state(tables)["undo"]
+        undo_normal(tables)
+        assert normal_state(tables)["normal"] == {"Backglass": big, "ScoreView": small} and not normal_state(tables)["undo"], original
         apply(tables, folder, {"Backglass": small, "ScoreView": big, "Topper": ""}, set_pup, [])
         text = ini.read_bytes()
         for line in (b"SimulatedPlumb = 1\r\n", b"BackglassDisplay = HETECH [4480, 0]", b"ScoreViewDisplay = K3A8F HDMI [2560, 0]",

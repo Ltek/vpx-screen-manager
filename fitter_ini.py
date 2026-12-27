@@ -113,7 +113,7 @@ def snapshot(files: list[Path]) -> dict[Path, bytes | None]:
 
 
 def record(folder: Path, what: str, before: dict[Path, bytes | None],
-           pups: list[tuple[Path, list[int], list[int]]] = ()) -> bool:
+           pups: list[tuple[Path, list[int], list[int]]] = (), made: list[Path] = ()) -> bool:
     """Write down what differs from ``before`` (a ``snapshot``); False when nothing did."""
     files = []
     for path, old in before.items():
@@ -128,9 +128,10 @@ def record(folder: Path, what: str, before: dict[Path, bytes | None],
         if keys:
             files.append({"file": path.relative_to(folder).as_posix(), "created": old is None, "keys": keys})
     moved = [{"file": p.relative_to(folder).as_posix(), "old": o, "new": n} for p, o, n in pups if o != n]
-    if not files and not moved:
+    new = [{"file": p.relative_to(folder).as_posix(), "size": p.stat().st_size} for p in made if p.is_file()]
+    if not files and not moved and not new:
         return False
-    _save(folder, history(folder) + [{"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "what": what, "files": files, "pups": moved}])
+    _save(folder, history(folder) + [{"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "what": what, "files": files, "pups": moved, "made": new}])
     return True
 
 
@@ -163,6 +164,12 @@ def undo(folder: Path, read_pup: Callable[[Path], list[int] | None] | None = Non
                 write(path, set_pup(path.read_bytes(), p["old"]))
             else:
                 kept.append(path.name)
+    for m in entry.get("made", []):
+        path = folder / m["file"]
+        if path.is_file() and path.stat().st_size == m["size"]:
+            path.unlink()
+        elif path.is_file():
+            kept.append(path.name)
     _save(folder, entries)
     text = f"Undone: {entry['what']} ({entry['at']})."
     return text + (f" Changed since, so left as it is: {', '.join(sorted(set(kept)))}." if kept else "")

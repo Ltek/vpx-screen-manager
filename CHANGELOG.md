@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.27.33
+
+- **Screens** has **Normal screens**: choose what each monitor shows for every table, with Undo.
+- **Health** also checks `.nix` layouts VPX will not load, and repairs the safe cases.
+
 ## v2026.12.27.32
 
 - New **Health** tab: tables with 10.8 window settings, a DMD window too small, the wrong plugin drawing a screen, two
