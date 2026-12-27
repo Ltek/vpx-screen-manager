@@ -1,5 +1,9 @@
 # Changelog
 
+## v2026.12.27.28
+
+- The header looks like VPMU Manager's: no background panel, the same title, version and buttons.
+
 ## v2026.12.27.27
 
 - The per-row **Nudge this table** boxes are gone: click the picture, the large view adjusts the same values.
