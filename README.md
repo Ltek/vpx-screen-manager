@@ -5,7 +5,8 @@
 </p>
 
 <p align="center">
-  <strong>Get every screen of your VPX 10.9 vPin showing the right thing, and the DMD exactly where it belongs</strong>
+  <strong>Put each table's DMD exactly where it should go, automagically!  (manually tweak if wanted). Check all at once, or one-by-one and everything in between. Made for 10.9's native FE and Pinup Popper ... FullDMD videos and image. </strong><br>
+  A companion to the <a href="https://github.com/Ltek/vpx-migration-wizard">VPX Migration Wizard</a> and the <a href="https://github.com/Ltek/vpx-medialoop">MediaLoop</a> plugin.
 </p>
 
 <p align="center">
@@ -13,12 +14,7 @@
   · no Python needed · <a href="https://github.com/Ltek/vpx-screen-manager/tree/release-files">all files</a>
 </p>
 
-VPX 10.9 handles screens differently from 10.8. Windows can open on the wrong monitor, and a DMD position carried over
-from `DmdDevice.ini` often misses the box in the FullDMD video.
-
-VPX Screen Manager is a free Windows app that runs in your browser and fixes that, with no ini editing. It was called
-VPX DMD Fitter until now, and is a companion to the [VPX Migration Wizard](https://github.com/Ltek/vpx-migration-wizard)
-and the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
+Formerly **VPX DMD Fitter**.
 
 ---
 
