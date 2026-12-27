@@ -177,7 +177,7 @@ def fix(tables: Path, folder: Path, what: str, root: str = "") -> str:
             if removed:
                 screens.backup(ini, stamp)
                 ini_file.write(ini, new.encode("utf-8", errors="surrogateescape"))
-        label, said = "10.8 window settings removed", "its windows are placed by your normal screens again."
+        label, said = "10.8 window settings removed", "its windows are placed by your screen defaults again."
     else:
         m = re.fullmatch(r"pup:(Backglass|ScoreView|Topper)", what)
         app_path = screens.global_ini(tables, root)

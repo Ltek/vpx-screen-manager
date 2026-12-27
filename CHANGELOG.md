@@ -1,5 +1,9 @@
 # Changelog
 
+## v2026.12.27.40
+
+- **Normal screens** is now called **Screen Defaults**.
+
 ## v2026.12.27.39
 
 - **Health** has a **Show** button: your screens with the problem one marked, and **Fix**, **Adjust the DMD** and

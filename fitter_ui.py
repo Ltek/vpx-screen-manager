@@ -685,12 +685,12 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <div class="card" id="sw-box"><h2>Screen Swapper</h2> <span class="small muted">show the FullDMD on the backglass screen, or the other way round, for one table</span>
  <p>Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span></p>
  <div id="sw-screens"></div>
- <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use my normal screens</button> <button id="sw-undo">Undo last change</button> <button id="sw-launch">Launch</button></p>
+ <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use screen defaults</button> <button id="sw-undo">Undo last change</button> <button id="sw-launch">Launch</button></p>
  <p class="small muted">Changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
 </div>
-<div class="card" id="nm-box"><h2>Normal screens</h2> <div class="small muted">What each screen shows for every table without screens of its own (VPinballX.ini, backed up first). Close VPX first.</div>
+<div class="card" id="nm-box"><h2>Screen Defaults</h2> <div class="small muted">What each screen shows for every table without screens of its own (VPinballX.ini, backed up first). Close VPX first.</div>
  <div id="nm-screens"></div>
- <p><button class="primary" id="nm-save">Save my normal screens</button> <button id="nm-undo">Undo last change</button></p>
+ <p><button class="primary" id="nm-save">Save screen defaults</button> <button id="nm-undo">Undo last change</button></p>
 </div>
 </div>
 <div id="tab-health" style="display:none">
@@ -1122,14 +1122,14 @@ function picker(input, items, value, onPick) {
 }
 let SW = null, WANT = {}, SWT = store.getItem('fitter-swap-table') || '';
 const nameOf = w => (SW_ALL.windows.find(x => x.id === w) || {name: w}).name;
-let SW_ALL = null;  // the normal screens, shown before a table is chosen
+let SW_ALL = null;  // the screen defaults, shown before a table is chosen
 const shortName = id => id.replace(/ \[.*$/, '');
 function drawMap() {
   const src = SW || SW_ALL;
   if (!src) return;
   const what = SW ? WANT : SW_ALL.normal;
   const on = id => Object.keys(what).filter(w => what[w] === id).map(nameOf);
-  $('sw-caption').textContent = SW ? `Your screens, left to right, for ${SW.table}` : 'Your screens, left to right, as they normally are';
+  $('sw-caption').textContent = SW ? `Your screens, left to right, for ${SW.table}` : 'Your screens, left to right, by default';
   $('sw-map').innerHTML = src.screens.map(s => { const shows = s.playfield ? ['Playfield'] : on(s.id);
     return `<div class="scr ${shows.length ? '' : 'none'}" style="flex:${s.width || 1280} 1 0;aspect-ratio:${s.width || 16}/${s.height || 9}"><b>${esc(shows.join(', ') || 'Nothing')}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>`; }).join('');
   const off = src.windows.filter(w => !what[w.id]).map(w => w.name);
@@ -1145,10 +1145,10 @@ function drawScreens() {
     const mode = Object.keys(SW.now).filter(x => SW.now[x] === s.id).map(x => SW.modes[x]).join(', ');
     return `<div class="swrow"><div><b>${esc(shortName(s.id))}</b> <span class="small muted">${s.width ? `${s.width}x${s.height} ` : ''}${esc(s.id.slice(shortName(s.id).length).trim())}</span></div>
       ${s.playfield ? '<div class="muted">Playfield</div>' : `<select class="sw-win" data-i="${i}"><option value="">Nothing</option>${SW.windows.map(x => `<option value="${x.id}" ${w === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-      <div class="small muted">Saved now: <b>${esc(saved(s.id))}</b>${mode ? ` (${esc(mode)})` : ''} &middot; Normally: <b>${esc(normal(s.id))}</b></div>
+      <div class="small muted">Saved now: <b>${esc(saved(s.id))}</b>${mode ? ` (${esc(mode)})` : ''} &middot; Default: <b>${esc(normal(s.id))}</b></div>
       ${w ? `<div class="small ${media.length ? 'muted' : 'warn'}">${media.length ? 'This table has for it: ' + esc(media.join(', ')) : 'This table has nothing of its own for it'}</div>` : ''}`}</div>`; }).join('')
     + (SW.windows.some(x => (WANT[x.id] || '') !== (SW.now[x.id] || '')) ? '<p class="small warn">Not saved yet.</p>'
-      : SW.changed ? '<p class="small warn">This table has its own screens.</p>' : '<p class="small muted">This table uses your normal screens.</p>');
+      : SW.changed ? '<p class="small warn">This table has its own screens.</p>' : '<p class="small muted">This table uses your screen defaults.</p>');
   $('sw-screens').querySelectorAll('.sw-win').forEach(sel => sel.onchange = () => {
     const id = SW.screens[Number(sel.dataset.i)].id, was = onIt(id), now = sel.value;
     const from = now ? WANT[now] || '' : '';
@@ -1179,7 +1179,7 @@ function drawNormal() {
 }
 function setNormal(state) { SW_ALL = state; NW = {}; (state.windows || []).forEach(w => NW[w.id] = state.normal[w.id] || ''); drawNormal(); }
 const saveNormal = (path, body) => guard(async () => { const r = await api(path, body); setNormal(r.state); banner(r.message, 'ok'); if (SWT && SW) await screensFor('/api/screens', {table: SWT}); else drawMap(); });
-$('nm-save').onclick = () => { if (confirm('Save these as your normal screens? VPinballX.ini is backed up first.')) saveNormal('/api/normal-apply', {want: NW}); };
+$('nm-save').onclick = () => { if (confirm('Save these as your screen defaults? VPinballX.ini is backed up first.')) saveNormal('/api/normal-apply', {want: NW}); };
 $('nm-undo').onclick = () => saveNormal('/api/normal-undo', {});
 const loadScreens = () => guard(async () => {
   const r = await api('/api/screens', {}); setNormal(r.state);

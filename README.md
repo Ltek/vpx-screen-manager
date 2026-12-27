@@ -95,13 +95,13 @@ after you close the page.
 - **Layout**: your monitors left to right, with what each shows. Anything switched off is listed underneath.
 - **Screen Swapper**: pick a table and choose what each monitor shows: FullDMD / Score View, backglass, topper or
   nothing. Picking what another monitor shows swaps the two. Each monitor lists what is saved now, what it shows
-  normally, whether it is full screen or a window, and what the table has for it.
+  by default, whether it is full screen or a window, and what the table has for it.
   - **Save for this table** writes the table's own `.ini` and resizes the DMD position to the new screen.
-  - **Use my normal screens** puts the table back. **Undo last change** takes back the last save.
-- **Normal screens**: what each monitor shows for every table that has no screens of its own. This writes
+  - **Use screen defaults** puts the table back. **Undo last change** takes back the last save.
+- **Screen Defaults**: what each monitor shows for every table that has no screens of its own. This writes
   `VPinballX.ini`, after a backup, and has its own **Undo**.
 
-A monitor is listed once VPX has used it (on Windows, **Normal screens** also lists the others).
+A monitor is listed once VPX has used it (on Windows, **Screen Defaults** also lists the others).
 
 ---
 

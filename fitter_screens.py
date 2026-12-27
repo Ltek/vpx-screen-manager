@@ -301,10 +301,10 @@ def apply(tables: Path, folder: Path, want: dict[str, str] | None, set_pup: Any,
             mine = pups if ini == table_inis(folder)[0] else []
             scaled += _scale_dmd(folder, ini, factor, stamp, set_pup, mine)
             moved += [(path, rect, scale(rect, factor)) for path, rect in mine]
-    ini_file.record(folder, "Use my normal screens" if want is None else "Screens changed", was, moved)
+    ini_file.record(folder, "Use screen defaults" if want is None else "Screens changed", was, moved)
     note = " The DMD position was resized to the new screen." if scaled else ""
     if want is None:
-        return f"{folder.name} uses your normal screens again.{note}"
+        return f"{folder.name} uses your screen defaults again.{note}"
     return f"Saved the screens for {folder.name}.{note} Press Launch to check them."
 
 
@@ -374,8 +374,8 @@ def apply_normal(tables: Path, want: dict[str, str], root_given: str = "") -> st
     was = ini_file.snapshot([app_path])
     shutil.copy2(app_path, app_path.with_name(f"{app_path.name}.bak-{datetime.now().strftime('%Y%m%d-%H%M%S')}"))
     ini_file.edit(app_path, changes)
-    ini_file.record(app_path.parent, "Normal screens changed", was)
-    return "Saved your normal screens. If the FullDMD moved, check DMD Position again."
+    ini_file.record(app_path.parent, "Screen defaults changed", was)
+    return "Saved your screen defaults. If the FullDMD moved, check DMD Position again."
 
 
 def undo_normal(tables: Path, root_given: str = "") -> str:
