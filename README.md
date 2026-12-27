@@ -5,8 +5,10 @@
 </p>
 
 <p align="center">
-  <strong>Put each table's DMD exactly where it should go, automagically!  (manually tweak if wanted). Check all at once, or one-by-one and everything in between. Made for 10.9's native FE and Pinup Popper ... FullDMD videos and image. </strong><br>
-  A companion to the <a href="https://github.com/Ltek/vpx-migration-wizard">VPX Migration Wizard</a> and the <a href="https://github.com/Ltek/vpx-medialoop">MediaLoop</a> plugin.
+  <strong>Get every screen of your VPX 10.9 vPin showing the right thing, and the DMD exactly where it belongs</strong><br>
+  Which monitor shows the backglass, FullDMD and topper, for all tables or one. Where the DMD sits in each table's
+  FullDMD video or picture, found for you. The settings that would put a window or a DMD in the wrong place, listed
+  with a fix. In your browser, for VPX's own front end and PinUP Popper. NO ini editing required.
 </p>
 
 <p align="center">
@@ -14,7 +16,8 @@
   · no Python needed · <a href="https://github.com/Ltek/vpx-screen-manager/tree/release-files">all files</a>
 </p>
 
-Formerly **VPX DMD Fitter**.
+Formerly **VPX DMD Fitter**. A companion to the [VPX Migration Wizard](https://github.com/Ltek/vpx-migration-wizard) and
+the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 
 ---
 
