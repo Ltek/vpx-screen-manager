@@ -715,6 +715,11 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
    <span>Bottom <input type="number" id="g-2" value="0"></span><span>Left <input type="number" id="g-3" value="0"></span></span></label>
  </div>
 </div>
+<div class="card"><h2>MediaLoop</h2>
+ <div class="small">A small VPX plugin that loops each table's media on the backglass, FullDMD and topper screens and draws the live DMD at the position set here. VPX 10.9 no longer shows Popper's FullDMD video under the DMD by itself, so without MediaLoop those positions have no effect. Tables with a PuP pack or backglass art do not need it.</div>
+ <p class="small"><span id="ml-card"></span> <span class="muted">Install, update and set up buttons appear at the top of the page when needed.</span></p>
+ <p class="small"><a href="https://github.com/Ltek/vpx-medialoop#readme" target="_blank" rel="noopener" style="color:var(--accent)">Read more about MediaLoop</a></p>
+</div>
 <div class="card"><h2>Changes</h2> <div class="small muted">The last change to each table made under Screens or Health. Undo DMD positions with Undo ticked on DMD Position.</div><table><tbody id="ch-rows"></tbody></table></div>
 </div>
 <div id="tab-dmd-results">
@@ -1078,6 +1083,7 @@ function showMediaLoop(m) {
   $('ml-btn').style.display = m.newer && m.newest ? '' : 'none';
   $('ml-btn').textContent = m.installed ? 'Update MediaLoop' : 'Install MediaLoop';
   $('ml-set').style.display = m.setup ? '' : 'none';
+  $('ml-card').innerHTML = m.setup ? '<span class="warn">Installed, but not set up yet.</span>' : $('ml-text').innerHTML;
 }
 async function mediaLoop(path) {
   $('ml-btn').disabled = $('ml-set').disabled = true;

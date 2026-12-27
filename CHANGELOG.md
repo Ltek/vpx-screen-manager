@@ -1,5 +1,9 @@
 # Changelog
 
+## v2026.12.27.41
+
+- **Setup** explains what MediaLoop is and why it is installed, with its state and a link to its README.
+
 ## v2026.12.27.40
 
 - **Normal screens** is now called **Screen Defaults**.
