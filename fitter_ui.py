@@ -520,7 +520,7 @@ button.primary{background:#1f6feb;border-color:#1f6feb}button:disabled{opacity:.
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .legend span{display:inline-flex;align-items:center;gap:5px;margin-right:14px}.sw{width:14px;height:10px;border:2px solid;display:inline-block}
 table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid var(--border);padding:6px;vertical-align:top;text-align:left}
-th{position:sticky;top:52px;background:var(--card);font-size:12.5px;color:var(--muted)}td img{width:100%;height:100%;display:block;border-radius:4px;background:#000}td{overflow-wrap:anywhere}td select{max-width:100%}.pos{margin-bottom:8px}
+th{position:sticky;top:52px;background:var(--card);font-size:12.5px;color:var(--muted)}td img{width:100%;height:100%;display:block;border-radius:4px;background:#000}td:nth-child(2){overflow-wrap:anywhere}td button{white-space:nowrap}td.v{font-size:13px}.pos b{color:#fff;font:700 14.5px/1.5 'Segoe UI',system-ui,sans-serif;margin-right:6px}td select{max-width:100%}.pos{margin-bottom:8px}
 td.v{font-family:Consolas,monospace;font-size:12.5px;white-space:nowrap}.pill{display:inline-block;border:1px solid var(--border);border-radius:10px;padding:0 8px;font-size:12px}
 .chip{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;font-weight:600;margin:0 4px 4px 0}
 .chip.applied{background:#1a7f37;color:#fff}.chip.changed{background:#9a6700;color:#fff}.chip.edited{background:#1f4f8f;color:#fff}
@@ -536,8 +536,7 @@ select{background:#121720;color:var(--fg);border:1px solid var(--border);border-
 .pickitem{padding:5px 9px;cursor:pointer;font-size:14px}.pickitem:hover{background:#1d2a3f}
 input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border);border-radius:4px;background:none;cursor:pointer;vertical-align:middle}
 .pv.big .ov{border-width:2px}.shows{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 0}.shows label{flex-direction:row;align-items:center;gap:5px;color:var(--fg);font-size:13px}
-.nudge{display:grid;grid-template-columns:auto auto;gap:3px 6px;font-size:12px;color:var(--muted);margin-top:6px}.nudge input{width:58px;padding:2px 4px}
-.nudge .ttl{grid-column:1/3;color:var(--fg)}.pv{cursor:zoom-in}
+.pv{cursor:zoom-in}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;z-index:20;align-items:center;justify-content:center}
 #modal .box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;max-width:96vw}
 #modal .pv.big{width:min(1280px,92vw);height:auto;aspect-ratio:16/9;cursor:default}#modal .pv.big img{width:100%;height:100%}
@@ -598,7 +597,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
   <button id="tick-all">Tick all shown</button><button id="tick-none">Untick all</button><span id="ticked" class="small muted"></span>
   <a id="dl" href="#" download><button type="button" title="The pictures (with the red DMD as it is now) and the report in one ZIP, to upload for a review">Download results (ZIP)</button></a>
   <button type="button" id="dl-ticked" title="Only the ticked tables, with what it takes to look into them (the grey samples, the pictures, their report rows and settings): small enough to send">Troubleshooting ZIP (ticked)</button></div>
- <div class="small muted">Click a picture to open it large with the adjust buttons. Nudge a table's red box with Top / Right / Bottom / Left (pixels, + moves that edge out): the picture shows it at once; it is saved for that table and used by Apply. VPX shows it after Apply, the next time the table starts (Launch starts it; in the large picture, Apply &amp; launch does both).</div>
+ <div class="small muted">Click a picture to open it large and adjust that table's red box; what you change there is saved for the table and used by Apply. VPX shows it after Apply, the next time the table starts (Launch starts it; in the large picture, Apply &amp; launch does both).</div>
  <table><thead><tr><th></th><th>Table</th><th>Preview</th><th>Position</th><th></th></tr></thead><tbody id="rows"></tbody></table>
 </div>
 </main>
@@ -692,7 +691,7 @@ async function setUse(t, use) {
   await guard(async () => { const r = await api('/api/table', {table:t, use}); Object.assign(row, r.row);
     if (use) TICK.delete(t); drawRows(); if (MT === t) openModal(t); });
 }
-function placeManual(row, r) {  // the box as shown becomes the box placed by hand; the nudges are folded into it
+function placeManual(row, r) {  // the box as shown becomes the box placed by hand; its edge adjustments are folded into it
   const [W, H] = SCREEN();
   const x = Math.max(0, Math.min(W - 1, Math.round(r[0]))), y = Math.max(0, Math.min(H - 1, Math.round(r[1])));
   row.manual = [x, y, Math.max(8, Math.min(W - x, Math.round(r[2]))), Math.max(4, Math.min(H - y, Math.round(r[3])))];
@@ -704,7 +703,6 @@ function modalInfo(row) {
   $('m-use-vpx').disabled = !(row.vpx_r && row.vpx_r.length); $('m-use-popper').disabled = !(row.popper_r && row.popper_r.length);
 }
 function syncInputs(row) {
-  document.querySelectorAll('.nudge').forEach(box => { if (box.dataset.t === row.table) box.querySelectorAll('.nd').forEach(x => { if (document.activeElement !== x) x.value = row.adj[+x.dataset.i]; }); });
   if (MT === row.table) $('m-ctl').querySelectorAll('input').forEach(x => { if (document.activeElement !== x) x.value = row.adj[+x.dataset.i]; });
 }
 function openModal(t) {
@@ -855,18 +853,13 @@ function drawRows() {
       <div class="small usecur" data-t="${esc(r.table)}" style="margin:4px 0">Use current setting:
         <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" class="uc" data-u="vpx" ${r.use === 'vpx' ? 'checked' : ''} ${r.vpx_r && r.vpx_r.length ? '' : 'disabled'}> 10.9</label>
         <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" class="uc" data-u="popper" ${r.use === 'popper' ? 'checked' : ''} ${r.popper_r && r.popper_r.length ? '' : 'disabled'}> 10.8</label></div>${r.method ? `<span class="pill">${esc(r.method)}${r.method === 'dark' ? ', ' + r.sides + ' sides' : ''}</span>` : ''}${r.cached ? ' <span class="pill" title="The media did not change since it was last measured">unchanged</span>' : ''}</td>
-    <td>${r.preview ? `<div class="pv" data-t="${esc(r.table)}"><img loading="lazy" src="/preview/base/${encodeURIComponent(r.preview)}?t=${encodeURIComponent(S.job.done_at || '')}" alt="">${OVS}<div class="red"></div></div>` : ''}
-      ${r.can ? `<div class="nudge" data-t="${esc(r.table)}"><span class="ttl">Nudge this table</span>${['Top','Right','Bottom','Left'].map((l, i) => `<span>${l} <input type="number" class="nd" data-i="${i}" value="${(r.adj || [0,0,0,0])[i]}"></span>`).join('')}</div>` : ''}</td>
+    <td>${r.preview ? `<div class="pv" data-t="${esc(r.table)}"><img loading="lazy" src="/preview/base/${encodeURIComponent(r.preview)}?t=${encodeURIComponent(S.job.done_at || '')}" alt="">${OVS}<div class="red"></div></div>` : ''}</td>
     <td class="v"><div class="pos" style="color:#5b9bff"><b>10.8</b> ${esc(r.popper || '-')}<div class="small muted">${esc(r.popper_from)}</div></div>
       <div class="pos" style="color:#cf7bff"><b>10.9 now</b> ${esc(r.vpx || '-')}<div class="small muted">${esc(r.vpx_from)}</div></div>
       <div class="pos" style="color:#ff6b6b"><b>New</b> <span class="nw" data-t="${esc(r.table)}">${esc(r.new || '-')}</span></div></td>
     <td><button class="ln" data-t="${esc(r.table)}" title="Start this table in VPX 10.9 (not through Popper)">Launch</button>
       ${r.can ? `<div style="margin-top:6px"><button class="ap" data-t="${esc(r.table)}" title="Write this table's new position (each file is backed up first); Launch starts the table">Apply</button></div>` : ''}</td></tr>`).join('');
   $('rows').querySelectorAll('.ap').forEach(b => b.onclick = () => guard(async () => { const r = await api('/api/apply', {tables:[b.dataset.t]}); TICK.delete(b.dataset.t); banner(r.message, 'ok'); await refresh(); }));
-  $('rows').querySelectorAll('.nudge').forEach(box => box.querySelectorAll('.nd').forEach(inp => inp.oninput = () => {
-    const t = box.dataset.t, row = BYNAME[t]; if (!row) return;
-    row.adj = [...box.querySelectorAll('.nd')].map(x => parseInt(x.value || '0', 10)); live(row); syncInputs(row); sendNudge(row);
-  }));
   $('rows').querySelectorAll('.pv').forEach(pv => pv.onclick = () => openModal(pv.dataset.t));
   $('rows').querySelectorAll('.srcsel').forEach(sel => sel.onchange = () => setSource(sel.dataset.t, sel.classList.contains('file') ? {file: sel.value} : {source: sel.value}));
   $('rows').querySelectorAll('.usecur .uc').forEach(c => c.onchange = () => setUse(c.closest('.usecur').dataset.t, c.checked ? c.dataset.u : ''));

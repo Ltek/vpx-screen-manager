@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.27.27
+
+- The per-row **Nudge this table** boxes are gone: click the picture, the large view adjusts the same values.
+- **Launch** and **Apply** no longer break in the middle of the word in a narrow window.
+- The position labels (10.8, 10.9 now, New) are larger and white.
+
 ## v2026.12.27.26
 
 - **DMD Fitter** (the scan) is at the top and **Screen Swapper** below it.
