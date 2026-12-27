@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""VPX DMD Fitter: the page in the browser (``run_fitter.bat`` with no options opens it).
+"""VPX Screen Manager: the page in the browser (``run_fitter.bat`` with no options opens it).
 
 A small server on 127.0.0.1 only, the way the VPX Migration Wizard does it: one page; every action is a POST that
 carries the page's token; the page pings the server and the server stops by itself a minute after the page is closed
@@ -241,7 +241,7 @@ def export_zip(st: State, names: list[str] | None = None) -> tuple[str, bytes]:
             rp.unlink()
             settings = {r["table"]: core._table_entry(st.a.table_settings.get(r["table"])) for r in rows}
             z.writestr("dmd-fitter-troubleshoot/table-settings.json", json.dumps(settings, indent=1))
-            z.writestr("dmd-fitter-troubleshoot/app.txt", f"VPX DMD Fitter {VERSION}\nscreen {st.a.screen[0]}x{st.a.screen[1]}\n"
+            z.writestr("dmd-fitter-troubleshoot/app.txt", f"VPX Screen Manager {VERSION}\nscreen {st.a.screen[0]}x{st.a.screen[1]}\n"
                        f"adjust all {core.global_sides(st.a)}\naspect {st.a.aspect or 'whole box'}\nmeasuring {core.fm.ALGO_VERSION}\n")
             for r in rows:
                 n = r.get("preview")
@@ -415,7 +415,7 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         if path == "/api/screens" and not name:
             if not tables.is_dir():
                 raise ValueError("Set the Tables folder first.")
-            return {"tables": [p.name for p in core.table_folders(tables, []) if any(p.glob("*.vpx"))]}
+            return {"tables": [p.name for p in core.table_folders(tables, []) if any(p.glob("*.vpx"))], "state": screens.normal_state(tables, a.vpx_root)}
         folder = tables / name
         if not name or folder.parent != tables or not folder.is_dir():
             raise ValueError("Choose a table.")
@@ -438,7 +438,7 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             message = screens.apply(tables, folder, want, core.set_pup_rect, core.pup_displays(folder), a.vpx_root)
             with st.lock:  # measured rows of this table are converted differently now
                 st.rows = [r for r in st.rows if r["table"] != name]
-        return {"message": message, "state": screens.state(tables, folder, a.vpx_root)}
+        return {"message": message, "state": {**screens.state(tables, folder, a.vpx_root), "media": core.window_media(folder)}}
     if path == "/api/medialoop-setup":
         return {"message": ml.setup(Path(st.a.tables), st.a.vpx_root), "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
     if path == "/api/update":
@@ -545,7 +545,7 @@ def serve(a: argparse.Namespace) -> int:
     port = httpd.server_address[1]
     url = f"http://127.0.0.1:{port}/"
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
-    print(f"VPX DMD Fitter {VERSION}: {url}\nClose the browser page to stop it (or press Ctrl+C here).", flush=True)
+    print(f"VPX Screen Manager {VERSION}: {url}\nClose the browser page to stop it (or press Ctrl+C here).", flush=True)
     if not getattr(a, "no_browser", False):
         threading.Timer(0.3, lambda: webbrowser.open(url)).start()
     try:
@@ -564,7 +564,7 @@ def serve(a: argparse.Namespace) -> int:
 
 
 PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VPX DMD Fitter</title>
+<title>VPX Screen Manager</title>
 <style>
 :root{--c-new:#ff2a2a;--c-popper:#2878ff;--c-vpx:#be3cff;--c-box:#00c800;--c-frame:#ff8c00;color-scheme:dark;--bg:#0f131a;--card:#171d27;--card2:#1c2330;--border:#344158;--fg:#f0f4f8;--muted:#9aa6b8;--accent:#4aa3ff;--ok:#56d364;--warn:#f0c14b;--err:#ff6b6b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 'Segoe UI',system-ui,sans-serif}
@@ -572,6 +572,13 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 header h1{font-size:22px;font-weight:700;margin:0;white-space:nowrap}.brand{display:flex;align-items:center;gap:10px;flex:1}.brand .logo{display:block;width:40px;height:40px}
 header button{background:#252f40;border-radius:6px;padding:4px 10px;font-size:13px}
 #ver{font-size:13px;color:var(--muted);white-space:nowrap;margin-left:-4px}
+#bar{display:flex;gap:6px;overflow-x:auto;padding:10px 18px 0;max-width:1400px;margin:0 auto}
+.stepbtn{flex:0 0 220px;text-align:left;padding:7px 9px;border-radius:10px;background:var(--card);border:2px solid var(--border);display:flex;flex-direction:column;gap:2px}
+.stepbtn.on{background:#1d2a3f;box-shadow:0 0 0 2px var(--accent)}.stepbtn .t{font-weight:600;font-size:14px}.stepbtn .n{color:var(--muted);font-size:12px}.stepbtn .n.warn{color:var(--warn)}
+#sw-map{display:flex;gap:8px;align-items:flex-end;margin:8px 0;max-width:900px}
+.scr{border:2px solid var(--accent);border-radius:6px;background:#0f131a;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px;min-width:0;overflow:hidden}
+.scr.none{border-color:var(--border);border-style:dashed}
+.swrow{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--border)}.swrow select{max-width:320px}
 main{padding:14px 18px;max-width:1400px;margin:0 auto}
 .card{background:var(--card2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px;margin:0 0 14px}
 .card h2{font-size:15px;margin:0 0 8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 16px}
@@ -609,16 +616,22 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 #modal kbd{border:1px solid var(--border);border-radius:4px;padding:0 5px;font-size:11px;background:#0f131a}
 </style></head><body>
 <header><div class="brand"><a href="https://github.com/Ltek" target="_blank" rel="noopener" title="LTek on GitHub"><img class="logo" alt="LTek" width="40" height="40" src="data:image/png;base64,__LOGO__"></a>
-<h1>VPX DMD Fitter</h1><span id="ver">v__VERSION__</span></div><span id="upd" class="small"></span>
+<h1>VPX Screen Manager</h1><span id="ver">v__VERSION__</span></div><span id="upd" class="small"></span>
 <button id="chk-btn" title="Look on GitHub for a newer version now">Check for update</button>
 <button id="upd-btn" style="display:none">Update &amp; restart</button>
 <span id="ml-text" class="small muted"></span>
 <button id="ml-btn" style="display:none"></button>
 <button id="ml-set" style="display:none" title="Switch the plugin on and rank it above Nixie in VPinballX.ini">Set up MediaLoop</button>
 <button id="stop-btn" title="Stop the app (it also stops by itself a few minutes after you close this page)">Stop</button></header>
+<nav id="bar">
+<button class="stepbtn" id="bar-screens"><span class="t">Screens</span><span class="n">what each screen shows</span></button>
+<button class="stepbtn" id="bar-dmd"><span class="t">DMD Position</span><span class="n">put the DMD in its box</span></button>
+<button class="stepbtn" id="bar-setup"><span class="t">Setup</span><span class="n" id="cfg-sum">folders, MediaLoop</span></button>
+</nav>
 <main>
 <div id="banner"></div>
-<div class="card"><h2>DMD Fitter</h2>
+<div id="tab-dmd">
+<div class="card"><h2>Scan</h2>
  <div class="row">
   <label class="ck"><input type="checkbox" id="s-keep4"> Keep the DMD 4:1, centered in the box (otherwise it fills the box)</label>
   <label class="ck"><input type="checkbox" id="s-force"> Also tick tables that need a look (an open box or a lit frame)</label>
@@ -630,13 +643,18 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
   <span id="prog"></span></div>
  <div class="small muted">A scan changes nothing: it measures each table's FullDMD media and shows what it would do. <strong>Scan New</strong> measures only new or changed tables (the first time, all of them); <strong>Scan All</strong> measures every table again; <strong>Show Scanned</strong> only shows the tables measured before, without measuring. Tables this app fixed (still at the position it wrote) are under <em>Fixed</em>.</div>
 </div>
-<details class="card" id="sw-box"><summary><h2 style="display:inline">Screen Swapper</h2> <span class="small muted">show the FullDMD on the backglass screen, or the other way round</span></summary>
+</div>
+<div id="tab-screens" style="display:none">
+<div class="card"><h2>Layout</h2><div class="small muted" id="sw-caption">Your screens, left to right</div><div id="sw-map"></div><div class="small" id="sw-off"></div></div>
+<div class="card" id="sw-box"><h2>Screen Swapper</h2> <span class="small muted">show the FullDMD on the backglass screen, or the other way round, for one table</span>
  <p>Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span></p>
  <div id="sw-screens"></div>
  <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use my normal screens</button> <button id="sw-undo">Undo last change</button> <button id="sw-launch">Launch</button></p>
  <p class="small muted">Changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
-</details>
-<details class="card" id="cfg-box"><summary><h2 style="display:inline">App config</h2> <span class="small muted" id="cfg-sum">folders and screen settings: found by the app, no need to change them</span></summary>
+</div>
+</div>
+<div id="tab-setup" style="display:none">
+<div class="card" id="cfg-box"><h2>App config</h2> <div class="small muted">Folders and screen settings are found by the app; there is normally no need to change them.</div>
  <div class="grid">
   <label>10.9 Tables folder <input type="text" id="s-tables"><span id="ok-tables" class="small"></span></label>
   <label>10.8 DmdDevice.ini (the 10.8 positions) <input type="text" id="s-dmddevice"><span id="ok-dmddevice" class="small"></span></label>
@@ -648,7 +666,9 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
    <span class="sides"><span>Top <input type="number" id="g-0" value="0"></span><span>Right <input type="number" id="g-1" value="0"></span>
    <span>Bottom <input type="number" id="g-2" value="0"></span><span>Left <input type="number" id="g-3" value="0"></span></span></label>
  </div>
-</details>
+</div>
+</div>
+<div id="tab-dmd-results">
 <div class="card" id="res-card" style="display:none"><h2>Tables</h2>
  <div class="legend small"><span><i class="sw" style="border-color:var(--c-popper)"></i>10.8 (DmdDevice.ini)</span><span><i class="sw" style="border-color:var(--c-vpx)"></i>10.9 now</span>
   <span><i class="sw" style="border-color:var(--c-new)"></i>the new DMD</span><span><i class="sw" style="border-color:var(--c-box)"></i>dark box found</span><span><i class="sw" style="border-color:var(--c-frame)"></i>frame found</span>
@@ -662,6 +682,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
   <button type="button" id="dl-ticked" title="Only the ticked tables, with what it takes to look into them (the grey samples, the pictures, their report rows and settings): small enough to send">Troubleshooting ZIP (ticked)</button></div>
  <div class="small muted">Click a picture to open it large and adjust that table's red box; what you change there is saved for the table and used by Apply. VPX shows it after Apply, the next time the table starts (Launch starts it; in the large picture, Apply &amp; launch does both).</div>
  <table><thead><tr><th></th><th>Table</th><th>Preview</th><th>Position</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+</div>
 </div>
 </main>
 <div id="modal"><div class="box"><div class="row" style="margin:0 0 8px"><strong id="m-title" style="flex:1"></strong><button id="m-close">Close</button></div>
@@ -888,8 +909,8 @@ function fillSettings(s) {
   (s.adjust || [0,0,0,0]).forEach((v, i) => put('g-' + i, v)); $('s-keep4').checked = !!s.aspect; $('s-force').checked = !!s.force;
   const mark = (id, ok, good, bad) => $(id).innerHTML = ok ? `<span class="ok">\u2713 ${good}</span>` : `<span class="warn">${bad}</span>`;
   const missing = [!s.tables_ok && 'Tables folder', !s.ffmpeg_ok && 'ffmpeg', !s.origin_ok && 'DMD screen position'].filter(Boolean);
-  if (missing.length) { $('cfg-box').open = true; $('cfg-sum').textContent = 'not found: ' + missing.join(', '); $('cfg-sum').className = 'small warn'; }
-  else { $('cfg-sum').textContent = 'folders and screen settings: found by the app, no need to change them'; $('cfg-sum').className = 'small muted'; }
+  $('cfg-sum').textContent = missing.length ? 'not found: ' + missing.join(', ') : 'folders, MediaLoop';
+  $('cfg-sum').className = missing.length ? 'n warn' : 'n';
   mark('ok-tables', s.tables_ok, 'found', 'not found'); mark('ok-dmddevice', s.dmddevice_ok, 'found', 'not found: the 10.8 positions are not shown');
   mark('ok-origin', s.origin_ok, 'from VPinballX.ini or entered', 'unknown: enter it, for example 4480,0'); mark('ok-ffmpeg', s.ffmpeg_ok, 'found', 'not found: enter the path to ffmpeg.exe');
 }
@@ -1044,12 +1065,34 @@ function picker(input, items, value, onPick) {
   input.onblur = () => { close(); input.value = label(value); };
 }
 let SW = null, WANT = {}, SWT = store.getItem('fitter-swap-table') || '';
+const nameOf = w => (SW_ALL.windows.find(x => x.id === w) || {name: w}).name;
+let SW_ALL = null;  // the normal screens, shown before a table is chosen
+const shortName = id => id.replace(/ \[.*$/, '');
+function drawMap() {
+  const src = SW || SW_ALL;
+  if (!src) return;
+  const what = SW ? WANT : SW_ALL.normal;
+  const on = id => Object.keys(what).filter(w => what[w] === id).map(nameOf);
+  $('sw-caption').textContent = SW ? `Your screens, left to right, for ${SW.table}` : 'Your screens, left to right, as they normally are';
+  $('sw-map').innerHTML = src.screens.map(s => { const shows = s.playfield ? ['Playfield'] : on(s.id);
+    return `<div class="scr ${shows.length ? '' : 'none'}" style="flex:${s.width || 1280} 1 0;aspect-ratio:${s.width || 16}/${s.height || 9}"><b>${esc(shows.join(', ') || 'Nothing')}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>`; }).join('');
+  const off = src.windows.filter(w => !what[w.id]).map(w => w.name);
+  $('sw-off').textContent = off.length ? 'Off: ' + off.join(', ') : '';
+}
 function drawScreens() {
+  drawMap();
   if (!SW) { $('sw-screens').innerHTML = ''; $('sw-buttons').style.display = 'none'; return; }
   const onIt = id => Object.keys(WANT).find(w => WANT[w] === id) || '';
-  $('sw-screens').innerHTML = SW.screens.map((s, i) => `<p>${esc(s.id)}${s.width ? ` <span class="muted small">${s.width}x${s.height}</span>` : ''}: ${s.playfield ? '<span class="muted">Playfield</span>'
-    : `<select class="sw-win" data-i="${i}"><option value="">Nothing</option>${SW.windows.map(w => `<option value="${w.id}" ${onIt(s.id) === w.id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>`}</p>`).join('')
-    + (SW.changed ? '<p class="small warn">This table has its own screens.</p>' : '<p class="small muted">This table uses your normal screens.</p>');
+  const saved = id => Object.keys(SW.now).filter(w => SW.now[w] === id).map(nameOf).join(', ') || 'Nothing';
+  const normal = id => Object.keys(SW.normal).filter(w => SW.normal[w] === id).map(nameOf).join(', ') || 'Nothing';
+  $('sw-screens').innerHTML = SW.screens.map((s, i) => { const w = onIt(s.id), media = w ? (SW.media || {})[w] || [] : [];
+    const mode = Object.keys(SW.now).filter(x => SW.now[x] === s.id).map(x => SW.modes[x]).join(', ');
+    return `<div class="swrow"><div><b>${esc(shortName(s.id))}</b> <span class="small muted">${s.width ? `${s.width}x${s.height} ` : ''}${esc(s.id.slice(shortName(s.id).length).trim())}</span></div>
+      ${s.playfield ? '<div class="muted">Playfield</div>' : `<select class="sw-win" data-i="${i}"><option value="">Nothing</option>${SW.windows.map(x => `<option value="${x.id}" ${w === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+      <div class="small muted">Saved now: <b>${esc(saved(s.id))}</b>${mode ? ` (${esc(mode)})` : ''} &middot; Normally: <b>${esc(normal(s.id))}</b></div>
+      ${w ? `<div class="small ${media.length ? 'muted' : 'warn'}">${media.length ? 'This table has for it: ' + esc(media.join(', ')) : 'This table has nothing of its own for it'}</div>` : ''}`}</div>`; }).join('')
+    + (SW.windows.some(x => (WANT[x.id] || '') !== (SW.now[x.id] || '')) ? '<p class="small warn">Not saved yet.</p>'
+      : SW.changed ? '<p class="small warn">This table has its own screens.</p>' : '<p class="small muted">This table uses your normal screens.</p>');
   $('sw-screens').querySelectorAll('.sw-win').forEach(sel => sel.onchange = () => {
     const id = SW.screens[Number(sel.dataset.i)].id, was = onIt(id), now = sel.value;
     const from = now ? WANT[now] || '' : '';
@@ -1061,16 +1104,24 @@ function drawScreens() {
   $('sw-undo').disabled = !SW.undo; $('sw-undo').title = SW.undo ? 'Undo: ' + SW.undo : 'Nothing to undo';
 }
 async function screensFor(path, body) {
-  const r = await api(path, body); SW = r.state; WANT = {};
+  const r = await api(path, body); SW = r.state; WANT = {}; SW_ALL = SW_ALL || SW;
   SW.windows.forEach(w => WANT[w.id] = SW.now[w.id] || '');
   drawScreens(); if (r.message) { banner(r.message, 'ok'); await refresh(); }
 }
-$('sw-box').ontoggle = () => { if ($('sw-box').open) guard(async () => {
-  const r = await api('/api/screens', {});
+const loadScreens = () => guard(async () => {
+  const r = await api('/api/screens', {}); SW_ALL = r.state;
   picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); }));
-  if (SWT && !SW && r.tables.includes(SWT)) await screensFor('/api/screens', {table: SWT});
-}); };
-['sw-box','cfg-box'].forEach(id => { $(id).addEventListener('toggle', () => store.setItem('fitter-open-' + id, $(id).open ? '1' : '')); if (store.getItem('fitter-open-' + id)) $(id).open = true; });
+  if (SWT && r.tables.includes(SWT)) await screensFor('/api/screens', {table: SWT}); else drawScreens();
+});
+const TABS = {screens: ['tab-screens'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
+function showTab(t) {
+  if (!TABS[t]) t = 'dmd';
+  store.setItem('fitter-tab', t);
+  Object.entries(TABS).forEach(([k, ids]) => { ids.forEach(id => $(id).style.display = k === t ? '' : 'none'); $('bar-' + k).className = 'stepbtn' + (k === t ? ' on' : ''); });
+  if (t === 'screens') loadScreens();
+}
+Object.keys(TABS).forEach(k => $('bar-' + k).onclick = () => showTab(k));
+showTab(store.getItem('fitter-tab') || 'dmd');
 $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));
 $('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
 $('sw-undo').onclick = () => guard(() => screensFor('/api/screens-undo', {table: SWT}));
@@ -1099,9 +1150,9 @@ $('upd-btn').onclick = () => guard(async () => {
   }, 1500); }
 });
 $('stop-btn').onclick = () => guard(async () => {
-  if (!confirm('Stop VPX DMD Fitter? Start run_fitter.bat to use it again.')) return;
+  if (!confirm('Stop VPX Screen Manager? Start run_fitter.bat to use it again.')) return;
   await api('/api/quit'); document.querySelectorAll('button').forEach(b => b.disabled = true);
-  banner('VPX DMD Fitter has stopped. You can close this page; start run_fitter.bat to use it again.', 'ok');
+  banner('VPX Screen Manager has stopped. You can close this page; start run_fitter.bat to use it again.', 'ok');
 });
 setInterval(() => api('/api/ping').catch(() => {}), 10000);
 api('/api/ping').catch(() => {});
@@ -1260,7 +1311,7 @@ def self_test() -> None:
             threading.Thread(target=httpd.serve_forever, daemon=True).start()
             try:
                 page = urllib.request.urlopen(f"http://127.0.0.1:{port}/").read().decode()  # noqa: S310
-                assert st.token in page and "__TOKEN__" not in page and "VPX DMD Fitter" in page
+                assert st.token in page and "__TOKEN__" not in page and "VPX Screen Manager" in page
                 assert "__LOGO__" not in page and "data:image/png;base64,iVBOR" in page and f">v{VERSION}<" in page
                 img = urllib.request.urlopen(f"http://127.0.0.1:{port}/preview/{urllib.request.quote(r['preview'])}").read()  # noqa: S310
                 assert img.startswith(b"\x89PNG")

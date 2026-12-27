@@ -1,5 +1,12 @@
 # Changelog
 
+## v2026.12.27.31
+
+- The app is now **VPX Screen Manager** (the download keeps its name, so updates still arrive).
+- Tabs: **Screens**, **DMD Position**, **Setup**.
+- **Screens** draws your screens left to right with what each shows, and for a table lists per screen what is saved now,
+  what it normally shows, how the window sits, and what the table has for it.
+
 ## v2026.12.27.30
 
 Fixes:

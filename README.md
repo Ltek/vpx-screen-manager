@@ -1,4 +1,6 @@
-<h1 align="center">VPX DMD Fitter</h1>
+<h1 align="center">VPX Screen Manager</h1>
+
+<p align="center">(formerly VPX DMD Fitter)</p>
 
 <p align="center">
   <strong>Put each table's DMD exactly where it should go, automagically!  (manually tweak if wanted). Check all at once, or one-by-one and everything in between. Made for 10.9's native FE and Pinup Popper ... FullDMD videos and image. </strong><br>

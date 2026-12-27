@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""VPX DMD Fitter: put each table's DMD in the dark box its own FullDMD video or image leaves for it.
+"""VPX Screen Manager: put each table's DMD in the dark box its own FullDMD video or image leaves for it.
 
 For every table folder it looks at ``medias\\(ScoreView) *`` (the FullDMD video or image), measures the dark rectangle
 meant for the DMD (``fitter_measure``), and works out the DMD rectangle on the screen.  It does not assume a size or a
@@ -43,6 +43,7 @@ import fitter_measure as fm
 import fitter_ini as ini_file
 import fitter_medialoop as ml
 import fitter_screens as screens
+import vpx109_b2sart as b2sart
 import fitter_selfupdate as upd
 from fitter_version import VERSION
 
@@ -65,7 +66,7 @@ def _no_window_setup() -> None:
     sys.stdout = sys.stderr = f
 
 
-def message_box(text: str, title: str = "VPX DMD Fitter") -> None:
+def message_box(text: str, title: str = "VPX Screen Manager") -> None:
     """A Windows message box (when there is no window to print to); prints elsewhere."""
 
     if os.name == "nt":
@@ -239,6 +240,31 @@ def pup_scoreview_media(folder: Path) -> list[dict[str, Any]]:
                         out.append({"path": f, "label": f"{pack.name}\\{d.name}\\{f.name}", "screen": n})
             if out:
                 return out  # the FullDMD screen's media when it has some, else the DMD screen's
+    return out
+
+
+def window_media(folder: Path) -> dict[str, list[str]]:
+    """What this table's folder holds for each window, so a screen is not left blank without knowing."""
+    out: dict[str, list[str]] = {"Backglass": [], "ScoreView": [], "Topper": []}
+    b2s = next(iter(sorted(folder.glob("*.directb2s"))), None)
+    if b2s is not None:
+        out["Backglass"].append("B2S backglass")
+        if b2sart.inspect(b2s).get("size"):
+            out["ScoreView"].append("B2S FullDMD art")
+    pv = _ci(folder, "pupvideos", want_dir=True)
+    for pack in sorted((p for p in pv.iterdir() if p.is_dir()), key=lambda p: p.name.casefold()) if pv else []:
+        rows = pup_screen_rows(pack)
+        on = {_pup_root(rows, n) for n, r in rows.items() if r[5].casefold() not in PUP_IDLE}
+        for window, numbers in (("Backglass", (2,)), ("ScoreView", PUP_SCOREVIEW), ("Topper", (0,))):
+            if on.intersection(numbers):
+                out[window].append(f"PuP pack {pack.name}")
+    med = _ci(folder, "medias", want_dir=True)
+    names = [p.name.casefold() for p in med.iterdir() if p.suffix.casefold() in MEDIA_EXT] if med else []
+    for window, prefix in (("Backglass", "(backglass)"), ("ScoreView", "(scoreview)"), ("Topper", "(topper)")):
+        if any(n.startswith(prefix) for n in names):
+            out[window].append("MediaLoop media")
+    if any(folder.glob("*.nix")):
+        out["ScoreView"].append(".nix layout (game screen or score display)")
     return out
 
 
@@ -904,7 +930,7 @@ def set_ini_dmd(raw: bytes, rect: list[int]) -> bytes:
         if last_in_sec >= 0:
             lines.insert(last_in_sec + 1, f"ScoreView.DMD = {value}")
         else:
-            lines += ["", "; DMD position in the FullDMD video's box (VPX DMD Fitter)", "[Plugin.MediaLoop]", f"ScoreView.DMD = {value}"]
+            lines += ["", "; DMD position in the FullDMD video's box (VPX Screen Manager)", "[Plugin.MediaLoop]", f"ScoreView.DMD = {value}"]
     out = nl.join(lines) + (nl if text.endswith(("\n", "\r")) or not text else "")
     return (b"\xef\xbb\xbf" if bom else b"") + out.encode("utf-8")
 
@@ -1101,7 +1127,7 @@ def main(argv: list[str] | None = None) -> int:
             import traceback
 
             traceback.print_exc()
-            message_box(f"VPX DMD Fitter could not start its page:\n\n{exc}\n\nDetails are in {HERE / LOG_FILE}. "
+            message_box(f"VPX Screen Manager could not start its page:\n\n{exc}\n\nDetails are in {HERE / LOG_FILE}. "
                         "run_fitter_console.bat shows them in a window.")
             return 1
     if a.self_test:
@@ -1135,7 +1161,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.launch and not a.apply:
         return launch(tables, a.only, a.vpx_root)
-    print(f"VPX DMD Fitter {VERSION}", flush=True)
+    print(f"VPX Screen Manager {VERSION}", flush=True)
     print("Looking for ffmpeg ...", flush=True)
     ffmpeg = find_ffmpeg(a.ffmpeg, tables)
     if not ffmpeg:
@@ -1328,6 +1354,7 @@ def self_test() -> None:
             assert not rows["Plain"]["do"] and "no clear box" in rows["Plain"]["note"], rows["Plain"]
             assert not rows["NoMedia"]["do"] and "no (ScoreView) media" in rows["NoMedia"]["note"]
             assert (t / "prev" / "Framed.png").read_bytes().startswith(b"\x89PNG")
+            assert window_media(f1) == {"Backglass": [], "ScoreView": ["MediaLoop media"], "Topper": []}, window_media(f1)
             assert r1["vpx_now"] == [1, 2, 3, 4] and r1["vpx_from"] == "displays.pup", r1  # the PuP pack's position is the one VPX uses
             before = src.read_bytes()
             res = apply(list(rows.values()), "T1")

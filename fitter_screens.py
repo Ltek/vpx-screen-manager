@@ -165,6 +165,29 @@ def scale(rect: list[int], factor: tuple[float, float]) -> list[int]:
     return [round(rect[0] * fx), round(rect[1] * fy), round(rect[2] * fx), round(rect[3] * fy)]
 
 
+def window_mode(ini: dict[str, dict[str, str]], window: str) -> str:
+    """How the window sits on its screen."""
+    turned = _int(_get(ini, window, "Rotation"))
+    rot = f", turned {turned}" if turned else ""
+    if _get(ini, window, "FullScreen") != "0":
+        return "full screen" + rot
+    w, h = _get(ini, window, "Width"), _get(ini, window, "Height")
+    if not w or not h:
+        return "window" + rot
+    return f"window {w}x{h} at {_get(ini, window, 'WndX') or 0}, {_get(ini, window, 'WndY') or 0}{rot}"
+
+
+def normal_state(tables: Path, root_given: str = "") -> dict[str, Any]:
+    """The screens and what they show in VPinballX.ini, with no table chosen."""
+    app_path = global_ini(tables, root_given)
+    if app_path is None:
+        raise ValueError("VPinballX.ini was not found: start VPX 10.9 once and quit it.")
+    app = read_ini(app_path)
+    here = assignment(app)
+    return {"screens": screens(app_path), "windows": [{"id": w, "name": LABELS[w]} for w in WINDOWS], "normal": here,
+            "modes": {w: window_mode(app, w) for w in here}}
+
+
 def state(tables: Path, folder: Path, root_given: str = "") -> dict[str, Any]:
     """For the page: the screens, and what each shows for this table now and normally."""
     app_path = global_ini(tables, root_given)
@@ -179,6 +202,7 @@ def state(tables: Path, folder: Path, root_given: str = "") -> dict[str, Any]:
     normal = assignment(app)
     return {"table": folder.name, "screens": found, "windows": [{"id": w, "name": LABELS[w]} for w in WINDOWS],
             "now": here, "normal": normal, "changed": here != normal,
+            "modes": {w: window_mode(merged(app, read_ini(inis[0])), w) for w in here},
             "undo": (ini_file.history(folder) or [{}])[-1].get("what", "")}
 
 
