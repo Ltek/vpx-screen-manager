@@ -1,107 +1,229 @@
-<h1 align="center">VPX Screen Manager</h1>
-
-<p align="center">(formerly VPX DMD Fitter)</p>
+<h1 align="center">VPX Screen Manager (Ltek)</h1>
 
 <p align="center">
-  <strong>Put each table's DMD exactly where it should go, automagically!  (manually tweak if wanted). Check all at once, or one-by-one and everything in between. Made for 10.9's native FE and Pinup Popper ... FullDMD videos and image. </strong><br>
-  A companion to the <a href="https://github.com/Ltek/vpx-migration-wizard">VPX Migration Wizard</a> and the <a href="https://github.com/Ltek/vpx-medialoop">MediaLoop</a> plugin.
+  <img src="screenshots/logo.png" alt="VPX Screen Manager" width="128">
 </p>
 
 <p align="center">
-  <a href="https://github.com/Ltek/vpx-screen-manager/raw/release-files/vpx-screen-manager-latest.zip"><strong>⬇️ Download the Windows portable ZIP</strong></a> · no Python needed
+  <strong>Get every screen of your VPX 10.9 vPin showing the right thing, and the DMD exactly where it belongs</strong><br>
+  Which monitor shows the backglass, FullDMD and topper, for all tables or one. Where the DMD sits in each table's
+  FullDMD video or picture, found for you. The settings that would put a window or a DMD in the wrong place, listed
+  with a fix. In your browser, for VPX's own front end and PinUP Popper. NO ini editing required.
 </p>
+
+<p align="center">
+  <a href="https://github.com/Ltek/vpx-screen-manager/raw/release-files/vpx-screen-manager-latest.zip"><strong>⬇️ Download the Windows portable ZIP</strong></a>
+  · no Python needed · <a href="https://github.com/Ltek/vpx-screen-manager/tree/release-files">all files</a>
+</p>
+
+Formerly **VPX DMD Fitter**. A companion to the [VPX Migration Wizard](https://github.com/Ltek/vpx-migration-wizard) and
+the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 
 ---
 
-## Why
+### ✨ Highlights
 
-FullDMD videos and images are all different: each draws its own dark box, in its own place and size, for the DMD. A position carried over from 10.8's `DmdDevice.ini` is only right when the screen and the media match what you had then, and many do not. The fitter assumes nothing about size or place. It measures each table's own `(ScoreView)` media and works out where the DMD goes.
+- 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows
+- 🔀 **Screen Swapper**: put the FullDMD on the backglass monitor (or the other way round) for one table
+- 🎯 **DMD position found for you**: each table's own FullDMD video or picture is measured, whatever its shape
+- 🎞️ **PuP packs, Popper media and backglass (B2S) art** are all measured
+- ✋ **Adjust by hand** on a large picture: drag, resize, arrow keys, per-edge nudges
+- 🩺 **Health**: tables whose screens would show the wrong thing, with **Fix**
+- ↩️ **Undo** for what the app changes; every file is backed up first
+- ▶️ **Launch** any table in VPX 10.9 from the page to check it
+- 💾 **Remembers** your filters, choices and settings
+- 🔄 **One-press update** from the page
 
-## What it does
+---
 
-- Looks at each table's FullDMD video or image: the one its PuP pack shows on the DMD screen (from the pack's `screens.pup`), else `medias\(ScoreView) *`. When a table has both, you can choose which one is measured. It takes a few small frames with ffmpeg and keeps the darkest value of every pixel, so animated bits do not close the box.
-- Finds the largest dark rectangle of DMD shape and checks how many of its sides are closed by a frame (4 is a clear box). When a logo or score digits inside the box cut it, it finds the lit frame around them instead.
-- Puts the DMD over the whole box, scaled to your DMD screen (1280x720 by default). `--aspect 4` keeps a 4:1 DMD centered in the box instead; `--adjust T,R,B,L` moves every DMD's edges (pixels, + out), and the page lets you nudge each table.
-- Writes it where the table reads it: `[Plugin.MediaLoop] ScoreView.DMD` in the table's own `.ini`, and the ScoreView entry of a PuP pack's `displays.pup`.
-- A table with no FullDMD media, or no clear box, is listed and left alone.
+## 📚 Table of Contents
 
-## Tabs
+- [Screenshots](#-screenshots)
+- [Quick install](#-quick-install-5-minutes)
+- [Screens](#%EF%B8%8F-screens)
+- [DMD Position](#-dmd-position)
+- [Health](#-health)
+- [Setup](#%EF%B8%8F-setup): folders, MediaLoop, changes, updates
+- [Safe by default](#%EF%B8%8F-safe-by-default)
+- [What you need](#-what-you-need)
+- [Command line](#%EF%B8%8F-command-line)
+- [Notes](#-notes)
+- [Credits](#credits)
 
-- **Screens**: what each screen shows, swapped per table if wanted, and your normal screens.
-- **DMD Position**: everything above: scan, check and apply the DMD's place. A backglass's own FullDMD art (`.directb2s`)
-  is measured too when nothing else draws the DMD screen.
-- **Health**: tables whose screens would show the wrong thing, with **Fix**.
-- **Setup**: folders, and the changes made to tables, each with **Undo**.
+---
 
-## Safe by default
+## 📸 Screenshots
 
-- **A dry run first.** You get a CSV report and one picture per table, with on the media:
-  - **blue**: the 10.8 position (from 10.8's `DmdDevice.ini`)
-  - **purple**: what VPX 10.9 uses now (the PuP pack's `displays.pup`, else `ScoreView.DMD` in the table's `.ini`)
-  - **red**: the new DMD
-  - **green / orange**: the box it found (a dark box / a frame)
-- `--apply` writes. Every file is backed up into the table's `vpxwiz-backup` folder first, and written as a new file so a hardlink to 10.8 is never edited.
-- `--undo` puts everything back.
-- Only clear boxes are applied: a dark box closed on at least 3 sides (`--min-sides`), or a frame. `--force` takes the rest, after you checked their previews.
+The screenshots show a made-up vPin.
 
-## Use
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="screenshots/screens.png"><img src="screenshots/screens.png" width="100%" alt="Screens: the layout and what one table shows on each monitor"></a><br><sub>Screens: the layout, and what one table shows on each monitor</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="screenshots/dmd-position.png"><img src="screenshots/dmd-position.png" width="100%" alt="DMD Position: each table's media with the new DMD in red"></a><br><sub>DMD Position: each table's media with the new DMD in red</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="screenshots/large-picture.png"><img src="screenshots/large-picture.png" width="100%" alt="The large picture: move and resize the DMD by hand"></a><br><sub>The large picture: move and resize the DMD by hand</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="screenshots/health.png"><img src="screenshots/health.png" width="100%" alt="Health: problems found, with Fix"></a><br><sub>Health: problems found, with Fix</sub>
+    </td>
+  </tr>
+</table>
 
-The ZIP holds one folder, `vpxfitter`. Copy it to the vPin (for example to `C:\vPinball\vpxfitter`) and double-click **`run_screen_manager.bat`**: a page opens in your browser.
+---
 
-1. Check **Folders and options** (they are filled in by themselves; each says whether it was found).
-2. **Scan New** (or **Scan All**). Nothing is changed. Each table gets a row with its preview and positions. Scan New measures only tables that are new or whose FullDMD media changed since the last scan; Scan All measures every table again. **Show Scanned** shows the tables measured before, without measuring. Tables you fixed with this app are under the **Fixed** filter; **Edited** / **Not edited** and the text box narrow the list.
-3. A table with a PuP pack and a `medias` video has a **Measure** choice: Automatic (the PuP pack, when it draws the DMD screen), PuP pack or medias folder. A pack with several files on the DMD screen also has a **File** choice. Changing either measures that table again.
-4. Look at **Need a look** first. Tick the tables whose red box is right; the clear ones are ticked already.
-5. Not right? **Click the picture**: it opens large. Drag the red box to move it, drag an edge to push or pull that side, or drag outside it to draw a new one; or use the arrow keys (Ctrl + arrows to resize), − / + per edge, and **Center horizontally / vertically**. **Detect again** tries another way to find the box. Everything is saved for that table. To move every table's edges, use **Move every DMD's edges out by** under Folders and options.
-6. **Apply ticked** (or **Apply** on one table's row), then **Launch** to see it in VPX 10.9 (in the large picture, **Apply & launch** does both). **Undo ticked** puts the old files back.
-7. **Download results (ZIP)** gives you the pictures and the report in one file. To send only the tables that need a look, tick them and use **Troubleshooting ZIP (ticked)** (or **Troubleshooting ZIP** in a table's large picture): a few hundred KB per table.
+## 🚀 Quick install (5 minutes)
 
-The app has no window of its own: the page is the app. **Stop** at the top stops it, and it also stops by itself a few minutes after you close the page. **Check for app update** installs a newer version and restarts into it. To troubleshoot, start `run_screen_manager_console.bat` instead: it shows what the app prints (otherwise in `vpxfitter.log`).
+1. [Download the ZIP](https://github.com/Ltek/vpx-screen-manager/raw/release-files/vpx-screen-manager-latest.zip). It
+   holds one folder, `vpxscreenmanager`.
+2. Copy that folder to the vPin, for example to `C:\vPinball\vpxscreenmanager`.
+3. Double-click **`run_screen_manager.bat`**. A page opens in your browser.
+4. Look at **Setup**: the folders are filled in by themselves, and each says whether it was found.
 
-### Command line
+The page is the app: there is no other window. **Stop** at the top stops it, and it also stops by itself a few minutes
+after you close the page.
 
-The same, without the page. Open a Command Prompt in the folder (in **PowerShell**, Windows Terminal's default, type `.\run_screen_manager.bat` instead of `run_screen_manager.bat`):
+---
+
+## 🖥️ Screens
+
+- **Layout**: your monitors left to right, with what each shows. Anything switched off is listed underneath.
+- **Screen Swapper**: pick a table and choose what each monitor shows: FullDMD / Score View, backglass, topper or
+  nothing. Picking what another monitor shows swaps the two. Each monitor lists what is saved now, what it shows
+  normally, whether it is full screen or a window, and what the table has for it.
+  - **Save for this table** writes the table's own `.ini` and resizes the DMD position to the new screen.
+  - **Use my normal screens** puts the table back. **Undo last change** takes back the last save.
+- **Normal screens**: what each monitor shows for every table that has no screens of its own. This writes
+  `VPinballX.ini`, after a backup, and has its own **Undo**.
+
+A monitor is listed once VPX has used it (on Windows, **Normal screens** also lists the others).
+
+---
+
+## 🎯 DMD Position
+
+FullDMD videos and pictures are all different: each leaves its own dark box, in its own place and size, for the DMD. A
+position carried over from 10.8's `DmdDevice.ini` is only right when the screen and the media match what you had then.
+The app measures each table's own media instead.
+
+**What is measured**, in this order:
+
+1. The video or picture the table's PuP pack shows on the DMD screen (from `screens.pup`)
+2. `medias\(ScoreView) *`
+3. The backglass's own FullDMD art (`.directb2s`), when no PuP pack is on the DMD screen and there is no `.nix`
+
+A table with more than one has a **Measure** choice. The app finds the largest dark rectangle of DMD shape and counts
+how many sides a frame closes (4 is a clear box). When a logo or score digits cut the box, it finds the lit frame around
+them instead.
+
+**Use it**
+
+1. **Scan New** measures new or changed tables, **Scan All** every table, **Show Scanned** shows earlier results.
+   Scanning changes nothing.
+2. Look at **Need a look** first. Clear boxes are ticked already.
+3. Not right? **Click the picture.** Drag the red box, drag an edge, or draw a new one. Arrow keys move it, Ctrl +
+   arrows resize it. **Center**, **Make it 4:1** and **Detect again** are there too.
+4. **Apply ticked** (or **Apply** on a row), then **Launch**. In the large picture, **Apply & launch** does both.
+5. **Undo ticked** takes the position out again.
+
+In the pictures: **blue** is the 10.8 position, **purple** what VPX 10.9 uses now, **red** the new DMD, **green /
+orange** the box found.
+
+The position goes where the table reads it: `[Plugin.MediaLoop] ScoreView.DMD` in the table's `.ini`, a PuP pack's
+`displays.pup`, or the backglass file. MediaLoop draws the DMD at that place; see [MediaLoop](#medialoop). Backglass art
+needs VPX 10.9 build 7447 or newer.
+
+**Download results (ZIP)** holds the pictures and the report. **Troubleshooting ZIP** holds only the tables you tick.
+
+---
+
+## 🩺 Health
+
+| Finds | Fix |
+|---|---|
+| A table `.ini` that names a screen the 10.8 way, so that window opens on the playfield | Removes those lines |
+| A DMD window smaller than its screen, which puts the DMD in the wrong place | Makes it the whole screen |
+| Another plugin drawing over a PuP pack | Puts the PuP pack first |
+| Two plugins with the same priority | Choose in VPX (F12) |
+| A PuP pack naming a video that is not there | Add the file |
+| A `.nix` layout VPX will not load | Repairs the safe cases |
+| Backglass art with no place for the DMD | Apply it under DMD Position |
+
+---
+
+## ⚙️ Setup
+
+- **App config**: the Tables folder, `DmdDevice.ini`, the DMD screen, ffmpeg and where ZIPs are saved. Also edges to
+  add to every DMD.
+- **Changes**: the last change to each table made under Screens or Health, with **Undo**.
+- **Updates**: **Check for app update** installs a newer version and restarts into it. To do that each time the app
+  starts, tick the box here (it is off by default).
+
+### MediaLoop
+
+The [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin plays a table's media and draws the DMD at the position
+set here. The top of the page shows whether it is installed, with **Install MediaLoop**, **Update MediaLoop** or **Set
+up MediaLoop** when needed. Each asks first and keeps a copy of what it changes. Close VPX first.
+
+---
+
+## 🛡️ Safe by default
+
+- Scanning and Health change nothing until you press Apply, Save or Fix.
+- Every file is backed up first (table files into the table's `vpxwiz-backup` folder).
+- A file that is a hardlink to your 10.8 install is replaced, never edited in place.
+- Undo takes back only what the app wrote. Anything changed since stays.
+- Close Visual Pinball X before applying: it writes its settings when it quits.
+- Only clear boxes are ticked for you: a frame, or a dark box closed on at least 3 sides.
+
+---
+
+## 🧩 What you need
+
+- Windows with **Visual Pinball X 10.9**, one folder per table
+- **ffmpeg**. The app searches `tools\ffmpeg.exe` next to it, `PATH`, then your vPin folders (PinUP Popper installs a
+  copy). If it finds none, put `ffmpeg.exe` in the `tools` folder or enter its path under Setup.
+- **MediaLoop**, for DMD positions on tables without a PuP pack or backglass art
+
+---
+
+## ⌨️ Command line
+
+The DMD position can also be scanned and applied without the page. In PowerShell, type `.\run_screen_manager.bat`.
 
 ```
-run_screen_manager.bat --only "Cirqus"            dry run for the tables whose folder name has "Cirqus"
+run_screen_manager.bat                              the page
+run_screen_manager.bat --only "Cirqus"              dry run for folders with "Cirqus" in the name
 run_screen_manager.bat --only "Cirqus" --apply
-run_screen_manager.bat --new                      dry run for the new or changed tables
-run_screen_manager.bat                            (with no option: the page)
-run_screen_manager.bat --apply                    every table with a clear box
+run_screen_manager.bat --new                        dry run for new or changed tables
+run_screen_manager.bat --apply                      every table with a clear box
 run_screen_manager.bat --undo
-run_screen_manager.bat --list                     the table folders (with --only, just the matches)
-run_screen_manager.bat --launch --only "Cirqus"   start that table in VPX 10.9 to look at it
-run_screen_manager.bat --only "Cirqus" --apply --launch    apply, then start it
+run_screen_manager.bat --list                       the table folders
+run_screen_manager.bat --launch --only "Cirqus"     start that table in VPX 10.9
+run_screen_manager.bat --check-update               (--update downloads; it installs at the next start)
 ```
 
-`--launch` starts the one table you name with VPX 10.9 the way Popper's launch script does (the Unified install's settings folder, `-LessCPUThreads`, `-play`). Popper itself does not start. It looks for VPX in the folder above `--tables` (`--vpx-root` to change).
+`--tables` (default `C:\vPinball\VPinballX\Tables`), `--screen` (default `1280x720`), `--aspect 4`,
+`--adjust T,R,B,L`, `--min-sides`, `--force`, `--ffmpeg` and `--vpx-root` change the defaults.
 
-It needs **ffmpeg**, and finds it by itself: `tools\ffmpeg.exe` next to the app, `PATH`, then a search of the vPin's folders (PinUP Popper installs a copy under `PinUPSystem`). It prints which one it uses; give `--ffmpeg <path>` to choose another.
+---
 
-By default it reads `C:\vPinball\VPinballX\Tables` (`--tables` to change) and a 1280x720 DMD screen (`--screen`).
+## 📝 Notes
 
-## Screen Swapper
+- Tested with made-up tables. Check the previews before you apply, and report media it gets wrong.
+- To troubleshoot, start `run_screen_manager_console.bat`: it shows what the app prints (otherwise in `vpxfitter.log`).
+- Installed under the old name? `run_fitter.bat` and your shortcuts keep working.
+- What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
-Open **Screen Swapper**, pick the table, and choose what each screen shows: the FullDMD (Score View), the
-backglass, the topper or nothing. Picking what another screen shows swaps the two. **Save for this table** writes the
-table's own `.ini` (never `VPinballX.ini`), keeps the old one in the table's `vpxwiz-backup` folder, and resizes the DMD
-position to the new screen. **Use my normal screens** puts the table back. A screen is listed once VPX has used it.
-
-## MediaLoop
-
-The fitted positions are used by the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin. Where DMD Fitter looks
-for its own update, it looks for MediaLoop's too, and offers **Install MediaLoop** or **Update MediaLoop** (the old copy
-is kept in `<VPX>\_previous`) and **Set up MediaLoop**, which switches it on and ranks it above Nixie in
-`VPinballX.ini` after a backup. Close VPX first. Both buttons ask before they change anything.
-
-## Updates
-
-On the page, press **Check for app update**. To check and install each time the app starts, tick the box under **Setup**. From the command line: `run_screen_manager.bat --check-update`, and `--update` downloads it and installs it the next time you start `run_screen_manager.bat` (the files it replaces are kept in `_previous\last`).
-
-## Status
-
-Early. The measuring is tested on made-up pictures; check the preview pictures before you apply, and tell me about any media it gets wrong.
+---
 
 ## Credits
 
-MIT licensed. Made by [LTek](https://github.com/Ltek).
+Made by [LTek](https://github.com/Ltek), MIT licensed. The `vpx109_*.py` modules come from the
+[VPX Migration Wizard](https://github.com/Ltek/vpx-migration-wizard), which builds on
+[sharkusk/vpx109-migrator](https://github.com/sharkusk/vpx109-migrator).

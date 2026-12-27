@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.27.38
+
+- The selected tab's bottom border shows again, and the line under the header is gone.
+- New README: every current feature, with screenshots.
+
 ## v2026.12.27.37
 
 - The repository is now `Ltek/vpx-screen-manager`: updates and downloads use the new name.
