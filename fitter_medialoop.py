@@ -75,7 +75,7 @@ def plugin_info(root: Path) -> dict[str, Any]:
 
 
 def _get(url: str, timeout: int = 30) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "vpx-dmd-fitter"})
+    req = urllib.request.Request(url, headers={"User-Agent": "vpx-screen-manager"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - fixed https GitHub URLs
         return resp.read()
 

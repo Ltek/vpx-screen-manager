@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Ltek/vpx-dmd-fitter/raw/release-files/vpx-dmd-fitter-latest.zip"><strong>⬇️ Download the Windows portable ZIP</strong></a> · no Python needed
+  <a href="https://github.com/Ltek/vpx-screen-manager/raw/release-files/vpx-screen-manager-latest.zip"><strong>⬇️ Download the Windows portable ZIP</strong></a> · no Python needed
 </p>
 
 ---

@@ -1,5 +1,9 @@
 # Changelog
 
+## v2026.12.27.37
+
+- The repository is now `Ltek/vpx-screen-manager`: updates and downloads use the new name.
+
 ## v2026.12.27.36
 
 Ready for the rename to VPX Screen Manager. **Install this version before the repository is renamed**; an older copy

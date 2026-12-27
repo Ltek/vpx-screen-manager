@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Build the release ZIPs into release/ (git-ignored).  The ZIP names stay the old ones until the repo is renamed:
-# copies older than 2026.12.27.36 only take those.
-#   release/vpx-dmd-fitter-v<version>-win64-portable.zip   (the one the app's update check looks for)
-#   release/vpx-dmd-fitter-latest.zip                      (the same file, for the README's download link)
+# Build the release ZIPs into release/ (git-ignored):
+#   release/vpx-screen-manager-v<version>-win64-portable.zip   (the one the app's update check looks for)
+#   release/vpx-screen-manager-latest.zip                      (the same file, for the README's download link)
 # The portable ZIP carries the Python.org embeddable runtime.  ffmpeg is not in it (it is large): the app finds
 # tools\ffmpeg.exe, PinUPSystem\Recordings\ffmpeg.exe or one on PATH.  Needs curl.
 set -euo pipefail
@@ -31,7 +30,7 @@ unzip -q build/python-embed.zip -d "build/$PORT/python"
 # let the embedded Python import the sibling modules in the parent folder
 for pth in build/"$PORT"/python/python*._pth; do printf '..\r\n' >> "$pth"; done
 printf '%s\r\n' "Put ffmpeg.exe here if the app says it cannot find ffmpeg (or give --ffmpeg)." > "build/$PORT/tools/PUT_FFMPEG_HERE.txt"
-(cd build && python3 -c "import shutil;shutil.make_archive('../release/vpx-dmd-fitter-v$VERSION-win64-portable','zip','.','$PORT')")
-cp "release/vpx-dmd-fitter-v$VERSION-win64-portable.zip" release/vpx-dmd-fitter-latest.zip
-echo "built release/vpx-dmd-fitter-v$VERSION-win64-portable.zip and release/vpx-dmd-fitter-latest.zip"
+(cd build && python3 -c "import shutil;shutil.make_archive('../release/vpx-screen-manager-v$VERSION-win64-portable','zip','.','$PORT')")
+cp "release/vpx-screen-manager-v$VERSION-win64-portable.zip" release/vpx-screen-manager-latest.zip
+echo "built release/vpx-screen-manager-v$VERSION-win64-portable.zip and release/vpx-screen-manager-latest.zip"
 rm -rf build
