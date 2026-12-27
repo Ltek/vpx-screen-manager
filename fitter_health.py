@@ -112,7 +112,8 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
         have = _content(folder, window, media, on)
         if "pup" in have:
             above = [k for k in have if k != "pup" and _rank(settings, window, k) > _rank(settings, window, "pup")]
-            if above and not (window == "Backglass" and blank_backglass and above == ["b2s"]):
+            # a PuP screen with nothing to show: whatever draws over it is what you want to see
+            if above and not (window == "Backglass" and blank_backglass and set(above) <= {"b2s", "medialoop"}):
                 who = " and ".join(SHOWN[k] for k in above)
                 add("priority", f"{who[0].upper()}{who[1:]} draws on the {WINDOW_SHOWN[window]} instead of the PuP pack.",
                     f"pup:{window}", (window,))

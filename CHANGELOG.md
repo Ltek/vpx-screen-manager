@@ -1,6 +1,6 @@
 # Changelog
 
-## v2026.12.27.45
+## v2026.12.27.46
 
 - **Health** counts pictures from screens a PuP pack stacks on the backglass, and offers the table's backglass video in
   `medias` when a PuP pack hides it and there is no B2S file.
