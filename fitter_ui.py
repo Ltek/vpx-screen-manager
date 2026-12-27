@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import secrets
 import subprocess
@@ -55,6 +56,12 @@ def save_app_settings(d: dict[str, Any]) -> None:
 IDLE_STOP = 180  # seconds (browsers slow the timers of a background tab to about one a minute) without a ping from the page (and nothing running) before the server stops
 
 
+# App config: the page's name for each value and where it lives.  Only what you changed is kept; the rest is found again.
+CONFIG = {"tables": "tables", "dmddevice": "dmddevice", "origin": "dmd_origin", "ffmpeg": "ffmpeg", "screen": "screen",
+          "adjust": "adjust", "aspect": "aspect", "force": "force"}
+_save_lock = threading.Lock()
+
+
 class State:
     def __init__(self, a: argparse.Namespace) -> None:
         self.a = a
@@ -70,6 +77,12 @@ class State:
         self.app = load_app_settings()
         if not getattr(a, "adjust", None):
             a.adjust = [0, 0, 0, 0]
+        self.defaults = {attr: getattr(a, attr, None) for attr in CONFIG.values()}
+        for key, value in dict(self.app.get("config") or {}).items():
+            try:
+                _set_config(self, key, value)
+            except (ValueError, TypeError, KeyError):
+                pass  # a value an older or newer version wrote
 
     # the settings the page shows and edits (filled in automatically)
     def settings(self) -> dict[str, Any]:
@@ -111,36 +124,56 @@ def _row_out(r: dict[str, Any]) -> dict[str, Any]:
             "popper_r": r.get("popper") or [], "vpx_r": r.get("vpx_now") or [], "box_r": core.box_on_screen(r.get("box"), st_screen()) or []}
 
 
+def _set_config(st: State, key: str, value: Any) -> None:
+    a = st.a
+    attr = CONFIG[key]
+    if key in ("tables", "dmddevice", "origin", "ffmpeg", "screen"):
+        text = str(value).strip()
+        if not text:  # emptied: back to what the app finds by itself
+            setattr(a, attr, st.defaults[attr])
+        else:
+            setattr(a, attr, core.parse_size(text) if key == "screen" else text)
+    elif key == "aspect":
+        v = str(value).strip()
+        a.aspect = float(v) if v else None
+    elif key == "adjust":
+        a.adjust = [int(x or 0) for x in value][:4] if isinstance(value, list) and len(value) == 4 else core.parse_sides(str(value))
+        a.grow = 0
+    elif key == "force":
+        a.force = bool(value)
+
+
 def _apply_settings(st: State, body: dict[str, Any]) -> None:
     a = st.a
-    if "tables" in body:
-        a.tables = str(body["tables"]).strip() or a.tables
-    if "dmddevice" in body:
-        a.dmddevice = str(body["dmddevice"]).strip()
-    if "origin" in body:
-        a.dmd_origin = str(body["origin"]).strip()
-    if "ffmpeg" in body:
-        a.ffmpeg = str(body["ffmpeg"]).strip()
     if "vpx_root" in body:
         a.vpx_root = str(body["vpx_root"]).strip()
-    if "screen" in body and str(body["screen"]).strip():
-        a.screen = core.parse_size(str(body["screen"]))
-    if "aspect" in body:
-        v = str(body["aspect"]).strip()
-        a.aspect = float(v) if v else None
+    sent = [k for k in CONFIG if k in body]
+    if sent:
+        shown = st.settings()  # the page sends every box back: only the ones that differ are yours
+        saved = dict(st.app.get("config") or {})
+        for key in sent:
+            value = body[key]
+            changed = str(value).strip() != str(shown[key]).strip() if key != "adjust" else value != shown[key]
+            if not changed:
+                continue
+            _set_config(st, key, value)
+            if value in ("", None, False, [0, 0, 0, 0]):
+                saved.pop(key, None)
+            else:
+                saved[key] = value
+        if saved != (st.app.get("config") or {}):
+            st.app["config"] = saved
+            with _save_lock:
+                save_app_settings(st.app)
     if "adjust" in body:
-        v = body["adjust"]
-        a.adjust = [int(x or 0) for x in v][:4] if isinstance(v, list) and len(v) == 4 else core.parse_sides(str(v))
-        a.grow = 0
         with st.lock:
             for r in st.rows:
                 if r.get("base"):
                     r["new"] = core.new_rect(r, a)
-    if "force" in body:
-        a.force = bool(body["force"])
     if "save_dir" in body:
         st.app["save_dir"] = str(body["save_dir"] or "").strip()
-        save_app_settings(st.app)
+        with _save_lock:
+            save_app_settings(st.app)
 
 
 def _scan(st: State, only: list[str], new: bool = False, cached_only: bool = False) -> None:
@@ -247,6 +280,14 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
     if path == "/api/state":
         with st.lock:
             return {"version": VERSION, "settings": st.settings(), "job": dict(st.job), "rows": [_row_out(r) for r in st.rows]}
+    if path == "/api/pref":  # what was chosen on the page: filters, colors, open sections
+        key, value = str(body.get("key") or ""), str(body.get("value") or "")
+        if not re.fullmatch(r"[a-zA-Z0-9-]{1,40}", key) or len(value) > 20000:
+            raise ValueError("Unknown setting.")
+        with _save_lock:
+            st.app["ui"] = {**(st.app.get("ui") or {}), key: value}
+            save_app_settings(st.app)
+        return {}
     if path == "/api/settings":
         _apply_settings(st, body)
         return {"settings": st.settings()}
@@ -416,7 +457,7 @@ def make_handler(st: State, page: str) -> type[BaseHTTPRequestHandler]:
         def do_GET(self) -> None:  # noqa: N802
             u = urlparse(self.path)
             if u.path == "/":
-                self._send(200, page.replace("__TOKEN__", st.token).replace("__LOGO__", LOGO_PNG_B64).replace("__OVS__", OVS_HTML).replace("__VERSION__", VERSION).encode("utf-8"), "text/html; charset=utf-8")
+                self._send(200, page.replace("__TOKEN__", st.token).replace("__LOGO__", LOGO_PNG_B64).replace("__OVS__", OVS_HTML).replace("__VERSION__", VERSION).replace("__PREFS__", json.dumps(st.app.get("ui") or {}).replace("<", "\\u003c")).encode("utf-8"), "text/html; charset=utf-8")
                 return
             if u.path == "/api/export.zip":
                 from urllib.parse import parse_qs
@@ -634,7 +675,12 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 const TOKEN = "__TOKEN__";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// what you chose on this page is kept by the app (the browser's own storage is per port, and the port changes each start)
+const PREFS = __PREFS__, PT = {};
+const store = {getItem: k => PREFS[k] ?? null, setItem: (k, v) => { PREFS[k] = String(v); clearTimeout(PT[k]); PT[k] = setTimeout(() =>
+  fetch('/api/pref', {method:'POST', keepalive:true, headers:{'Content-Type':'application/json','X-Token':TOKEN}, body:JSON.stringify({key:k, value:PREFS[k]})}), 250); }};
 let S = null, F = 'look', E = '', Q = '', TICK = new Set(), SEEN = false, GLOBAL = [0,0,0,0], GT = null, NT = {}, BYNAME = {};
+F = store.getItem('fitter-group') || F; E = store.getItem('fitter-edited') || ''; Q = store.getItem('fitter-search') || '';
 const SCREEN = () => (S && S.settings && S.settings.screen || '1280x720').split('x').map(Number);
 function rectOf(row) {
   const keep = row.use === 'vpx' ? row.vpx_r : row.use === 'popper' ? row.popper_r : null;
@@ -649,7 +695,7 @@ function rectOf(row) {
   return [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)];
 }
 const OVS = '<div class="ov box"></div><div class="ov blue popper"></div><div class="ov purple vpx"></div>';
-let SHOW = (() => { try { return Object.assign({box:false, popper:false, vpx:false, red:true}, JSON.parse(localStorage.getItem('fitter-show') || '{}')); } catch (e) { return {box:false, popper:false, vpx:false, red:true}; } })();
+let SHOW = (() => { try { return Object.assign({box:false, popper:false, vpx:false, red:true}, JSON.parse(store.getItem('fitter-show') || '{}')); } catch (e) { return {box:false, popper:false, vpx:false, red:true}; } })();
 function place(d, r, W, H) { if (!d) return; if (!r || r.length !== 4) { d.style.display = 'none'; return; }
   Object.assign(d.style, {display:'', left:(r[0] / W * 100) + '%', top:(r[1] / H * 100) + '%', width:(r[2] / W * 100) + '%', height:(r[3] / H * 100) + '%'}); }
 function live(row) {
@@ -773,25 +819,25 @@ $('m-redetect').onclick = () => guard(async () => {
     S.job.done_at = String(Date.now()); drawRows(); openModal(t); } finally { $('m-redetect').disabled = false; }
 });
 document.querySelectorAll('#m-shows input').forEach(c => { c.checked = !!SHOW[c.dataset.k]; c.onchange = () => {
-  SHOW[c.dataset.k] = c.checked; try { localStorage.setItem('fitter-show', JSON.stringify(SHOW)); } catch (e) {}
+  SHOW[c.dataset.k] = c.checked; try { store.setItem('fitter-show', JSON.stringify(SHOW)); } catch (e) {}
   const row = BYNAME[MT]; if (row) live(row); }; });
 const COLOR_DEF = {new:'#ff2a2a', popper:'#2878ff', vpx:'#be3cff', box:'#00c800', frame:'#ff8c00'};
-let COLORS = (() => { try { return Object.assign({}, COLOR_DEF, JSON.parse(localStorage.getItem('fitter-colors') || '{}')); } catch (e) { return Object.assign({}, COLOR_DEF); } })();
+let COLORS = (() => { try { return Object.assign({}, COLOR_DEF, JSON.parse(store.getItem('fitter-colors') || '{}')); } catch (e) { return Object.assign({}, COLOR_DEF); } })();
 function applyColors() {
   const st = document.documentElement.style; Object.entries(COLORS).forEach(([k, v]) => st.setProperty('--c-' + k, v));
   document.querySelectorAll('input[type=color][data-c]').forEach(c => { c.value = COLORS[c.dataset.c] || COLOR_DEF[c.dataset.c]; });
 }
 document.querySelectorAll('input[type=color][data-c]').forEach(c => {
   c.addEventListener('click', e => e.stopPropagation());
-  c.oninput = () => { COLORS[c.dataset.c] = c.value; try { localStorage.setItem('fitter-colors', JSON.stringify(COLORS)); } catch (e) {} applyColors(); };
+  c.oninput = () => { COLORS[c.dataset.c] = c.value; try { store.setItem('fitter-colors', JSON.stringify(COLORS)); } catch (e) {} applyColors(); };
 });
 applyColors();
-let BRIGHT = (() => { try { return parseFloat(localStorage.getItem('fitter-bright') || '1') || 1; } catch (e) { return 1; } })();
+let BRIGHT = (() => { try { return parseFloat(store.getItem('fitter-bright') || '1') || 1; } catch (e) { return 1; } })();
 function applyBright() {
   document.querySelectorAll('.pv img').forEach(i => { i.style.filter = BRIGHT > 1 ? `brightness(${BRIGHT})` : ''; });
   $('m-bright').value = BRIGHT; $('m-bright-v').textContent = BRIGHT + 'x';
 }
-$('m-bright').oninput = () => { BRIGHT = parseFloat($('m-bright').value) || 1; try { localStorage.setItem('fitter-bright', String(BRIGHT)); } catch (e) {} applyBright(); };
+$('m-bright').oninput = () => { BRIGHT = parseFloat($('m-bright').value) || 1; try { store.setItem('fitter-bright', String(BRIGHT)); } catch (e) {} applyBright(); };
 function closeModal() { $('modal').style.display = 'none'; MT = null; }
 $('m-close').onclick = closeModal;
 $('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
@@ -844,7 +890,7 @@ function drawRows() {
   const P = [['look','Need a look',n('look')],['clear','Clear boxes',n('clear')],['applied','Fixed',n('applied')],['same','Already right',n('same')],['none','No box',n('none')],['all','All',base.length]];
   if (!P.some(([k,,c]) => k === F && (c || k === 'all'))) F = n('look') ? 'look' : 'clear';
   $('pills').innerHTML = P.filter(([k,,c]) => c || k === 'all').map(([k,l,c]) => `<button data-f="${k}" class="${F === k ? 'on' : ''}">${l} (${c})</button>`).join('');
-  $('pills').querySelectorAll('button').forEach(b => b.onclick = () => { F = b.dataset.f; drawRows(); });
+  $('pills').querySelectorAll('button').forEach(b => b.onclick = () => { F = b.dataset.f; store.setItem('fitter-group', F); drawRows(); });
   const shown = base.filter(r => F === 'all' || groups(r) === F);
   $('rows').innerHTML = shown.map(r => `<tr>
     <td><input type="checkbox" class="tk" data-t="${esc(r.table)}" ${TICK.has(r.table) ? 'checked' : ''} ${r.can ? '' : 'disabled'}></td>
@@ -892,8 +938,11 @@ async function scan(only, isNew, cachedOnly) {
 $('scan').onclick = () => guard(() => scan(''));
 $('scan-new').onclick = () => guard(() => scan('', true));
 $('show-scanned').onclick = () => guard(() => scan('', false, true));
-$('fpills').querySelectorAll('button').forEach(b => b.onclick = () => { E = E === b.dataset.e ? '' : b.dataset.e; drawRows(); });
-$('q').oninput = () => { Q = $('q').value; drawRows(); };
+$('fpills').querySelectorAll('button').forEach(b => b.onclick = () => { E = E === b.dataset.e ? '' : b.dataset.e; store.setItem('fitter-edited', E); drawRows(); });
+$('q').oninput = () => { Q = $('q').value; store.setItem('fitter-search', Q); drawRows(); };
+$('q').value = Q;
+$('only').value = store.getItem('fitter-only') || '';
+$('only').oninput = () => store.setItem('fitter-only', $('only').value);
 $('scan-only').onclick = () => guard(() => { const o = $('only').value.trim(); if (!o) throw new Error('Type part of a table name first.'); return scan(o); });
 $('only').onkeydown = e => { if (e.key === 'Enter') $('scan-only').click(); };
 ['s-tables','s-dmddevice','s-origin','s-ffmpeg','s-screen','s-savedir'].forEach(id => $(id).onchange = () => guard(async () => { const r = await api('/api/settings', settingsFromPage()); fillSettings(r.settings); }));
@@ -972,7 +1021,7 @@ function picker(input, items, value, onPick) {
   };
   input.onblur = () => { close(); input.value = label(value); };
 }
-let SW = null, WANT = {}, SWT = '';
+let SW = null, WANT = {}, SWT = store.getItem('fitter-swap-table') || '';
 function drawScreens() {
   if (!SW) { $('sw-screens').innerHTML = ''; $('sw-buttons').style.display = 'none'; return; }
   const onIt = id => Object.keys(WANT).find(w => WANT[w] === id) || '';
@@ -995,8 +1044,10 @@ async function screensFor(path, body) {
 }
 $('sw-box').ontoggle = () => { if ($('sw-box').open) guard(async () => {
   const r = await api('/api/screens', {});
-  picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; await screensFor('/api/screens', {table: t}); }));
+  picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); }));
+  if (SWT && !SW && r.tables.includes(SWT)) await screensFor('/api/screens', {table: SWT});
 }); };
+['sw-box','cfg-box'].forEach(id => { $(id).addEventListener('toggle', () => store.setItem('fitter-open-' + id, $(id).open ? '1' : '')); if (store.getItem('fitter-open-' + id)) $(id).open = true; });
 $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));
 $('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
 $('sw-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
@@ -1157,6 +1208,13 @@ def self_test() -> None:
                 sv = handle(st, "/api/export-save", {"tables": [r["table"]]})
                 assert Path(sv["path"]).parent == sd and Path(sv["path"]).read_bytes()[:2] == b"PK", sv
                 handle(st, "/api/settings", {"save_dir": ""})
+                # what you choose is kept for the next start: App config values and the page's filters
+                handle(st, "/api/settings", {"screen": "1920x1080", "force": True, "aspect": "4"})
+                handle(st, "/api/pref", {"key": "fitter-search", "value": "godz"})
+                kept = State(argparse.Namespace(**{**vars(st.a), "screen": (1280, 720), "force": False, "aspect": None}))
+                assert kept.a.screen == (1920, 1080) and kept.a.force and kept.a.aspect == 4 and kept.app["ui"]["fitter-search"] == "godz", kept.app
+                handle(st, "/api/settings", {"screen": "", "force": False, "aspect": ""})
+                assert not load_app_settings().get("config"), load_app_settings()
             finally:
                 if had_set is None:
                     (core.HERE / APP_SETTINGS).unlink(missing_ok=True)

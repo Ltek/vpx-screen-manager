@@ -17,7 +17,7 @@ done
 for f in "${FILES[@]}"; do [ -f "$f" ] || { echo "missing $f" >&2; exit 1; }; done
 python3 vpx_dmd_fitter.py --self-test >/dev/null
 # the page itself: its script must start, fill in the settings and send a scan (a stand-in browser in node)
-python3 -c "import re,fitter_ui as u;open('build-page.js','w').write(re.findall(r'<script>(.*?)</script>',u.PAGE,re.S)[0])"
+python3 -c "import re,fitter_ui as u;open('build-page.js','w').write(re.findall(r'<script>(.*?)</script>',u.PAGE,re.S)[0].replace('__PREFS__','{}'))"
 node tools/page-test.mjs build-page.js; rm -f build-page.js
 
 rm -rf build release

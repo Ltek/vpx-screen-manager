@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.27.29
+
+- Filters, search boxes, colors, brightness, the Show boxes and open sections are kept between starts (they were lost every time).
+- Values you change under App config, and the two ticks above Scan, are kept too. Empty a box to go back to what the app finds.
+
 ## v2026.12.27.28
 
 - The header looks like VPMU Manager's: no background panel, the same title, version and buttons.
