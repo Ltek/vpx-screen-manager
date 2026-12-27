@@ -308,9 +308,38 @@ def apply(tables: Path, folder: Path, want: dict[str, str] | None, set_pup: Any,
     return f"Saved the screens for {folder.name}.{note} Press Launch to check them."
 
 
+def wrong_screen(tables: Path, folder: Path, root_given: str = "") -> tuple[str, dict[str, str | None]]:
+    """``(why, [ScoreView] changes)`` when this table's own ``.ini`` puts the FullDMD on the backglass or playfield
+    screen.  A swap (the backglass moved to the FullDMD's screen) is on purpose and is not reported.  The changes remove
+    the table's screen settings for the FullDMD, so your screen default applies again."""
+    app_path = global_ini(tables, root_given)
+    inis = table_inis(folder)
+    if app_path is None or not inis:
+        return "", {}
+    app, table = read_ini(app_path), read_ini(inis[0])
+    eff = merged(app, table)
+    own, default = _get(table, "ScoreView", "Display"), _get(app, "ScoreView", "Display")
+    if not DISPLAY_ID.match(own) or not DISPLAY_ID.match(default) or own == default or _get(eff, "ScoreView", "Output") != "1":
+        return "", {}
+    if own == eff.get("player", {}).get("playfielddisplay", ""):
+        other = "playfield"
+    elif _get(eff, "Backglass", "Output") == "1" and _get(eff, "Backglass", "Display") == own:
+        other = "backglass"
+    else:
+        return "", {}
+    name = own.split(" [")[0]
+    why = f"its .ini puts the FullDMD on your {other} screen ({name}), not on your FullDMD screen ({default.split(' [')[0]})"
+    keys = [("ScoreView" + k).casefold() for k in ("Display", *SCREEN_KEYS)]
+    return why, {("ScoreView" + k): None for k in ("Display", *SCREEN_KEYS) if ("ScoreView" + k).casefold() in table.get("scoreview", {}) and ("ScoreView" + k).casefold() in keys}
+
+
 def small_window(tables: Path, folder: Path, root_given: str = "") -> tuple[str, dict[str, str | None]]:
     """``(why, [ScoreView] changes)`` when this table's DMD window is smaller than its screen: MediaLoop and PuP place
-    the DMD inside the window, so positions measured for the whole screen land in the wrong place."""
+    the DMD inside the window, so positions measured for the whole screen land in the wrong place.  A FullDMD on the wrong
+    screen is reported instead of its size: filling that screen would be the wrong cure."""
+    wrong = wrong_screen(tables, folder, root_given)
+    if wrong[0]:
+        return wrong
     app_path = global_ini(tables, root_given)
     inis = table_inis(folder)
     if app_path is None or not inis:
@@ -334,6 +363,7 @@ def fix_window(tables: Path, folder: Path, root_given: str = "") -> str:
     if ml.vpx_running():
         raise ValueError("Close Visual Pinball X first: it writes the table's settings when it quits.")
     why, changes = small_window(tables, folder, root_given)
+    moved = bool(wrong_screen(tables, folder, root_given)[0])
     if not why:
         return "The DMD window already covers its screen."
     was = ini_file.snapshot(table_inis(folder))
@@ -341,8 +371,8 @@ def fix_window(tables: Path, folder: Path, root_given: str = "") -> str:
     for ini in table_inis(folder):
         edit_ini(ini, {"ScoreView": {k: v for k, v in changes.items() if v is not None}},
                  {"ScoreView": [k for k, v in changes.items() if v is None]}, stamp)
-    ini_file.record(folder, "DMD window made the whole screen", was)
-    return f"{folder.name}: the DMD window now covers its whole screen."
+    ini_file.record(folder, "FullDMD put back on your FullDMD screen" if moved else "DMD window made the whole screen", was)
+    return f"{folder.name}: " + ("the FullDMD is back on your FullDMD screen." if moved else "the DMD window now covers its whole screen.")
 
 
 def apply_normal(tables: Path, want: dict[str, str], root_given: str = "") -> str:
@@ -447,6 +477,17 @@ def self_test() -> None:
         assert not small_window(tables, folder)[0] and b"ScoreViewWidth = 1280" in ini.read_bytes()
         ini_file.undo(folder)
         assert ini.read_bytes() == small_ini
+        # the FullDMD on the backglass screen: said so, and the fix takes the table's screen lines out
+        astray = (b"[ScoreView]\r\nScoreViewOutput = 1\r\nScoreViewDisplay = " + big.encode() + b"\r\nScoreViewFullScreen = 0\r\n"
+                  b"ScoreViewWndX = 0\r\nScoreViewWndY = 0\r\nScoreViewWidth = 1280\r\nScoreViewHeight = 720\r\n")
+        ini.write_bytes(astray)
+        assert "backglass screen" in wrong_screen(tables, folder)[0] and "backglass screen" in small_window(tables, folder)[0]
+        fix_window(tables, folder)
+        assert b"Display" not in ini.read_bytes() and b"ScoreViewOutput = 1" in ini.read_bytes() and not small_window(tables, folder)[0]
+        ini_file.undo(folder)
+        ini.write_bytes(astray + b"[Backglass]\r\nBackglassDisplay = " + small.encode() + b"\r\n")  # a swap, on purpose
+        assert not wrong_screen(tables, folder)[0]
+        ini.write_bytes(small_ini)
         (pref / "vpinball.log").unlink()
         ini.write_bytes(b"[ScoreView]\r\nScoreViewDisplay = " + small.encode() + b"\r\nScoreViewFullScreen = 0\r\n"
                         b"ScoreViewWndX = 19\r\nScoreViewWndY = 314\r\nScoreViewWidth = 985\r\nScoreViewHeight = 265\r\n")

@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.27.43
+
+- A FullDMD that a table's `.ini` puts on the backglass or playfield screen is reported as **FullDMD on the wrong
+  screen**. **Fix** puts it back on your FullDMD screen. Before, it was reported as a window too small, and **Fix**
+  stretched it over the backglass.
+
 ## v2026.12.27.42
 
 - **Screens**: choose the table first; each screen shows the file set for it in `medias` and in PinUP Popper.

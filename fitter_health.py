@@ -20,7 +20,7 @@ import vpx109_pupdmd as pupdmd
 import vpx109_tableini as tableini
 import vpx_screen_manager as core
 
-KINDS = {"legacy": "10.8 window settings", "window": "DMD window too small", "priority": "Wrong plugin draws a screen",
+KINDS = {"legacy": "10.8 window settings", "screen": "FullDMD on the wrong screen", "window": "DMD window too small", "priority": "Wrong plugin draws a screen",
          "tie": "Two plugins tied", "media": "PuP pack video missing",
          "nix": ".nix layout", "art": "Backglass art with an empty DMD"}
 # VPX's own order when no settings file names one
@@ -64,7 +64,10 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
             named = tuple(w for w in screens.WINDOWS if any(k.casefold().startswith(f"[{w}]".casefold()) for k in keys))
             add("legacy", f"{ini.name} names a screen the 10.8 way, so VPX opens that window on the playfield.", "legacy", named)
             break
-    why = screens.small_window(tables, folder, root)[0]
+    astray = screens.wrong_screen(tables, folder, root)[0]
+    why = "" if astray else screens.small_window(tables, folder, root)[0]
+    if astray:
+        add("screen", f"{astray[0].upper()}{astray[1:]}.", "window")
     if why:
         add("window", f"{why[0].upper()}{why[1:]}: a PuP pack or MediaLoop puts the DMD in the wrong place.", "window")
     app_path = screens.global_ini(tables, root)

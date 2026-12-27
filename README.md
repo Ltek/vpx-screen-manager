@@ -165,6 +165,7 @@ needs VPX 10.9 build 7447 or newer.
 | Finds | Fix |
 |---|---|
 | A table `.ini` that names a screen the 10.8 way, so that window opens on the playfield | Removes those lines |
+| A FullDMD that a table puts on the backglass or playfield screen (a swap is left alone) | Puts it back on your FullDMD screen |
 | A DMD window smaller than its screen, which puts the DMD in the wrong place | Makes it the whole screen |
 | Another plugin drawing over a PuP pack | Puts the PuP pack first |
 | Two plugins with the same priority | Choose in VPX (F12) |
