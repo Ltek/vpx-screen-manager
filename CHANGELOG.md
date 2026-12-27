@@ -1,5 +1,12 @@
 # Changelog
 
+## v2026.12.27.42
+
+- **Screens**: choose the table first; each screen shows the file set for it in `medias` and in PinUP Popper.
+- New **Medias Checker**: what a table's `medias` folder lacks, and **Copy** from Popper's media, for one table or all.
+- **Screen Defaults** starts closed.
+- **Setup** has the PinUP Popper folder (found by itself).
+
 ## v2026.12.27.41
 
 - **Setup** explains what MediaLoop is and why it is installed, with its state and a link to its README.

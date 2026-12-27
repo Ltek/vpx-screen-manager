@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 
 PYTHON_EMBED_URL="https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip"
 VERSION="$(python3 -c "import re;print(re.search(r'^VERSION = \"([^\"]+)\"', open('fitter_version.py').read(), re.M).group(1))")"
-FILES=(vpx_screen_manager.py vpx_dmd_fitter.py fitter_ui.py fitter_measure.py fitter_selfupdate.py fitter_medialoop.py fitter_screens.py fitter_ini.py fitter_health.py fitter_b2s.py vpx109_tableini.py vpx109_nix.py vpx109_displays.py vpx109_layout.py vpx109_pupdmd.py vpx109_b2sart.py fitter_version.py run_screen_manager.bat run_screen_manager_console.bat README.md CHANGELOG.md LICENSE)
+FILES=(vpx_screen_manager.py vpx_dmd_fitter.py fitter_ui.py fitter_measure.py fitter_selfupdate.py fitter_medialoop.py fitter_screens.py fitter_ini.py fitter_health.py fitter_b2s.py fitter_media.py vpx109_tableini.py vpx109_nix.py vpx109_displays.py vpx109_layout.py vpx109_pupdmd.py vpx109_b2sart.py fitter_version.py run_screen_manager.bat run_screen_manager_console.bat README.md CHANGELOG.md LICENSE)
 
 for f in *.py; do
   case " ${FILES[*]} " in *" $f "*) ;; *) echo "$f is not in FILES: the ZIP would miss it" >&2; exit 1;; esac

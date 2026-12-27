@@ -24,6 +24,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 ### ✨ Highlights
 
 - 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows
+- 🗂️ **Medias Checker**: what a table's `medias` folder lacks, copied from PinUP Popper
 - 🔀 **Screen Swapper**: put the FullDMD on the backglass monitor (or the other way round) for one table
 - 🎯 **DMD position found for you**: each table's own FullDMD video or picture is measured, whatever its shape
 - 🎞️ **PuP packs, Popper media and backglass (B2S) art** are all measured
@@ -67,6 +68,12 @@ The screenshots show a made-up vPin.
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <a href="screenshots/medias-checker.png"><img src="screenshots/medias-checker.png" width="100%" alt="Medias Checker: what is missing, and copy from Popper"></a><br><sub>Medias Checker: what is missing, and copy from Popper</sub>
+    </td>
+    <td width="50%" valign="top"></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <a href="screenshots/large-picture.png"><img src="screenshots/large-picture.png" width="100%" alt="The large picture: move and resize the DMD by hand"></a><br><sub>The large picture: move and resize the DMD by hand</sub>
     </td>
     <td width="50%" valign="top">
@@ -92,14 +99,23 @@ after you close the page.
 
 ## 🖥️ Screens
 
-- **Layout**: your monitors left to right, with what each shows. Anything switched off is listed underneath.
-- **Screen Swapper**: pick a table and choose what each monitor shows: FullDMD / Score View, backglass, topper or
-  nothing. Picking what another monitor shows swaps the two. Each monitor lists what is saved now, what it shows
-  by default, whether it is full screen or a window, and what the table has for it.
+Choose a table at the top to see and change what its screens show, and to check its media.
+
+- **Layout**: your monitors left to right, with what each shows and, for the chosen table, the file set for it in
+  `medias` and in PinUP Popper. Anything switched off is listed underneath.
+- **Screen Swapper**: choose what each monitor shows for the table: FullDMD / Score View, backglass, topper or nothing.
+  Picking what another monitor shows swaps the two. Each monitor lists what is saved now, its default, whether it is full
+  screen or a window, and what the table has for it.
   - **Save for this table** writes the table's own `.ini` and resizes the DMD position to the new screen.
   - **Use screen defaults** puts the table back. **Undo last change** takes back the last save.
-- **Screen Defaults**: what each monitor shows for every table that has no screens of its own. This writes
-  `VPinballX.ini`, after a backup, and has its own **Undo**.
+- **Medias Checker**: whether the table's `medias` folder has its playfield, backglass, FullDMD (`ScoreView`) and wheel
+  (and topper, when you have one), plus the optional sounds and pictures Popper has for it.
+  - **Copy** brings a missing one over from `POPMedia`, named the way VPX expects. The FullDMD file comes from Popper's
+    `Menu` folder, else `DMD`.
+  - **Check all tables** lists every table with something missing; **Copy all missing** does them in one go.
+  - Popper's files and database are only read, nothing in `medias` is overwritten, and **Undo** is under Setup.
+- **Screen Defaults** (closed until you open it): what each monitor shows for every table that has no screens of its
+  own. This writes `VPinballX.ini`, after a backup, and has its own **Undo**.
 
 A monitor is listed once VPX has used it (on Windows, **Screen Defaults** also lists the others).
 
@@ -160,9 +176,9 @@ needs VPX 10.9 build 7447 or newer.
 
 ## ⚙️ Setup
 
-- **App config**: the Tables folder, `DmdDevice.ini`, the DMD screen, ffmpeg and where ZIPs are saved. Also edges to
+- **App config**: the Tables folder, `DmdDevice.ini`, the DMD screen, the PinUP Popper folder, ffmpeg and where ZIPs are saved. Also edges to
   add to every DMD.
-- **Changes**: the last change to each table made under Screens or Health, with **Undo**.
+- **Changes**: the last change to each table made under Screens or Health (media copies too), with **Undo**.
 - **Updates**: **Check for app update** installs a newer version and restarts into it. To do that each time the app
   starts, tick the box here (it is off by default).
 
@@ -190,6 +206,7 @@ up MediaLoop** when needed. Each asks first and keeps a copy of what it changes.
 - Windows with **Visual Pinball X 10.9**, one folder per table
 - **ffmpeg**. The app searches `tools\ffmpeg.exe` next to it, `PATH`, then your vPin folders (PinUP Popper installs a
   copy). If it finds none, put `ffmpeg.exe` in the `tools` folder or enter its path under Setup.
+- **PinUP Popper** only if you want to copy its media with the Medias Checker
 - **MediaLoop**, for DMD positions on tables without a PuP pack or backglass art
 
 ---
@@ -217,7 +234,6 @@ run_screen_manager.bat --check-update               (--update downloads; it inst
 
 ## 📝 Notes
 
-- Tested with made-up tables. Check the previews before you apply, and report media it gets wrong.
 - To troubleshoot, start `run_screen_manager_console.bat`: it shows what the app prints (otherwise in `vpxfitter.log`).
 - Installed under the old name? `run_fitter.bat` and your shortcuts keep working.
 - What changed in each version: [CHANGELOG.md](CHANGELOG.md).

@@ -1158,6 +1158,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--new", action="store_true", help="measure only the tables that are new or whose media changed since the last scan")
     ap.add_argument("--launch", action="store_true", help="start the one table named by --only in VPX 10.9 (after --apply, to look at the result)")
     ap.add_argument("--list", action="store_true", help="list the table folders (those matching --only)")
+    ap.add_argument("--popper", dest="popper_dir", default="", help="the PinUPSystem folder (default: found next to the VPX install)")
     ap.add_argument("--vpx-root", default="", help="the VPX 10.9 folder (default: the folder above --tables)")
     ap.add_argument("--apply", action="store_true", help="write the changes (default: dry run)")
     ap.add_argument("--undo", action="store_true", help="put back what this tool changed")
@@ -1260,6 +1261,9 @@ def self_test() -> None:
     ml.self_test()
     screens.self_test()
     ini_file.self_test()
+    import fitter_media
+
+    fitter_media.self_test()
     b2s.self_test()
     import fitter_health
 
