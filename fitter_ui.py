@@ -530,6 +530,10 @@ progress{width:260px}
 .sides{display:flex;gap:10px;flex-wrap:wrap;color:var(--fg)}.sides input{width:64px}
 .pv{position:relative;width:320px;height:180px}.pv img{position:absolute;inset:0}.pv .ov{position:absolute;box-sizing:border-box;pointer-events:none;border:2px solid}
 .pv .red{position:absolute;border:2px solid var(--c-new);box-sizing:border-box;pointer-events:none}.ov.blue{border-color:var(--c-popper)}.ov.purple{border-color:var(--c-vpx)}.ov.green{border-color:var(--c-box)}.ov.orange{border-color:var(--c-frame)}
+select{background:#121720;color:var(--fg);border:1px solid var(--border);border-radius:6px;padding:7px 9px;font:inherit}
+.pick{position:relative;display:inline-block;width:min(520px,100%);vertical-align:middle}.pick input{width:100%}
+.picklist{position:absolute;left:0;right:0;top:100%;z-index:20;max-height:320px;overflow:auto;background:var(--card2);border:1px solid var(--border);border-radius:6px;margin-top:2px;box-shadow:0 8px 24px rgba(0,0,0,.5);text-align:left}
+.pickitem{padding:5px 9px;cursor:pointer;font-size:14px}.pickitem:hover{background:#1d2a3f}
 input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border);border-radius:4px;background:none;cursor:pointer;vertical-align:middle}
 .pv.big .ov{border-width:2px}.shows{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 0}.shows label{flex-direction:row;align-items:center;gap:5px;color:var(--fg);font-size:13px}
 .nudge{display:grid;grid-template-columns:auto auto;gap:3px 6px;font-size:12px;color:var(--muted);margin-top:6px}.nudge input{width:58px;padding:2px 4px}
@@ -553,23 +557,12 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <main>
 <div id="banner"></div>
 <details class="card" id="sw-box"><summary><h2 style="display:inline">Swap screens for a table</h2> <span class="small muted">show the FullDMD on the backglass screen, or the other way round</span></summary>
- <p><label class="small">Table <select id="sw-table"><option value="">Choose a table</option></select></label></p>
+ <p>Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span></p>
  <div id="sw-screens"></div>
  <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use my normal screens</button> <button id="sw-launch">Launch</button></p>
  <p class="small muted">Changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
 </details>
-<div class="card"><h2>Folders and options</h2>
- <div class="grid">
-  <label>10.9 Tables folder <input type="text" id="s-tables"><span id="ok-tables" class="small"></span></label>
-  <label>10.8 DmdDevice.ini (the Popper / 10.8 positions) <input type="text" id="s-dmddevice"><span id="ok-dmddevice" class="small"></span></label>
-  <label>DMD screen's top-left on the desktop (X,Y) <input type="text" id="s-origin"><span id="ok-origin" class="small"></span></label>
-  <label>ffmpeg <input type="text" id="s-ffmpeg"><span id="ok-ffmpeg" class="small"></span></label>
-  <label>DMD screen size <input type="text" id="s-screen" placeholder="1280x720"></label>
-  <label>Save ZIPs to this folder (empty: your browser's Downloads) <input type="text" id="s-savedir" placeholder="C:\\vPinball"><span id="ok-savedir" class="small"></span></label>
-  <label>Move every DMD's edges out by (pixels; negative: in)
-   <span class="sides"><span>Top <input type="number" id="g-0" value="0"></span><span>Right <input type="number" id="g-1" value="0"></span>
-   <span>Bottom <input type="number" id="g-2" value="0"></span><span>Left <input type="number" id="g-3" value="0"></span></span></label>
- </div>
+<div class="card"><h2>Scan</h2>
  <div class="row">
   <label class="ck"><input type="checkbox" id="s-keep4"> Keep the DMD 4:1, centered in the box (otherwise it fills the box)</label>
   <label class="ck"><input type="checkbox" id="s-force"> Also tick tables that need a look (an open box or a lit frame)</label>
@@ -581,6 +574,19 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
   <span id="prog"></span></div>
  <div class="small muted">A scan changes nothing: it measures each table's FullDMD media and shows what it would do. <strong>Scan New</strong> measures only new or changed tables (the first time, all of them); <strong>Scan All</strong> measures every table again; <strong>Show Scanned</strong> only shows the tables measured before, without measuring. Tables this app fixed (still at the position it wrote) are under <em>Fixed</em>.</div>
 </div>
+<details class="card" id="cfg-box"><summary><h2 style="display:inline">App config</h2> <span class="small muted" id="cfg-sum">folders and screen settings: found by the app, no need to change them</span></summary>
+ <div class="grid">
+  <label>10.9 Tables folder <input type="text" id="s-tables"><span id="ok-tables" class="small"></span></label>
+  <label>10.8 DmdDevice.ini (the Popper / 10.8 positions) <input type="text" id="s-dmddevice"><span id="ok-dmddevice" class="small"></span></label>
+  <label>DMD screen's top-left on the desktop (X,Y) <input type="text" id="s-origin"><span id="ok-origin" class="small"></span></label>
+  <label>ffmpeg <input type="text" id="s-ffmpeg"><span id="ok-ffmpeg" class="small"></span></label>
+  <label>DMD screen size <input type="text" id="s-screen" placeholder="1280x720"></label>
+  <label>Save ZIPs to this folder (empty: your browser's Downloads) <input type="text" id="s-savedir" placeholder="C:\\vPinball"><span id="ok-savedir" class="small"></span></label>
+  <label>Move every DMD's edges out by (pixels; negative: in)
+   <span class="sides"><span>Top <input type="number" id="g-0" value="0"></span><span>Right <input type="number" id="g-1" value="0"></span>
+   <span>Bottom <input type="number" id="g-2" value="0"></span><span>Left <input type="number" id="g-3" value="0"></span></span></label>
+ </div>
+</details>
 <div class="card" id="res-card" style="display:none"><h2>Tables</h2>
  <div class="legend small"><span><i class="sw" style="border-color:var(--c-popper)"></i>10.8 / Popper (DmdDevice.ini)</span><span><i class="sw" style="border-color:var(--c-vpx)"></i>VPX 10.9 now</span>
   <span><i class="sw" style="border-color:var(--c-new)"></i>the new DMD</span><span><i class="sw" style="border-color:var(--c-box)"></i>dark box found</span><span><i class="sw" style="border-color:var(--c-frame)"></i>frame found</span>
@@ -814,6 +820,9 @@ function fillSettings(s) {
   put('s-tables', s.tables); put('s-dmddevice', s.dmddevice); put('s-origin', s.origin); put('s-ffmpeg', s.ffmpeg); put('s-screen', s.screen);
   (s.adjust || [0,0,0,0]).forEach((v, i) => put('g-' + i, v)); $('s-keep4').checked = !!s.aspect; $('s-force').checked = !!s.force;
   const mark = (id, ok, good, bad) => $(id).innerHTML = ok ? `<span class="ok">\u2713 ${good}</span>` : `<span class="warn">${bad}</span>`;
+  const missing = [!s.tables_ok && 'Tables folder', !s.ffmpeg_ok && 'ffmpeg', !s.origin_ok && 'DMD screen position'].filter(Boolean);
+  if (missing.length) { $('cfg-box').open = true; $('cfg-sum').textContent = 'not found: ' + missing.join(', '); $('cfg-sum').className = 'small warn'; }
+  else { $('cfg-sum').textContent = 'folders and screen settings: found by the app, no need to change them'; $('cfg-sum').className = 'small muted'; }
   mark('ok-tables', s.tables_ok, 'found', 'not found'); mark('ok-dmddevice', s.dmddevice_ok, 'found', 'not found: the 10.8 / Popper positions are not shown');
   mark('ok-origin', s.origin_ok, 'from VPinballX.ini or entered', 'unknown: enter it, for example 4480,0'); mark('ok-ffmpeg', s.ffmpeg_ok, 'found', 'not found: enter the path to ffmpeg.exe');
 }
@@ -937,7 +946,37 @@ $('ml-btn').onclick = () => guard(async () => {
 $('ml-set').onclick = () => guard(async () => {
   if (confirm('Switch MediaLoop on in VPinballX.ini and rank it above Nixie? The file is backed up first.')) await mediaLoop('/api/medialoop-setup');
 });
-let SW = null, WANT = {};
+// A drop-down with a text search: focus lists the choices, typing filters (every word), Enter takes the first match.
+function picker(input, items, value, onPick) {
+  const box = input.parentNode, label = v => (items.find(x => x.v === v) || {}).t || '';
+  let list = null, first = null;
+  const close = () => { if (list) list.remove(); list = first = null; };
+  const choose = v => { value = v; input.value = label(v); close(); input.blur(); onPick(v); };
+  const show = typed => {
+    close();
+    const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+    const hits = items.filter(x => words.every(w => (x.t + ' ' + (x.s || '')).toLowerCase().includes(w)));
+    list = document.createElement('div'); list.className = 'picklist';
+    hits.slice(0, 30).forEach(x => {
+      const d = document.createElement('div'); d.className = 'pickitem';
+      d.innerHTML = '<div></div><div class="small muted"></div>';
+      d.children[0].textContent = x.t; d.children[1].textContent = x.s || '';
+      d.onpointerdown = e => e.preventDefault(); d.onclick = () => choose(x.v); list.appendChild(d);
+    });
+    const note = hits.length > 30 ? (hits.length - 30) + ' more: type more of the name' : hits.length ? '' : 'Nothing matches.';
+    if (note) { const d = document.createElement('div'); d.className = 'pickitem small muted'; d.textContent = note; list.appendChild(d); }
+    first = hits.length ? hits[0] : null; box.appendChild(list);
+  };
+  input.autocomplete = 'off'; input.value = label(value);
+  input.onfocus = () => { input.select(); show(''); };
+  input.oninput = e => { e.stopPropagation(); show(input.value); };
+  input.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); if (first) choose(first.v); }
+    else if (e.key === 'Escape') { e.preventDefault(); input.blur(); }
+  };
+  input.onblur = () => { close(); input.value = label(value); };
+}
+let SW = null, WANT = {}, SWT = '';
 function drawScreens() {
   if (!SW) { $('sw-screens').innerHTML = ''; $('sw-buttons').style.display = 'none'; return; }
   const onIt = id => Object.keys(WANT).find(w => WANT[w] === id) || '';
@@ -959,13 +998,12 @@ async function screensFor(path, body) {
   drawScreens(); if (r.message) { banner(r.message, 'ok'); await refresh(); }
 }
 $('sw-box').ontoggle = () => { if ($('sw-box').open) guard(async () => {
-  const r = await api('/api/screens', {}), was = $('sw-table').value;
-  $('sw-table').innerHTML = '<option value="">Choose a table</option>' + r.tables.map(t => `<option ${t === was ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  const r = await api('/api/screens', {});
+  picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; await screensFor('/api/screens', {table: t}); }));
 }); };
-$('sw-table').onchange = () => guard(async () => { if (!$('sw-table').value) { SW = null; drawScreens(); return; } await screensFor('/api/screens', {table: $('sw-table').value}); });
-$('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: $('sw-table').value, want: WANT}));
-$('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: $('sw-table').value}));
-$('sw-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [$('sw-table').value]}); banner(r.message, 'ok'); });
+$('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));
+$('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
+$('sw-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
 async function checkUpdate(byHand) {
   try {
     if (byHand) { $('chk-btn').disabled = true; $('upd').innerHTML = '<span class="muted">checking GitHub ...</span>'; }

@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.27.25
+
+- The folders and screen settings are in their own **App config** section, closed unless something was not found.
+- The table list under **Swap screens for a table** has a text search; drop-downs look like VPMU Manager's.
+
 ## v2026.12.27.24
 
 - **Swap screens for a table**: choose what each screen shows (FullDMD, backglass, topper or nothing), for one table.
