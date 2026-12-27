@@ -5,10 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>Get every screen of your VPX 10.9 vPin showing the right thing, and the DMD exactly where it belongs</strong><br>
-  Which monitor shows the backglass, FullDMD and topper, for all tables or one. Where the DMD sits in each table's
-  FullDMD video or picture, found for you. The settings that would put a window or a DMD in the wrong place, listed
-  with a fix. In your browser, for VPX's own front end and PinUP Popper. NO ini editing required.
+  <strong>Get every screen of your VPX 10.9 vPin showing the right thing, and the DMD exactly where it belongs</strong>
 </p>
 
 <p align="center">
@@ -16,21 +13,25 @@
   · no Python needed · <a href="https://github.com/Ltek/vpx-screen-manager/tree/release-files">all files</a>
 </p>
 
-Formerly **VPX DMD Fitter**. A companion to the [VPX Migration Wizard](https://github.com/Ltek/vpx-migration-wizard) and
-the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
+VPX 10.9 handles screens differently from 10.8. Windows can open on the wrong monitor, and a DMD position carried over
+from `DmdDevice.ini` often misses the box in the FullDMD video.
+
+VPX Screen Manager is a free Windows app that runs in your browser and fixes that, with no ini editing. It was called
+VPX DMD Fitter until now, and is a companion to the [VPX Migration Wizard](https://github.com/Ltek/vpx-migration-wizard)
+and the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 
 ---
 
 ### ✨ Highlights
 
-- 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows
-- 🗂️ **Medias Checker**: what a table's `medias` folder lacks, copied from PinUP Popper
-- 🔀 **Screen Layout & Swapper**: put the FullDMD on the backglass monitor (or the other way round) for one table
-- 🎯 **DMD position found for you**: each table's own FullDMD video or picture is measured, whatever its shape
+- 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows, down to the media file for the table you pick
+- 🔀 **Screen Layout & Swapper**: set your screen defaults, or put the FullDMD on the backglass monitor (or the other way round) for one table
+- 🗂️ **Medias Checker**: finds what a table's `medias` folder is missing and copies it from PinUP Popper, for one table or all of them
+- 🎯 **DMD position found for you**: scans your tables and measures each one's own FullDMD video or picture, whatever its shape
 - 🎞️ **PuP packs, Popper media and backglass (B2S) art** are all measured
-- ✋ **Adjust by hand** on a large picture: drag, resize, arrow keys, per-edge nudges
-- 🩺 **Health**: tables whose screens would show the wrong thing, with **Fix**
-- ↩️ **Undo** for what the app changes; every file is backed up first
+- ✋ **Adjust by hand** on a large picture: drag, resize or draw the DMD box, arrow keys, per-edge nudges
+- 🩺 **Health**: tables whose screens would show the wrong thing (10.8 window settings, FullDMD on the wrong screen, a DMD window too small, the wrong plugin on top, a PuP screen with nothing to show, a broken `.nix`), with **Show** and **Fix**
+- 🛡️ **Safe**: scanning changes nothing, every file is backed up first, and **Undo** takes back only what the app wrote
 - ▶️ **Launch** any table in VPX 10.9 from the page to check it
 - 💾 **Remembers** your filters, choices and settings
 - 🔄 **One-press update** from the page
