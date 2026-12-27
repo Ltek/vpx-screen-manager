@@ -70,6 +70,13 @@ It needs **ffmpeg**, and finds it by itself: `tools\ffmpeg.exe` next to the app,
 
 By default it reads `C:\vPinball\VPinballX\Tables` (`--tables` to change) and a 1280x720 DMD screen (`--screen`).
 
+## Swap screens for a table
+
+Open **Swap screens for a table**, pick the table, and choose what each screen shows: the FullDMD (Score View), the
+backglass, the topper or nothing. Picking what another screen shows swaps the two. **Save for this table** writes the
+table's own `.ini` (never `VPinballX.ini`), keeps the old one in the table's `vpxwiz-backup` folder, and resizes the DMD
+position to the new screen. **Use my normal screens** puts the table back. A screen is listed once VPX has used it.
+
 ## MediaLoop
 
 The fitted positions are used by the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin. Where DMD Fitter looks

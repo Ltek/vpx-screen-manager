@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.27.24
+
+- **Swap screens for a table**: choose what each screen shows (FullDMD, backglass, topper or nothing), for one table.
+  Only that table's `.ini` changes, the DMD position is resized to the new screen, and **Use my normal screens** undoes it.
+
 ## v2026.12.26.23
 
 - **MediaLoop is looked after too.** The update check (when the page opens, and **Check for update**) also looks for a

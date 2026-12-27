@@ -41,6 +41,7 @@ from typing import Any
 
 import fitter_measure as fm
 import fitter_medialoop as ml
+import fitter_screens as screens
 import fitter_selfupdate as upd
 from fitter_version import VERSION
 
@@ -754,6 +755,12 @@ def plan(tables: Path, a: argparse.Namespace, ffmpeg: str, prev_dir: Path | None
                                "box": None, "new": None, "do": False, "note": "", "now_ini": "", "now_pup": ""}
         ini = read_ini_dmd(folder)
         pups = pup_displays(folder)
+        row["scale"] = screens.dmd_scale(tables, folder, a.screen, getattr(a, "vpx_root", ""))
+        if row["scale"] != (1.0, 1.0):
+            back = (1 / row["scale"][0], 1 / row["scale"][1])
+            pups = [(p, screens.scale(r, back)) for p, r in pups]
+            if ini and _rect(ini[1]):
+                ini = (ini[0], ",".join(str(n) for n in screens.scale(_rect(ini[1]), back)))
         row["now_ini"] = ini[1] if ini else ""
         row["now_pup"] = ",".join(str(n) for n in pups[0][1]) if pups else ""
         # what VPX 10.9 uses now: a PuP pack's displays.pup draws the DMD screen when there is one, else MediaLoop's line
@@ -922,7 +929,7 @@ def apply(rows: list[dict[str, Any]], stamp: str) -> list[str]:
         for where, p, fn in targets:
             dest = bak / (p.parent.name + "__" + p.name if where == "displays.pup" else p.name)
             shutil.copy2(p, dest)
-            write_new(p, fn(p.read_bytes(), r["new"]))
+            write_new(p, fn(p.read_bytes(), screens.scale(r["new"], r.get("scale") or (1.0, 1.0))))
             med = Path(r["media_path"]) if r.get("media_path") else scoreview_media(folder)  # the media it was measured on
             log.append({"file": str(p), "backup": str(dest), "where": where, "after": r["new"], "at": stamp,
                         "media": media_signature(med) if med else None})
@@ -1136,6 +1143,7 @@ def self_test() -> None:
     fm.self_test()
     upd.self_test()
     ml.self_test()
+    screens.self_test()
     import fitter_ui
 
     fitter_ui.self_test()

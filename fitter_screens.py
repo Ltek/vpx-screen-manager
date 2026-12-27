@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""VPX DMD Fitter: choose what each screen shows for one table (swap the FullDMD and the backglass, say).
+
+Written to the table's own ``.ini`` only; VPinballX.ini is never changed.  A screen's name is taken exactly as VPX
+writes it (``NAME [x, y]``), from VPinballX.ini and vpinball.log: for any other spelling VPX opens the window on the
+playfield.  A screen's window settings (full screen or windowed, size, rotation) go with the screen.  The DMD
+position (MediaLoop, a PuP pack's displays.pup) is in pixels of the FullDMD window, so it is scaled with it.
+Standard library only (Python 3.9+).
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import fitter_medialoop as ml
+
+WINDOWS = ("Backglass", "ScoreView", "Topper")
+LABELS = {"Backglass": "Backglass", "ScoreView": "FullDMD / Score View", "Topper": "Topper"}
+# the settings that belong to the screen a window is on
+SCREEN_KEYS = ("FullScreen", "WndX", "WndY", "Width", "Height", "FSWidth", "FSHeight", "ColorDepth", "RefreshRate",
+               "Rotation")
+ALL_KEYS = ("Output", "Display") + SCREEN_KEYS
+BACKUP_DIR = "vpxwiz-backup"
+_LOG = re.compile(r"was created on display (?P<id>.+? \[-?\d+, -?\d+\]) \[(?P<w>\d+)x(?P<h>\d+) (?P<hz>[\d.]+)Hz")
+_DMD = re.compile(r"^(\s*ScoreView\.DMD\s*=\s*)(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(.*)$", re.I)
+
+
+def read_ini(path: Path | None) -> dict[str, dict[str, str]]:
+    """``{section (lower case): {key (lower case): value}}``; empty values are left out."""
+    out: dict[str, dict[str, str]] = {}
+    if path is None or not path.is_file():
+        return out
+    section = ""
+    for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            section = line.strip("[]").casefold()
+        elif "=" in line and not line.startswith((";", "#")):
+            k, v = line.split("=", 1)
+            if v.strip():
+                out.setdefault(section, {})[k.strip().casefold()] = v.strip()
+    return out
+
+
+def global_ini(tables: Path, root_given: str = "") -> Path | None:
+    root = ml.vpx_root(tables, root_given) or (Path(root_given) if root_given else tables.parent)
+    return ml.app_ini(root)
+
+
+def _get(ini: dict[str, dict[str, str]], window: str, key: str) -> str:
+    return ini.get(window.casefold(), {}).get((window + key).casefold(), "")
+
+
+def _int(value: str, default: int = 0) -> int:
+    try:
+        return int(float(value))
+    except ValueError:
+        return default
+
+
+def screens(app_ini: Path, extra: list[Path] = ()) -> list[dict[str, Any]]:
+    """Every screen VPX has named: ``{id, width, height, hz, playfield}``, left to right."""
+    found: dict[str, dict[str, Any]] = {}
+
+    def add(sid: str, w: int = 0, h: int = 0, hz: str = "") -> None:
+        s = found.setdefault(sid, {"id": sid, "width": 0, "height": 0, "hz": "", "playfield": False})
+        if w and h:
+            s["width"], s["height"], s["hz"] = w, h, hz or s["hz"]
+
+    for path in [app_ini, *extra]:
+        ini = read_ini(path)
+        for window in WINDOWS:
+            if _get(ini, window, "Display"):
+                add(_get(ini, window, "Display"), _int(_get(ini, window, "FSWidth")), _int(_get(ini, window, "FSHeight")))
+    log = app_ini.parent / "vpinball.log"
+    if log.is_file():
+        for m in _LOG.finditer(log.read_text(encoding="utf-8", errors="replace")):
+            add(m["id"], int(m["w"]), int(m["h"]), m["hz"])  # what Windows really gave: wins over the ini
+    playfield = read_ini(app_ini).get("player", {}).get("playfielddisplay", "")
+    if playfield:
+        add(playfield)
+        found[playfield]["playfield"] = True
+    for s in found.values():
+        if s["width"] >= 16384:
+            s["width"] = s["height"] = 0
+    return sorted(found.values(), key=lambda s: [int(n) for n in re.findall(r"\[(-?\d+), (-?\d+)\]", s["id"])[0]])
+
+
+def merged(app: dict[str, dict[str, str]], table: dict[str, dict[str, str]]) -> dict[str, dict[str, str]]:
+    out = {k: dict(v) for k, v in app.items()}
+    for section, values in table.items():
+        out.setdefault(section, {}).update(values)
+    return out
+
+
+def assignment(ini: dict[str, dict[str, str]]) -> dict[str, str]:
+    """``{window: screen id}`` of the windows that are switched on."""
+    return {w: _get(ini, w, "Display") for w in WINDOWS if _get(ini, w, "Output") == "1" and _get(ini, w, "Display")}
+
+
+def window_size(ini: dict[str, dict[str, str]], window: str, found: list[dict[str, Any]]) -> tuple[int, int]:
+    windowed = _get(ini, window, "FullScreen") == "0"
+    w, h = (_int(_get(ini, window, k)) for k in (("Width", "Height") if windowed else ("FSWidth", "FSHeight")))
+    if 0 < w < 16384 and 0 < h < 16384:
+        return w, h
+    screen = next((s for s in found if s["id"] == _get(ini, window, "Display")), None)
+    return (screen["width"], screen["height"]) if screen else (0, 0)
+
+
+def screen_settings(app: dict[str, dict[str, str]], screen: dict[str, Any]) -> dict[str, str]:
+    """How VPinballX.ini uses this screen (the window on it there); full screen at its size when nothing does."""
+    owner = next((w for w in WINDOWS if _get(app, w, "Output") == "1" and _get(app, w, "Display") == screen["id"]), None)
+    out = {k: _get(app, owner, k) if owner else "" for k in SCREEN_KEYS}
+    w, h = str(screen["width"] or ""), str(screen["height"] or "")
+    defaults = {"FullScreen": "1", "WndX": "0", "WndY": "0", "Width": w, "Height": h, "FSWidth": w, "FSHeight": h,
+                "ColorDepth": "32", "RefreshRate": screen["hz"], "Rotation": "0"}
+    return {k: out[k] if out[k] and out[k] != "16384" else defaults[k] for k in SCREEN_KEYS}
+
+
+def table_inis(folder: Path) -> list[Path]:
+    """The ``.ini`` of each ``.vpx`` in the folder (VPX reads ``<table>.ini``)."""
+    return [p.with_suffix(".ini") for p in sorted(folder.glob("*.vpx"))]
+
+
+def dmd_scale(tables: Path, folder: Path, screen: tuple[int, int], root_given: str = "") -> tuple[float, float]:
+    """How much bigger this table's FullDMD window is than the DMD screen the fitter measures for; (1, 1) unless the
+    table's own ``.ini`` puts its FullDMD somewhere else."""
+    for ini in table_inis(folder):
+        table = read_ini(ini)
+        if not _get(table, "ScoreView", "Display"):
+            continue
+        app_path = global_ini(tables, root_given)
+        if app_path is None:
+            break
+        w, h = window_size(merged(read_ini(app_path), table), "ScoreView", screens(app_path, [ini]))
+        if w and h:
+            return w / screen[0], h / screen[1]
+    return 1.0, 1.0
+
+
+def scale(rect: list[int], factor: tuple[float, float]) -> list[int]:
+    fx, fy = factor
+    return [round(rect[0] * fx), round(rect[1] * fy), round(rect[2] * fx), round(rect[3] * fy)]
+
+
+def state(tables: Path, folder: Path, root_given: str = "") -> dict[str, Any]:
+    """For the page: the screens, and what each shows for this table now and normally."""
+    app_path = global_ini(tables, root_given)
+    if app_path is None:
+        raise ValueError("VPinballX.ini was not found: start VPX 10.9 once and quit it.")
+    inis = table_inis(folder)
+    if not inis:
+        raise ValueError(f"No .vpx file in {folder.name}.")
+    app = read_ini(app_path)
+    found = screens(app_path, inis)
+    here = assignment(merged(app, read_ini(inis[0])))
+    normal = assignment(app)
+    return {"table": folder.name, "screens": found, "windows": [{"id": w, "name": LABELS[w]} for w in WINDOWS],
+            "now": here, "normal": normal, "changed": here != normal}
+
+
+def edit_ini(path: Path, set_keys: dict[str, dict[str, str]], remove: dict[str, list[str]], stamp: str) -> None:
+    """Set and remove keys, every other line as it is; the old file is kept in the table's backup folder."""
+    old = path.read_bytes() if path.is_file() else b""
+    if old:
+        backup = path.parent / BACKUP_DIR / f"screens-{stamp}"
+        backup.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, backup / path.name)
+    eol = b"\n" if old and b"\r\n" not in old else b"\r\n"
+    lines = old.split(eol) if old else []
+    if lines and not lines[-1]:
+        lines.pop()
+
+    def bounds(section: str) -> tuple[int, int] | None:
+        head = f"[{section}]".lower().encode()
+        start = next((i for i, l in enumerate(lines) if l.strip().lstrip(b"\xef\xbb\xbf").lower() == head), None)
+        if start is None:
+            return None
+        return start, next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith(b"[")), len(lines))
+
+    def name(line: bytes) -> bytes:
+        return line.split(b"=")[0].strip().lower()
+
+    for section, keys in remove.items():
+        b = bounds(section)
+        if b:
+            gone = {k.lower().encode() for k in keys}
+            lines[b[0] + 1:b[1]] = [l for l in lines[b[0] + 1:b[1]] if name(l) not in gone]
+    for section, values in set_keys.items():
+        if bounds(section) is None:
+            lines += ([b""] if lines else []) + [f"[{section}]".encode()]
+        for key, value in values.items():
+            start, end = bounds(section)  # type: ignore[misc]
+            line = f"{key} = {value}".encode()
+            at = next((i for i in range(start + 1, end) if name(lines[i]) == key.lower().encode()), None)
+            if at is not None:
+                lines[at] = line
+                continue
+            while end - 1 > start and not lines[end - 1].strip():
+                end -= 1
+            lines.insert(end, line)
+    path.write_bytes(eol.join(lines) + eol if lines else b"")
+
+
+def _scale_dmd(folder: Path, ini: Path, factor: tuple[float, float], stamp: str, set_pup: Any, pups: list[tuple[Path, list[int]]]) -> int:
+    changed = 0
+    if ini.is_file():
+        data = ini.read_bytes()
+        eol = b"\r\n" if b"\r\n" in data else b"\n"
+        lines = data.split(eol)
+        for i, line in enumerate(lines):
+            m = _DMD.match(line.decode("utf-8", errors="surrogateescape"))
+            if m:
+                rect = scale([int(m[n]) for n in (2, 3, 4, 5)], factor)
+                lines[i] = (m[1] + ",".join(map(str, rect)) + m[6]).encode("utf-8", errors="surrogateescape")
+                changed += 1
+        ini.write_bytes(eol.join(lines))
+    for path, rect in pups:
+        backup = folder / BACKUP_DIR / f"screens-{stamp}"
+        backup.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, backup / f"{path.parent.name}__{path.name}")
+        path.write_bytes(set_pup(path.read_bytes(), scale(rect, factor)))
+        changed += 1
+    return changed
+
+
+def apply(tables: Path, folder: Path, want: dict[str, str] | None, set_pup: Any, pups: list[tuple[Path, list[int]]],
+          root_given: str = "") -> str:
+    """``want``: ``{window: screen id or ""}``; None puts this table back on VPinballX.ini's screens."""
+    if ml.vpx_running():
+        raise ValueError("Close Visual Pinball X first: it writes the table's settings when it quits.")
+    now = state(tables, folder, root_given)
+    app_path = global_ini(tables, root_given)
+    assert app_path is not None
+    app = read_ini(app_path)
+    by_id = {s["id"]: s for s in now["screens"]}
+    if want is not None:
+        chosen = [v for v in want.values() if v]
+        if len(chosen) != len(set(chosen)):
+            raise ValueError("Each screen can show one thing only.")
+        for window, sid in want.items():
+            if window not in WINDOWS or (sid and (sid not in by_id or by_id[sid]["playfield"])):
+                raise ValueError("That screen or window is not one of the list.")
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    scaled = 0
+    for ini in table_inis(folder):
+        table = read_ini(ini)
+        before = window_size(merged(app, table), "ScoreView", now["screens"])
+        remove: dict[str, list[str]] = {}
+        set_keys: dict[str, dict[str, str]] = {}
+        if want is None:
+            remove = {w: [w + k for k in ALL_KEYS] for w in WINDOWS}
+        else:
+            current = assignment(merged(app, table))
+            for window in WINDOWS:
+                sid = want.get(window, "")
+                if sid == current.get(window, ""):
+                    continue
+                if not sid:
+                    set_keys[window] = {window + "Output": "0"}
+                    continue
+                values = screen_settings(app, by_id[sid])
+                set_keys[window] = {window + "Output": "1", window + "Display": sid,
+                                    **{window + k: v for k, v in values.items() if v}}
+        if not set_keys and not (remove and ini.is_file()):
+            continue
+        edit_ini(ini, set_keys, remove, stamp)
+        after = window_size(merged(app, read_ini(ini)), "ScoreView", now["screens"])
+        if all(before) and all(after) and before != after:
+            scaled += _scale_dmd(folder, ini, (after[0] / before[0], after[1] / before[1]), stamp, set_pup,
+                                 pups if ini == table_inis(folder)[0] else [])
+    note = " The DMD position was resized to the new screen." if scaled else ""
+    if want is None:
+        return f"{folder.name} uses your normal screens again.{note}"
+    return f"Saved the screens for {folder.name}.{note} Press Launch to check them."
+
+
+def self_test() -> None:
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td) / "VPX"
+        tables, pref = root / "Tables", root / "Settings" / "10.9"
+        folder = tables / "Avengers"
+        folder.mkdir(parents=True)
+        pref.mkdir(parents=True)
+        (root / "VPinballX_BGFX64.exe").write_bytes(b"x")
+        (folder / "Avengers.vpx").write_bytes(b"x")
+        big, small, pf = "K3A8F HDMI [2560, 0]", "HETECH [4480, 0]", "Sceptre Y32 [0, 0]"
+        (pref / "VPinballX.ini").write_text(
+            f"[Player]\nPlayfieldDisplay = {pf}\n[Backglass]\nBackglassOutput = 1\nBackglassDisplay = {big}\n"
+            "BackglassFullScreen = 1\nBackglassFSWidth = 1920\nBackglassFSHeight = 1080\nBackglassWidth = \n"
+            f"[ScoreView]\nScoreViewOutput = 1\nScoreViewDisplay = {small}\nScoreViewFullScreen = 0\nScoreViewWndX = 0\n"
+            "ScoreViewWndY = 0\nScoreViewWidth = 1280\nScoreViewHeight = 720\n[Topper]\nTopperOutput = 0\n", encoding="utf-8")
+        ini = folder / "Avengers.ini"
+        ini.write_bytes(b"[Player]\r\nSimulatedPlumb = 1\r\n\r\n[Plugin.MediaLoop]\r\nScoreView.DMD = 36,384,1204,308 ; mine\r\n")
+        st = state(tables, folder)
+        assert [s["id"] for s in st["screens"]] == [pf, big, small] and st["screens"][0]["playfield"], st
+        assert st["now"] == {"Backglass": big, "ScoreView": small} and not st["changed"], st
+        set_pup = lambda data, rect: data  # noqa: E731
+        apply(tables, folder, {"Backglass": small, "ScoreView": big, "Topper": ""}, set_pup, [])
+        text = ini.read_bytes()
+        for line in (b"SimulatedPlumb = 1\r\n", b"BackglassDisplay = HETECH [4480, 0]", b"ScoreViewDisplay = K3A8F HDMI [2560, 0]",
+                     b"BackglassWidth = 1280", b"ScoreViewFSWidth = 1920", b"ScoreView.DMD = 54,576,1806,462 ; mine"):
+            assert line in text, (line, text)
+        assert dmd_scale(tables, folder, (1280, 720)) == (1.5, 1.5)
+        assert state(tables, folder)["changed"]
+        apply(tables, folder, None, set_pup, [])
+        text = ini.read_bytes()
+        assert b"Display" not in text and b"ScoreView.DMD = 36,384,1204,308 ; mine" in text, text
+        assert dmd_scale(tables, folder, (1280, 720)) == (1.0, 1.0)
+        assert list((folder / BACKUP_DIR).glob("screens-*/Avengers.ini"))
+        try:
+            apply(tables, folder, {"Backglass": pf}, set_pup, [])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("the playfield was taken")
+    print("fitter_screens self-test passed")

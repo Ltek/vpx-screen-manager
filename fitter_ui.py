@@ -27,6 +27,7 @@ from typing import Any
 from urllib.parse import unquote, urlparse
 
 import fitter_medialoop as ml
+import fitter_screens as screens
 import fitter_selfupdate as upd
 import vpx_dmd_fitter as core
 from fitter_version import VERSION
@@ -360,6 +361,23 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         return {**st.update, "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
     if path == "/api/medialoop-update":
         return {"message": ml.update(Path(st.a.tables), st.a.vpx_root), "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
+    if path in ("/api/screens", "/api/screens-apply", "/api/screens-reset"):
+        tables = Path(a.tables)
+        name = str(body.get("table") or "")
+        if path == "/api/screens" and not name:
+            if not tables.is_dir():
+                raise ValueError("Set the Tables folder first.")
+            return {"tables": [p.name for p in core.table_folders(tables, []) if any(p.glob("*.vpx"))]}
+        folder = tables / name
+        if not name or folder.parent != tables or not folder.is_dir():
+            raise ValueError("Choose a table.")
+        message = ""
+        if path != "/api/screens":
+            want = None if path == "/api/screens-reset" else {str(k): str(v or "") for k, v in (body.get("want") or {}).items()}
+            message = screens.apply(tables, folder, want, core.set_pup_rect, core.pup_displays(folder), a.vpx_root)
+            with st.lock:  # measured rows of this table are converted differently now
+                st.rows = [r for r in st.rows if r["table"] != name]
+        return {"message": message, "state": screens.state(tables, folder, a.vpx_root)}
     if path == "/api/medialoop-setup":
         return {"message": ml.setup(Path(st.a.tables), st.a.vpx_root), "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
     if path == "/api/update":
@@ -534,6 +552,12 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <button id="stop-btn" title="Stop the app (it also stops by itself a few minutes after you close this page)">Stop</button></header>
 <main>
 <div id="banner"></div>
+<details class="card" id="sw-box"><summary><h2 style="display:inline">Swap screens for a table</h2> <span class="small muted">show the FullDMD on the backglass screen, or the other way round</span></summary>
+ <p><label class="small">Table <select id="sw-table"><option value="">Choose a table</option></select></label></p>
+ <div id="sw-screens"></div>
+ <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use my normal screens</button> <button id="sw-launch">Launch</button></p>
+ <p class="small muted">Changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
+</details>
 <div class="card"><h2>Folders and options</h2>
  <div class="grid">
   <label>10.9 Tables folder <input type="text" id="s-tables"><span id="ok-tables" class="small"></span></label>
@@ -913,6 +937,35 @@ $('ml-btn').onclick = () => guard(async () => {
 $('ml-set').onclick = () => guard(async () => {
   if (confirm('Switch MediaLoop on in VPinballX.ini and rank it above Nixie? The file is backed up first.')) await mediaLoop('/api/medialoop-setup');
 });
+let SW = null, WANT = {};
+function drawScreens() {
+  if (!SW) { $('sw-screens').innerHTML = ''; $('sw-buttons').style.display = 'none'; return; }
+  const onIt = id => Object.keys(WANT).find(w => WANT[w] === id) || '';
+  $('sw-screens').innerHTML = SW.screens.map((s, i) => `<p>${esc(s.id)}${s.width ? ` <span class="muted small">${s.width}x${s.height}</span>` : ''}: ${s.playfield ? '<span class="muted">Playfield</span>'
+    : `<select class="sw-win" data-i="${i}"><option value="">Nothing</option>${SW.windows.map(w => `<option value="${w.id}" ${onIt(s.id) === w.id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>`}</p>`).join('')
+    + (SW.changed ? '<p class="small warn">This table has its own screens.</p>' : '<p class="small muted">This table uses your normal screens.</p>');
+  $('sw-screens').querySelectorAll('.sw-win').forEach(sel => sel.onchange = () => {
+    const id = SW.screens[Number(sel.dataset.i)].id, was = onIt(id), now = sel.value;
+    const from = now ? WANT[now] || '' : '';
+    if (was) WANT[was] = '';
+    if (now) { WANT[now] = id; if (was && from) WANT[was] = from; }   // taking what another screen shows swaps the two
+    drawScreens();
+  });
+  $('sw-buttons').style.display = '';
+}
+async function screensFor(path, body) {
+  const r = await api(path, body); SW = r.state; WANT = {};
+  SW.windows.forEach(w => WANT[w.id] = SW.now[w.id] || '');
+  drawScreens(); if (r.message) { banner(r.message, 'ok'); await refresh(); }
+}
+$('sw-box').ontoggle = () => { if ($('sw-box').open) guard(async () => {
+  const r = await api('/api/screens', {}), was = $('sw-table').value;
+  $('sw-table').innerHTML = '<option value="">Choose a table</option>' + r.tables.map(t => `<option ${t === was ? 'selected' : ''}>${esc(t)}</option>`).join('');
+}); };
+$('sw-table').onchange = () => guard(async () => { if (!$('sw-table').value) { SW = null; drawScreens(); return; } await screensFor('/api/screens', {table: $('sw-table').value}); });
+$('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: $('sw-table').value, want: WANT}));
+$('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: $('sw-table').value}));
+$('sw-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [$('sw-table').value]}); banner(r.message, 'ok'); });
 async function checkUpdate(byHand) {
   try {
     if (byHand) { $('chk-btn').disabled = true; $('upd').innerHTML = '<span class="muted">checking GitHub ...</span>'; }
