@@ -1268,6 +1268,11 @@ def self_test() -> None:
     import fitter_health
 
     fitter_health.self_test()
+    import fitter_lastrun
+    import fitter_popper
+
+    fitter_popper.self_test()
+    fitter_lastrun.self_test()
     import fitter_ui
 
     fitter_ui.self_test()

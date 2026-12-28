@@ -25,6 +25,8 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 
 - 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows, down to the media file for the table you pick
 - 🔀 **Screen Layout & Swapper**: set your screen defaults, or put the FullDMD on the backglass monitor (or the other way round) for one table
+- 🕹️ **PinUP Popper screens** drawn inside your monitors, with the ones Popper keeps on during play
+- 📜 **Last run**: which monitor each window really opened on and which files were missing, read from VPX's log
 - 🗂️ **Medias Checker**: finds what a table's `medias` folder is missing and copies it from PinUP Popper, for one table or all of them
 - 🎯 **DMD position found for you**: scans your tables and measures each one's own FullDMD video or picture, whatever its shape
 - 🎞️ **PuP packs, Popper media and backglass (B2S) art** are all measured
@@ -105,10 +107,15 @@ Choose a table at the top to see and change what its screens show, and to check 
   - a drop-down with what it shows: FullDMD / Score View, backglass, topper or nothing. Picking what another monitor
     shows swaps the two
   - what is saved now (and whether full screen or a window) and what your default is
-  - the file set for it in `medias` and in PinUP Popper, and what the table has for it
+  - the file set for it in `medias` and in PinUP Popper
+  - **Drawn by**: the plugin expected to draw it (from the table's files and priorities), and what it beats
 
   **Save for this table** writes the table's own `.ini` and resizes the DMD position to the new screen. **Use screen
   defaults** puts the table back, and **Undo last change** takes back the last save.
+- **Show PinUP Popper screens**: Popper's screens as dashed boxes inside your monitors. Those Popper keeps on while a
+  table runs are marked, per table. Popper's setup is only read.
+- **Last run**: the monitor each window opened on the last time VPX ran the table, what MediaLoop reports, PuP files
+  not found and plugin errors, from `vpinball.log`.
 - **Refresh table info**, next to the table picker, reads the table's files again.
 - **Check health**, next to it, lists that table's problems with **Show** and **Fix** (see [Health](#-health)).
 - **Medias Checker**: whether the table's `medias` folder has its playfield, backglass, FullDMD (`ScoreView`) and wheel
@@ -175,6 +182,7 @@ needs VPX 10.9 build 7447 or newer.
 | Two plugins with the same priority | Choose in VPX (F12) |
 | A PuP screen that is on but has nothing to show | Shows the B2S backglass instead, when the pack hides it; else add the files |
 | A `.nix` layout VPX will not load | Repairs the safe cases |
+| Popper starting VPX with other settings, or keeping a screen on over a VPX window | Change it in Popper |
 | Backglass art with no place for the DMD | Apply it under DMD Position |
 
 ---

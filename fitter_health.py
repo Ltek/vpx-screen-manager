@@ -6,6 +6,7 @@ Every fix changes only the table's own ``.ini`` and is recorded, so it can be un
 
 from __future__ import annotations
 
+import os
 import re
 from datetime import datetime
 from pathlib import Path
@@ -15,13 +16,14 @@ import fitter_b2s as b2s_art
 import fitter_ini as ini_file
 import fitter_media as media_files
 import fitter_medialoop as ml
+import fitter_popper as popper
 import fitter_screens as screens
 import vpx109_nix as nix
 import vpx109_pupdmd as pupdmd
 import vpx109_tableini as tableini
 import vpx_screen_manager as core
 
-KINDS = {"legacy": "10.8 window settings", "embedded": "Drawn inside the playfield", "screen": "FullDMD on the wrong screen", "window": "DMD window too small", "priority": "Wrong plugin draws a screen",
+KINDS = {"popper": "PinUP Popper", "legacy": "10.8 window settings", "embedded": "Drawn inside the playfield", "screen": "FullDMD on the wrong screen", "window": "DMD window too small", "priority": "Wrong plugin draws a screen",
          "tie": "Two plugins tied", "media": "PuP screen with nothing to show",
          "nix": ".nix layout", "art": "Backglass art with an empty DMD"}
 # VPX's own order when no settings file names one
@@ -70,6 +72,60 @@ def _nothing_to_show(folder: Path) -> list[tuple[str, int, str]]:
                    for m in stacked if rows[m][2] for p in media_files._files(media_files._child(pack, rows[m][2]))):
                 continue
             out.append((pack.name, n, found["missing"]))
+    return out
+
+
+DRAWS = {"pup": "the PuP pack", "nixie": "the .nix layout", "b2s": "the B2S backglass", "medialoop": "MediaLoop"}
+
+
+def drawn(tables: Path, folder: Path, root: str = "") -> dict[str, dict[str, str]]:
+    """``{window: {winner, others}}``: which plugin is expected to draw each window of this table, from the files it
+    has and the priorities in force."""
+    app_path = screens.global_ini(tables, root)
+    inis = screens.table_inis(folder)
+    if app_path is None or not inis:
+        return {}
+    settings = screens.merged(screens.read_ini(app_path), screens.read_ini(inis[0]))
+    media = core.window_media(folder)
+    on = settings.get("plugin.medialoop", {}).get("enable") == "1"
+    out = {}
+    for window in screens.WINDOWS:
+        have = sorted(_content(folder, window, media, on), key=lambda k: -_rank(settings, window, k))
+        if not have:
+            out[window] = {"winner": "", "others": ""}
+            continue
+        top = _rank(settings, window, have[0])
+        first = [k for k in have if _rank(settings, window, k) == top]
+        out[window] = {"winner": " or ".join(f"{DRAWS[k]} ({top})" for k in first),
+                       "others": ", ".join(f"{DRAWS[k]} ({_rank(settings, window, k)})" for k in have[len(first):])}
+    return out
+
+
+def check_popper(tables: Path, folders: list[Path], root: str, pinup: Path | None) -> list[dict[str, Any]]:
+    """Popper starting VPX with other settings, and Popper screens kept on over a window of VPX."""
+    app_path = screens.global_ini(tables, root)
+    if app_path is None or pinup is None:
+        return []
+    db = popper.Database(pinup, tables)
+    shown = popper.screens(pinup)
+    out, said = [], set()
+    for folder in folders:
+        inis = screens.table_inis(folder)
+        entry = next((e for e in db.entries(inis[0].stem) if e["new"]), None) if inis else None
+        if entry is None:
+            continue
+        why = popper.wrong_settings(entry["emu"], app_path, os.environ.get("APPDATA", ""))
+        if why and why not in said:
+            said.add(why)
+            out.append({"table": folder.name, "kind": "popper", "text": why, "fix": "", "windows": []})
+        if not entry["keep"]:
+            continue
+        rects = screens.window_rects(tables, folder, root)
+        for window, rect in rects.items():
+            over = [s["name"] for s in shown if s["num"] in entry["keep"] and popper.overlaps(s, rect)]
+            if over:
+                out.append({"table": folder.name, "kind": "popper", "fix": "", "windows": [window],
+                            "text": f"Popper keeps its {', '.join(over)} screen on during play, which can cover the {WINDOW_SHOWN[window]}."})
     return out
 
 
@@ -164,7 +220,7 @@ def check_nix(tables: Path, root: str = "") -> list[dict[str, Any]]:
     return out
 
 
-def check(tables: Path, root: str = "", only: str = "") -> list[dict[str, Any]]:
+def check(tables: Path, root: str = "", only: str = "", pinup: Path | None = None) -> list[dict[str, Any]]:
     if not tables.is_dir():
         raise ValueError("Set the Tables folder first.")
     out: list[dict[str, Any]] = []
@@ -177,6 +233,10 @@ def check(tables: Path, root: str = "", only: str = "") -> list[dict[str, Any]]:
         out += [i for i in check_nix(tables, root) if not only or i["table"] == only]
     except (OSError, ValueError) as exc:
         out.append({"table": "(all)", "kind": "nix", "text": f"The .nix layouts could not be checked: {exc}", "fix": ""})
+    try:
+        out += check_popper(tables, [p for p in core.table_folders(tables, []) if not only or p.name == only], root, pinup)
+    except (OSError, ValueError) as exc:
+        out.append({"table": "(all)", "kind": "popper", "text": f"PinUP Popper could not be checked: {exc}", "fix": "", "windows": []})
     return sorted(out, key=lambda i: i["table"].casefold())
 
 
@@ -278,6 +338,8 @@ def self_test() -> None:
                                             "Priority.B2S = 50\n", encoding="utf-8")
         (folder / "T.ini").write_bytes(b"[Backglass]\r\nBackglassDisplay = 1\r\nBackglassWndX = 0\r\n")
         got = {i["kind"]: i for i in check(tables)}
+        assert drawn(tables, folder)["Backglass"]["winner"].startswith("the B2S backglass (50)"), drawn(tables, folder)
+        assert "PuP pack" in drawn(tables, folder)["Backglass"]["others"]
         assert set(got) == {"legacy"} and got["legacy"]["windows"] == ["Backglass"], got  # the B2S draws: the empty PuP screen does not matter
         fix(tables, folder, "legacy")
         assert b"BackglassDisplay" not in (folder / "T.ini").read_bytes()

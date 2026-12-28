@@ -29,7 +29,9 @@ from urllib.parse import unquote, urlparse
 
 import fitter_health as health
 import fitter_ini as ini_file
+import fitter_lastrun as lastrun
 import fitter_media as media
+import fitter_popper as popper_app
 import fitter_medialoop as ml
 import fitter_screens as screens
 import fitter_selfupdate as upd
@@ -414,6 +416,32 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         skipped = [r["table"] for r in pick if r["table"] not in written]
         return {"message": f"Applied {len(written)} table(s): {len(done)} file(s) written, each backed up first."
                 + (f" Nothing written for {', '.join(skipped)}: no .vpx in the folder." if skipped else ""), "done": done}
+    if path == "/api/popper":  # Popper's screens and what stays on during play, for the layout
+        tables = Path(a.tables)
+        pinup = media.find_popper(tables, getattr(a, "popper_dir", "") or "")
+        db = popper_app.Database(pinup, tables)
+        name = str(body.get("table") or "")
+        folder = tables / name if name else None
+        if folder is not None and (folder.parent != tables or not folder.is_dir()):
+            raise ValueError("Choose a table.")
+        inis = screens.table_inis(folder) if folder else []
+        entries = db.entries(inis[0].stem) if inis else []
+        app_path = screens.global_ini(tables, a.vpx_root)
+        origins = {}
+        for s in (screens.screens(app_path, inis) if app_path else []):
+            m = re.search(r"\[(-?\d+), (-?\d+)\]$", s["id"])
+            if m:
+                origins[s["id"]] = [int(m[1]), int(m[2])]
+        first = next((e for e in entries if e["new"]), None)
+        return {"screens": popper_app.screens(pinup), "origins": origins, "keep": first["keep"] if first else db.default_keep(),
+                "tables": [{"emulator": e["emulator"], "new": e["new"], "own": e["own"],
+                            "keep": [popper_app.NAMES.get(n, f"Screen {n}") for n in e["keep"]],
+                            "warning": popper_app.wrong_settings(e["emu"], app_path, os.environ.get("APPDATA", "")) if app_path and e["new"] else ""} for e in entries]}
+    if path == "/api/last-run":
+        tables = Path(a.tables)
+        app_path = screens.global_ini(tables, a.vpx_root)
+        log = app_path.parent / "vpinball.log" if app_path else None
+        return {"log": str(log or ""), "run": lastrun.last_run(lastrun.read_log(log), str(body.get("table") or "")) if log else None}
     if path in ("/api/media", "/api/media-copy"):
         tables = Path(a.tables)
         if not tables.is_dir():
@@ -444,7 +472,7 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         message = screens.undo_normal(Path(a.tables), a.vpx_root)
         return {"message": message, "state": screens.normal_state(Path(a.tables), a.vpx_root)}
     if path == "/api/health":
-        return {"issues": health.check(Path(a.tables), a.vpx_root, str(body.get("table") or "")), "kinds": health.KINDS}
+        return {"issues": health.check(Path(a.tables), a.vpx_root, str(body.get("table") or ""), media.find_popper(Path(a.tables), getattr(a, "popper_dir", "") or "")), "kinds": health.KINDS}
     if path == "/api/health-fix":
         tables = Path(a.tables)
         done, failed = [], []
@@ -510,7 +538,8 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                 st.rows = [r for r in st.rows if r["table"] != name]
         pinup = media.find_popper(tables, getattr(a, "popper_dir", "") or "")
         return {"message": message, "state": {**screens.state(tables, folder, a.vpx_root), "media": core.window_media(folder),
-                                             "files": media.shown(folder, media.Popper(pinup))}}
+                                             "files": media.shown(folder, media.Popper(pinup)),
+                                             "drawn": health.drawn(tables, folder, a.vpx_root)}}
     if path == "/api/medialoop-setup":
         return {"message": ml.setup(Path(st.a.tables), st.a.vpx_root), "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
     if path == "/api/quit":
@@ -680,6 +709,8 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 #modal kbd{border:1px solid var(--border);border-radius:4px;padding:0 5px;font-size:11px;background:#0f131a}
 #hm .box{width:min(900px,94vw)}#hm .scr{position:relative}#hm .scr.bad{border-color:var(--err);border-width:3px}#hm .scr span,#hm .scr b{position:relative;z-index:1}
 .win{position:absolute;border:2px dashed var(--err);background:rgba(255,107,107,.15)}
+.scr{position:relative}.scr b,.scr>span{position:relative;z-index:1}.pp{position:absolute;box-sizing:border-box;border:2px dashed;pointer-events:none}
+.sw{display:inline-block;width:14px;height:10px;margin-right:6px;box-sizing:border-box}#lr-body ul{margin:4px 0;padding-left:18px}
 .files{overflow-wrap:anywhere;color:var(--muted);line-height:1.35;margin-top:4px;padding:0 4px}.files b{color:var(--fg);font-weight:600}
 </style></head><body>
 <header><div class="brand"><a href="https://github.com/Ltek" target="_blank" rel="noopener" title="LTek on GitHub"><img class="logo" alt="LTek" width="40" height="40" src="data:image/png;base64,__LOGO__"></a>
@@ -716,12 +747,15 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div class="small muted">Choose a table to see and change what its screens show, and to check its media.</div></div>
 <div class="card" id="th-box" style="display:none"><h2>Health</h2><div id="th-list"></div></div>
 <div class="card" id="sw-box"><h2>Screen Layout &amp; Swapper</h2> <div class="small muted" id="sw-caption">Your screens, left to right</div>
+ <label class="ck small"><input type="checkbox" id="pp-show"> Show PinUP Popper screens</label>
  <div id="sw-map"></div>
+ <p class="small" id="pp-note" style="margin:4px 0"></p>
  <div class="small" id="sw-off"></div>
  <p class="small" id="sw-state" style="margin:6px 0 0"></p>
  <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use screen defaults</button> <button id="sw-undo">Undo last change</button> <button id="sw-launch">Launch</button></p>
  <p class="small muted" style="margin-bottom:0">Choose under a screen what it shows; picking what another screen shows swaps the two. Saving changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
 </div>
+<div class="card" id="lr-box" style="display:none"><h2>Last run</h2> <span class="small muted">what VPX did the last time it ran this table (vpinball.log); press Refresh table info after playing</span><div id="lr-body"></div></div>
 <div class="card" id="mc-box"><h2>Medias Checker</h2> <div class="small muted">Is everything in the table's <b>medias</b> folder that VPX and MediaLoop show? What is missing but Popper has can be copied in. Popper's files are not changed, nothing is overwritten, and <b>Undo</b> is under Setup.</div>
  <p class="small" id="mc-popper"></p>
  <div class="row"><button id="mc-all">Check all tables</button><button class="primary" id="mc-copy" style="display:none">Copy all missing</button><span id="mc-busy" class="small muted"></span></div>
@@ -1173,6 +1207,51 @@ const nameOf = w => (SW_ALL.windows.find(x => x.id === w) || {name: w}).name;
 let SW_ALL = null;  // the screen defaults, shown before a table is chosen
 const shortName = id => id.replace(/ \[.*$/, '');
 const fileLines = f => !f ? '' : `<div class="files small"><div><b>medias:</b> ${esc(f.medias || 'none')}</div><div><b>Popper:</b> ${esc(f.popper || 'none')}</div></div>`;
+// PinUP Popper's screens, drawn inside the monitor they are on; those in the same spot share one box
+let PP = null;
+const PP_COLORS = ['#ffb020', '#3ddc97', '#ff5fa2', '#b98cff', '#40d0ff', '#ffe14d', '#ff7a45'];
+function popperOn(s) {
+  const out = {boxes: '', legend: ''}, o = PP && (PP.origins || {})[s.id];
+  if (!$('pp-show').checked || !o || !s.width) return out;
+  const groups = new Map();
+  (PP.screens || []).forEach(p => {
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+    if (cx < o[0] || cx >= o[0] + s.width || cy < o[1] || cy >= o[1] + s.height) return;
+    const key = [p.x, p.y, p.w, p.h].join();
+    groups.set(key, [...(groups.get(key) || []), p]);
+  });
+  [...groups.values()].forEach((list, i) => {
+    const p = list[0], color = PP_COLORS[i % PP_COLORS.length], kept = list.filter(x => (PP.keep || []).includes(x.num));
+    const inset = 2 + i * 3;
+    out.boxes += `<div class="pp" style="left:calc(${100 * (p.x - o[0]) / s.width}% + ${inset}px);top:calc(${100 * (p.y - o[1]) / s.height}% + ${inset}px);width:calc(${100 * p.w / s.width}% - ${2 * inset}px);height:calc(${100 * p.h / s.height}% - ${2 * inset}px);border-color:${color};opacity:${kept.length ? 1 : .55}"></div>`;
+    out.legend += `<div class="small"><span class="sw" style="border:2px dashed ${color}"></span>${esc(list.map(x => x.name).join(', '))} <span class="muted">${p.w}x${p.h}</span>${kept.length ? ` <span class="warn">on during play: ${esc(kept.map(x => x.name).join(', '))}</span>` : ''}</div>`;
+  });
+  return out;
+}
+function popperNote() {
+  if (!PP) { $('pp-note').innerHTML = ''; return; }
+  const t = (SW && PP.tables) || [];
+  const lines = t.map(e => `Popper, <b>${esc(e.emulator)}</b>: ${e.keep.length ? 'keeps ' + esc(e.keep.join(', ')) + ' on during play' : 'keeps none of its screens on during play'}${e.own ? ' (set for this game)' : ''}.`);
+  t.filter(e => e.warning).forEach(e => lines.push(`<span class="warn">${esc(e.warning)}</span>`));
+  if ($('pp-show').checked && !(PP.screens || []).length) lines.push('<span class="warn">PinUpPlayer.ini was not found: set the PinUP Popper folder under Setup.</span>');
+  $('pp-note').innerHTML = lines.join('<br>');
+}
+const loadPopper = async () => { PP = await api('/api/popper', SW ? {table: SW.table} : {}); drawScreens(); };
+async function loadLastRun() {
+  if (!SW) { $('lr-box').style.display = 'none'; return; }
+  const r = await api('/api/last-run', {table: SW.table}), run = r.run;
+  $('lr-box').style.display = '';
+  if (!run) { $('lr-body').innerHTML = `<p class="small muted">No run of this table is in ${esc(r.log || 'vpinball.log')}. Press Launch, then Refresh table info.</p>`; return; }
+  const mine = run.windows.map(w => {
+    const here = (SW.windows || []).filter(x => SW.now[x.id] === w.display).map(x => x.name);
+    return `<li>${w.width}x${w.height} window on <b>${esc(shortName(w.display))}</b>${here.length === 1 ? ` (set for ${esc(here[0])})` : ''}</li>`; }).join('');
+  const drew = Object.entries(run.drew).map(([w, who]) => `<li>${esc(nameOf(w))}: ${esc(who)}</li>`).join('');
+  const list = (title, items, count) => items.length ? `<p class="small warn" style="margin:6px 0 0">${title}${count > items.length ? ` (${count}, the first ${items.length})` : ''}:</p><ul class="small">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  $('lr-body').innerHTML = `<p class="small">${esc(run.when)}</p><ul class="small">${mine || '<li>No window is reported</li>'}${drew}</ul>`
+    + list('PuP files not found', run.missing, run.missing_count) + list('Empty PuP folders', run.empty, run.empty_count)
+    + list('Plugin errors', run.errors, run.errors.length)
+    + (run.sound ? '<p class="small warn">A sound device set in VPX was not found, so the default speakers were used.</p>' : '');
+}
 // one column per screen: the screen drawn to shape, then (for a table) what it shows and the files for it
 function drawScreens() {
   const src = SW || SW_ALL;
@@ -1187,14 +1266,16 @@ function drawScreens() {
     let under = '';
     if (SW && s.playfield) under = fileLines((SW.files || {}).Playfield);
     else if (SW) {
-      const media = w ? (SW.media || {})[w] || [] : [];
+      const d = w ? (SW.drawn || {})[w] : null;
       const mode = Object.keys(SW.now).filter(x => SW.now[x] === s.id).map(x => SW.modes[x]).join(', ');
       under = `<select class="sw-win" data-i="${i}"><option value="">Nothing</option>${SW.windows.map(x => `<option value="${x.id}" ${w === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
         <div class="small muted">Saved now: <b>${esc(list(SW.now, s.id))}</b>${mode ? ` (${esc(mode)})` : ''}<br>Default: <b>${esc(list(SW.normal, s.id))}</b></div>
         ${w ? fileLines((SW.files || {})[w]) : ''}
-        ${w ? `<div class="small ${media.length ? 'muted' : 'warn'}">${media.length ? 'This table has: ' + esc(media.join(', ')) : 'This table has nothing of its own for it'}</div>` : ''}`;
+        ${d ? (d.winner ? `<div class="small">Drawn by: <b>${esc(d.winner)}</b>${d.others ? `<span class="muted">, over ${esc(d.others)}</span>` : ''}</div>` : '<div class="small warn">This table has nothing of its own for it</div>') : ''}`;
     }
-    return `<div class="col" style="flex:${s.width || 1280} 1 210px"><div class="scr ${w || s.playfield ? '' : 'none'}" style="aspect-ratio:${s.width || 16}/${s.height || 9}"><b>${esc(shows)}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>${under}</div>`; }).join('');
+    const pop = popperOn(s);
+    return `<div class="col" style="flex:${s.width || 1280} 1 210px"><div class="scr ${w || s.playfield ? '' : 'none'}" style="aspect-ratio:${s.width || 16}/${s.height || 9}">${pop.boxes}<b>${esc(shows)}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>${pop.legend}${under}</div>`; }).join('');
+  popperNote();
   const off = src.windows.filter(x => !what[x.id] && !(SW && (SW.embedded || []).includes(x.id))).map(x => x.name);
   $('sw-off').textContent = off.length ? 'Off: ' + off.join(', ') : '';
   $('sw-state').innerHTML = !SW ? '' : SW.windows.some(x => (WANT[x.id] || '') !== (SW.now[x.id] || '')) ? '<span class="warn">Not saved yet.</span>'
@@ -1212,7 +1293,7 @@ function drawScreens() {
 async function screensFor(path, body) {
   const r = await api(path, body); SW = r.state; WANT = {}; SW_ALL = SW_ALL || SW;
   SW.windows.forEach(w => WANT[w.id] = SW.now[w.id] || '');
-  drawScreens(); if (r.message) { banner(r.message, 'ok'); await refresh(); }
+  drawScreens(); await loadPopper(); await loadLastRun(); if (r.message) { banner(r.message, 'ok'); await refresh(); }
 }
 let NW = {};
 function drawNormal() {
@@ -1263,6 +1344,8 @@ const copyMedia = items => guard(async () => {
 });
 $('mc-all').onclick = () => { MC_ALL = true; loadMedia(); };
 $('mc-copy').onclick = () => { const items = mcItems(); if (confirm(`Copy Popper's media into medias for ${items.length} table(s)? Nothing is overwritten.`)) copyMedia(items); };
+$('pp-show').checked = store.getItem('fitter-popper') === '1';
+$('pp-show').onchange = () => { store.setItem('fitter-popper', $('pp-show').checked ? '1' : ''); drawScreens(); };
 $('sw-refresh').onclick = () => guard(async () => {
   $('sw-refresh').disabled = true;
   try { await loadScreens(); if (MC_ALL || SWT) await loadMedia(); banner(SWT ? `Read ${SWT} again.` : 'Read your screens again.', 'ok'); }
@@ -1283,11 +1366,11 @@ $('sw-health').onclick = () => guard(async () => {
   $('sw-health').disabled = true;
   try { await checkTable(); } finally { $('sw-health').disabled = false; }
 });
-$('sw-none').onclick = () => { hideTableHealth(); SWT = ''; SW = null; MC = null; MC_ALL = false; store.setItem('fitter-swap-table', ''); $('sw-table').value = ''; drawScreens(); drawMedia(); loadScreens(); };
+$('sw-none').onclick = () => { hideTableHealth(); SWT = ''; SW = null; MC = null; MC_ALL = false; PP = null; $('lr-box').style.display = 'none'; store.setItem('fitter-swap-table', ''); $('sw-table').value = ''; drawScreens(); drawMedia(); loadScreens(); };
 const loadScreens = () => guard(async () => {
   const r = await api('/api/screens', {}); setNormal(r.state);
   picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; hideTableHealth(); MC_ALL = false; store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); loadMedia(); }));
-  if (SWT && r.tables.includes(SWT)) { await screensFor('/api/screens', {table: SWT}); loadMedia(); } else drawScreens();
+  if (SWT && r.tables.includes(SWT)) { await screensFor('/api/screens', {table: SWT}); loadMedia(); } else { drawScreens(); await loadPopper(); await loadLastRun(); }
 });
 let HL = [], HK = {}, HF = store.getItem('fitter-health') || '';
 const hlShown = () => HL.filter(x => !HF || x.kind === HF);

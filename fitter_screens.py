@@ -226,6 +226,25 @@ def normal_state(tables: Path, root_given: str = "") -> dict[str, Any]:
             "modes": {w: window_mode(app, w) for w in here}}
 
 
+def window_rects(tables: Path, folder: Path | None, root_given: str = "") -> dict[str, tuple[int, int, int, int]]:
+    """``{window: (x, y, width, height)}`` on the desktop, for a table (or, without one, your screen defaults)."""
+    app_path = global_ini(tables, root_given)
+    if app_path is None:
+        return {}
+    inis = table_inis(folder) if folder else []
+    eff = merged(read_ini(app_path), read_ini(inis[0]) if inis else {})
+    found = screens(app_path, inis)
+    out = {}
+    for window, sid in assignment(eff).items():
+        m = re.search(r"\[(-?\d+), (-?\d+)\]$", sid)
+        w, h = window_size(eff, window, found)
+        if not m or not w:
+            continue
+        dx, dy = (_int(_get(eff, window, "WndX")), _int(_get(eff, window, "WndY"))) if _get(eff, window, "FullScreen") == "0" else (0, 0)
+        out[window] = (int(m[1]) + dx, int(m[2]) + dy, w, h)
+    return out
+
+
 def state(tables: Path, folder: Path, root_given: str = "") -> dict[str, Any]:
     """For the page: the screens, and what each shows for this table now and normally."""
     app_path = global_ini(tables, root_given)

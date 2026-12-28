@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.28.49
+
+- **Last run**: what VPX did the last time it ran the chosen table: the monitor each window opened on, what MediaLoop
+  reports, PuP files not found and plugin errors.
+- **Drawn by** under each screen: the plugin expected to draw it, and what it beats.
+- **PinUP Popper**: **Show PinUP Popper screens** draws them inside your monitors; the screens Popper keeps on during
+  play are listed per table.
+- **Health** warns when Popper starts VPX with other settings than the app edits, or keeps a screen on over a VPX window.
+
 ## v2026.12.28.48
 
 - **Check health** next to the table picker lists the chosen table's problems, with **Show** and **Fix**.
