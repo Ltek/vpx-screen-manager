@@ -709,7 +709,9 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 #modal kbd{border:1px solid var(--border);border-radius:4px;padding:0 5px;font-size:11px;background:#0f131a}
 #hm .box{width:min(900px,94vw)}#hm .scr{position:relative}#hm .scr.bad{border-color:var(--err);border-width:3px}#hm .scr span,#hm .scr b{position:relative;z-index:1}
 .win{position:absolute;border:2px dashed var(--err);background:rgba(255,107,107,.15)}
-.scr{position:relative}.scr b,.scr>span{position:relative;z-index:1}.pp{position:absolute;box-sizing:border-box;border:2px dashed;pointer-events:none}
+.scr{position:relative}.scr b,.scr>span{position:relative;z-index:1}
+.scr>.badge{position:absolute;top:6px;left:6px;z-index:2;font-size:11px;font-weight:700;line-height:1.5;padding:0 8px;border-radius:10px;border:1px solid;background:var(--card)}
+.badge.default{color:var(--muted);border-color:var(--border)}.badge.swapped,.badge.changed{color:var(--warn);border-color:var(--warn)}.badge.unsaved{color:var(--accent);border-color:var(--accent)}.pp{position:absolute;box-sizing:border-box;border:2px dashed;pointer-events:none}
 .sw{display:inline-block;width:14px;height:10px;margin-right:6px;box-sizing:border-box}#lr-body ul{margin:4px 0;padding-left:18px}
 .files{overflow-wrap:anywhere;color:var(--muted);line-height:1.35;margin-top:4px;padding:0 4px}.files b{color:var(--fg);font-weight:600}
 </style></head><body>
@@ -1252,6 +1254,20 @@ async function loadLastRun() {
     + list('Plugin errors', run.errors, run.errors.length)
     + (run.sound ? '<p class="small warn">A sound device set in VPX was not found, so the default speakers were used.</p>' : '');
 }
+// the label in a screen's corner: how it differs from your screen defaults
+function badge(s, what, inside) {
+  if (!SW) return '';
+  const on = (map, id) => Object.keys(map).filter(w => map[w] === id).sort().join();
+  let kind = '';
+  if (s.playfield) { if (inside.length) kind = 'changed'; }
+  else if (on(what, s.id) !== on(SW.now, s.id)) kind = 'unsaved';
+  else if (on(what, s.id) === on(SW.normal, s.id)) kind = 'default';
+  else {  // swapped: what this screen shows came from a screen that now shows what this one had
+    const mine = on(what, s.id), was = on(SW.normal, s.id);
+    kind = SW.screens.some(o => o.id !== s.id && !o.playfield && mine && on(SW.normal, o.id) === mine && on(what, o.id) === was) ? 'swapped' : 'changed';
+  }
+  return kind ? `<span class="badge ${kind}">${{default: 'Default', swapped: 'Swapped', changed: 'Changed', unsaved: 'Not saved'}[kind]}</span>` : '';
+}
 // one column per screen: the screen drawn to shape, then (for a table) what it shows and the files for it
 function drawScreens() {
   const src = SW || SW_ALL;
@@ -1269,12 +1285,12 @@ function drawScreens() {
       const d = w ? (SW.drawn || {})[w] : null;
       const mode = Object.keys(SW.now).filter(x => SW.now[x] === s.id).map(x => SW.modes[x]).join(', ');
       under = `<select class="sw-win" data-i="${i}"><option value="">Nothing</option>${SW.windows.map(x => `<option value="${x.id}" ${w === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <div class="small muted">Saved now: <b>${esc(list(SW.now, s.id))}</b>${mode ? ` (${esc(mode)})` : ''}<br>Default: <b>${esc(list(SW.normal, s.id))}</b></div>
+        <div class="small muted">Saved now: <b>${esc(list(SW.now, s.id))}</b>${mode ? ` (${esc(mode)})` : ''}${list(SW.normal, s.id) !== list(what, s.id) ? `<br>Default: <b>${esc(list(SW.normal, s.id))}</b>` : ''}</div>
         ${w ? fileLines((SW.files || {})[w]) : ''}
         ${d ? (d.winner ? `<div class="small">Drawn by: <b>${esc(d.winner)}</b>${d.others ? `<span class="muted">, over ${esc(d.others)}</span>` : ''}</div>` : '<div class="small warn">This table has nothing of its own for it</div>') : ''}`;
     }
     const pop = popperOn(s);
-    return `<div class="col" style="flex:${s.width || 1280} 1 210px"><div class="scr ${w || s.playfield ? '' : 'none'}" style="aspect-ratio:${s.width || 16}/${s.height || 9}">${pop.boxes}<b>${esc(shows)}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>${pop.legend}${under}</div>`; }).join('');
+    return `<div class="col" style="flex:${s.width || 1280} 1 210px"><div class="scr ${w || s.playfield ? '' : 'none'}" style="aspect-ratio:${s.width || 16}/${s.height || 9}">${pop.boxes}${badge(s, what, inside)}<b>${esc(shows)}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>${pop.legend}${under}</div>`; }).join('');
   popperNote();
   const off = src.windows.filter(x => !what[x.id] && !(SW && (SW.embedded || []).includes(x.id))).map(x => x.name);
   $('sw-off').textContent = off.length ? 'Off: ' + off.join(', ') : '';

@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.28.51
+
+- Each screen on the layout has a label in its corner for the chosen table: **Default**, **Swapped**, **Changed** or
+  **Not saved**.
+
 ## v2026.12.28.50
 
 - The health check runs by itself each time you pick a table.
