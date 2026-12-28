@@ -21,7 +21,7 @@ import vpx109_pupdmd as pupdmd
 import vpx109_tableini as tableini
 import vpx_screen_manager as core
 
-KINDS = {"legacy": "10.8 window settings", "screen": "FullDMD on the wrong screen", "window": "DMD window too small", "priority": "Wrong plugin draws a screen",
+KINDS = {"legacy": "10.8 window settings", "embedded": "Drawn inside the playfield", "screen": "FullDMD on the wrong screen", "window": "DMD window too small", "priority": "Wrong plugin draws a screen",
          "tie": "Two plugins tied", "media": "PuP screen with nothing to show",
          "nix": ".nix layout", "art": "Backglass art with an empty DMD"}
 # VPX's own order when no settings file names one
@@ -89,6 +89,10 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
             named = tuple(w for w in screens.WINDOWS if any(k.casefold().startswith(f"[{w}]".casefold()) for k in keys))
             add("legacy", f"{ini.name} names a screen the 10.8 way, so VPX opens that window on the playfield.", "legacy", named)
             break
+    moved = screens.own_embedded(tables, folder, root)
+    if moved:
+        add("embedded", f"Its .ini draws {' and '.join(screens.LABELS[w] for w in moved)} inside the playfield, not on your screens.",
+            "embedded", tuple(moved))
     astray = screens.wrong_screen(tables, folder, root)[0]
     why = "" if astray else screens.small_window(tables, folder, root)[0]
     if astray:
@@ -160,17 +164,17 @@ def check_nix(tables: Path, root: str = "") -> list[dict[str, Any]]:
     return out
 
 
-def check(tables: Path, root: str = "") -> list[dict[str, Any]]:
+def check(tables: Path, root: str = "", only: str = "") -> list[dict[str, Any]]:
     if not tables.is_dir():
         raise ValueError("Set the Tables folder first.")
     out: list[dict[str, Any]] = []
-    for folder in core.table_folders(tables, []):
+    for folder in [p for p in core.table_folders(tables, []) if not only or p.name == only]:
         try:
             out += check_table(tables, folder, root)
         except (OSError, ValueError) as exc:  # one broken table does not stop the list
             out.append({"table": folder.name, "kind": "media", "text": f"Could not be checked: {exc}", "fix": ""})
     try:
-        out += check_nix(tables, root)
+        out += [i for i in check_nix(tables, root) if not only or i["table"] == only]
     except (OSError, ValueError) as exc:
         out.append({"table": "(all)", "kind": "nix", "text": f"The .nix layouts could not be checked: {exc}", "fix": ""})
     return sorted(out, key=lambda i: i["table"].casefold())
@@ -202,6 +206,8 @@ def fix(tables: Path, folder: Path, what: str, root: str = "") -> str:
     inis = screens.table_inis(folder)
     if not inis:
         raise ValueError(f"No .vpx file in {folder.name}.")
+    if what == "embedded":
+        return screens.unembed(tables, folder, root)
     if what == "window":
         return screens.fix_window(tables, folder, root)
     if what.startswith("nix:"):

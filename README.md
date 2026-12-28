@@ -110,6 +110,7 @@ Choose a table at the top to see and change what its screens show, and to check 
   **Save for this table** writes the table's own `.ini` and resizes the DMD position to the new screen. **Use screen
   defaults** puts the table back, and **Undo last change** takes back the last save.
 - **Refresh table info**, next to the table picker, reads the table's files again.
+- **Check health**, next to it, lists that table's problems with **Show** and **Fix** (see [Health](#-health)).
 - **Medias Checker**: whether the table's `medias` folder has its playfield, backglass, FullDMD (`ScoreView`) and wheel
   (and topper, when you have one), plus the optional sounds and pictures Popper has for it.
   - **Copy** brings a missing one over from `POPMedia`, named the way VPX expects. The FullDMD file comes from Popper's
@@ -166,6 +167,7 @@ needs VPX 10.9 build 7447 or newer.
 
 | Finds | Fix |
 |---|---|
+| A table `.ini` that draws the backglass or FullDMD inside the playfield | Puts them back on your screens |
 | A table `.ini` that names a screen the 10.8 way, so that window opens on the playfield | Removes those lines |
 | A FullDMD that a table puts on the backglass or playfield screen (a swap is left alone) | Puts it back on your FullDMD screen |
 | A DMD window smaller than its screen, which puts the DMD in the wrong place | Makes it the whole screen |

@@ -109,6 +109,37 @@ def assignment(ini: dict[str, dict[str, str]]) -> dict[str, str]:
     return {w: _get(ini, w, "Display") for w in WINDOWS if _get(ini, w, "Output") == "1" and _get(ini, w, "Display")}
 
 
+def embedded(ini: dict[str, dict[str, str]]) -> list[str]:
+    """The windows drawn inside the playfield instead of on a screen of their own (``...Output = 2``)."""
+    return [w for w in WINDOWS if _get(ini, w, "Output") == "2"]
+
+
+def own_embedded(tables: Path, folder: Path, root_given: str = "") -> list[str]:
+    """Windows this table's ``.ini`` moves into the playfield, though your screen default gives them their own screen."""
+    app_path = global_ini(tables, root_given)
+    inis = table_inis(folder)
+    if app_path is None or not inis:
+        return []
+    app, table = read_ini(app_path), read_ini(inis[0])
+    normal = assignment(app)
+    return [w for w in embedded(table) if w in normal]
+
+
+def unembed(tables: Path, folder: Path, root_given: str = "") -> str:
+    """Take the table's own lines for those windows out, so the screen default applies again."""
+    if ml.vpx_running():
+        raise ValueError("Close Visual Pinball X first: it writes the table's settings when it quits.")
+    moved = own_embedded(tables, folder, root_given)
+    if not moved:
+        return "Nothing is drawn inside the playfield."
+    was = ini_file.snapshot(table_inis(folder))
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    for ini in table_inis(folder):
+        edit_ini(ini, {}, {w: [w + k for k in ALL_KEYS] for w in moved}, stamp)
+    ini_file.record(folder, "Windows moved back out of the playfield", was)
+    return f"{folder.name}: {' and '.join(LABELS[w] for w in moved)} back on your screens."
+
+
 def window_size(ini: dict[str, dict[str, str]], window: str, found: list[dict[str, Any]]) -> tuple[int, int]:
     windowed = _get(ini, window, "FullScreen") == "0"
     w, h = (_int(_get(ini, window, k)) for k in (("Width", "Height") if windowed else ("FSWidth", "FSHeight")))
@@ -210,6 +241,7 @@ def state(tables: Path, folder: Path, root_given: str = "") -> dict[str, Any]:
     return {"table": folder.name, "screens": found, "windows": [{"id": w, "name": LABELS[w]} for w in WINDOWS],
             "now": here, "normal": normal, "changed": here != normal,
             "modes": {w: window_mode(merged(app, read_ini(inis[0])), w) for w in here},
+            "embedded": embedded(merged(app, read_ini(inis[0]))),
             "undo": (ini_file.history(folder) or [{}])[-1].get("what", "")}
 
 
@@ -419,6 +451,20 @@ def undo_normal(tables: Path, root_given: str = "") -> str:
 
 def self_test() -> None:
     import tempfile
+
+    with tempfile.TemporaryDirectory() as td:  # a table that draws its windows inside the playfield
+        root = Path(td) / "VPX"
+        folder = root / "Tables" / "E"
+        folder.mkdir(parents=True)
+        (root / "Settings" / "10.9").mkdir(parents=True)
+        (root / "VPinballX_BGFX64.exe").write_bytes(b"x")
+        (folder / "E.vpx").write_bytes(b"x")
+        (root / "Settings" / "10.9" / "VPinballX.ini").write_text("[Backglass]\nBackglassOutput = 1\nBackglassDisplay = B [2560, 0]\n", encoding="utf-8")
+        (folder / "E.ini").write_bytes(b"[Backglass]\r\nBackglassOutput = 2\r\nBackglassWndX = 1810\r\n[Plugin.B2S]\r\nEnable = 1\r\n")
+        assert state(root / "Tables", folder)["embedded"] == ["Backglass"] and own_embedded(root / "Tables", folder) == ["Backglass"]
+        unembed(root / "Tables", folder)
+        assert (folder / "E.ini").read_bytes() == b"[Backglass]\r\n[Plugin.B2S]\r\nEnable = 1\r\n"
+        assert state(root / "Tables", folder)["now"] == {"Backglass": "B [2560, 0]"} and not own_embedded(root / "Tables", folder)
 
     with tempfile.TemporaryDirectory() as td:
         root = Path(td) / "VPX"

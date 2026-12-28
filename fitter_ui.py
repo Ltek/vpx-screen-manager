@@ -444,7 +444,7 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         message = screens.undo_normal(Path(a.tables), a.vpx_root)
         return {"message": message, "state": screens.normal_state(Path(a.tables), a.vpx_root)}
     if path == "/api/health":
-        return {"issues": health.check(Path(a.tables), a.vpx_root), "kinds": health.KINDS}
+        return {"issues": health.check(Path(a.tables), a.vpx_root, str(body.get("table") or "")), "kinds": health.KINDS}
     if path == "/api/health-fix":
         tables = Path(a.tables)
         done, failed = [], []
@@ -712,8 +712,9 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 </div>
 <div id="tab-screens" style="display:none">
-<div class="card"><p style="margin:0">Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span> <button id="sw-refresh" title="Read the table's files again: after you change them, or after playing it">Refresh table info</button> <button id="sw-none">No table</button></p>
+<div class="card"><p style="margin:0">Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span> <button id="sw-refresh" title="Read the table's files again: after you change them, or after playing it">Refresh table info</button> <button id="sw-health">Check health</button> <button id="sw-none">No table</button></p>
  <div class="small muted">Choose a table to see and change what its screens show, and to check its media.</div></div>
+<div class="card" id="th-box" style="display:none"><h2>Health</h2><div id="th-list"></div></div>
 <div class="card" id="sw-box"><h2>Screen Layout &amp; Swapper</h2> <div class="small muted" id="sw-caption">Your screens, left to right</div>
  <div id="sw-map"></div>
  <div class="small" id="sw-off"></div>
@@ -1181,7 +1182,8 @@ function drawScreens() {
   const list = (map, id) => Object.keys(map).filter(w => map[w] === id).map(nameOf).join(', ') || 'Nothing';
   $('sw-caption').textContent = SW ? `Your screens, left to right, for ${SW.table}` : 'Your screens, left to right, by default. Choose a table above to change what they show for it.';
   $('sw-map').innerHTML = src.screens.map((s, i) => {
-    const w = s.playfield ? '' : onIt(s.id), shows = s.playfield ? 'Playfield' : w ? nameOf(w) : 'Nothing';
+    const w = s.playfield ? '' : onIt(s.id), inside = SW ? (SW.embedded || []).filter(x => !what[x]) : [];
+    const shows = s.playfield ? ['Playfield', ...inside.map(x => nameOf(x) + ' (inside)')].join(' + ') : w ? nameOf(w) : 'Nothing';
     let under = '';
     if (SW && s.playfield) under = fileLines((SW.files || {}).Playfield);
     else if (SW) {
@@ -1193,7 +1195,7 @@ function drawScreens() {
         ${w ? `<div class="small ${media.length ? 'muted' : 'warn'}">${media.length ? 'This table has: ' + esc(media.join(', ')) : 'This table has nothing of its own for it'}</div>` : ''}`;
     }
     return `<div class="col" style="flex:${s.width || 1280} 1 210px"><div class="scr ${w || s.playfield ? '' : 'none'}" style="aspect-ratio:${s.width || 16}/${s.height || 9}"><b>${esc(shows)}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>${under}</div>`; }).join('');
-  const off = src.windows.filter(x => !what[x.id]).map(x => x.name);
+  const off = src.windows.filter(x => !what[x.id] && !(SW && (SW.embedded || []).includes(x.id))).map(x => x.name);
   $('sw-off').textContent = off.length ? 'Off: ' + off.join(', ') : '';
   $('sw-state').innerHTML = !SW ? '' : SW.windows.some(x => (WANT[x.id] || '') !== (SW.now[x.id] || '')) ? '<span class="warn">Not saved yet.</span>'
     : SW.changed ? '<span class="warn">This table has its own screens.</span>' : '<span class="muted">This table uses your screen defaults.</span>';
@@ -1266,10 +1268,25 @@ $('sw-refresh').onclick = () => guard(async () => {
   try { await loadScreens(); if (MC_ALL || SWT) await loadMedia(); banner(SWT ? `Read ${SWT} again.` : 'Read your screens again.', 'ok'); }
   finally { $('sw-refresh').disabled = false; }
 });
-$('sw-none').onclick = () => { SWT = ''; SW = null; MC = null; MC_ALL = false; store.setItem('fitter-swap-table', ''); $('sw-table').value = ''; drawScreens(); drawMedia(); loadScreens(); };
+// the chosen table's problems, listed under the picker
+async function checkTable() {
+  const r = await api('/api/health', {table: SWT}), list = r.issues || [];
+  $('th-box').style.display = '';
+  $('th-list').innerHTML = list.length ? '<table><tbody>' + list.map((x, i) => `<tr><td>${esc(x.text)}</td><td style="white-space:nowrap"><button class="th-show" data-i="${i}">Show</button> ${x.fix ? `<button class="th-fix primary" data-i="${i}">Fix</button>` : ''}</td></tr>`).join('') + '</tbody></table>'
+    : `<p class="ok">No problems found for ${esc(SWT)}.</p>`;
+  $('th-list').querySelectorAll('.th-show').forEach(b => b.onclick = () => showProblem(list[Number(b.dataset.i)]));
+  $('th-list').querySelectorAll('.th-fix').forEach(b => b.onclick = () => fixHealth([list[Number(b.dataset.i)]]));
+}
+const hideTableHealth = () => { $('th-box').style.display = 'none'; $('th-list').innerHTML = ''; };
+$('sw-health').onclick = () => guard(async () => {
+  if (!SWT) { banner('Choose a table first.', 'warn'); return; }
+  $('sw-health').disabled = true;
+  try { await checkTable(); } finally { $('sw-health').disabled = false; }
+});
+$('sw-none').onclick = () => { hideTableHealth(); SWT = ''; SW = null; MC = null; MC_ALL = false; store.setItem('fitter-swap-table', ''); $('sw-table').value = ''; drawScreens(); drawMedia(); loadScreens(); };
 const loadScreens = () => guard(async () => {
   const r = await api('/api/screens', {}); setNormal(r.state);
-  picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; MC_ALL = false; store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); loadMedia(); }));
+  picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; hideTableHealth(); MC_ALL = false; store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); loadMedia(); }));
   if (SWT && r.tables.includes(SWT)) { await screensFor('/api/screens', {table: SWT}); loadMedia(); } else drawScreens();
 });
 let HL = [], HK = {}, HF = store.getItem('fitter-health') || '';
@@ -1292,7 +1309,8 @@ const loadHealth = () => guard(async () => {
   $('hl-busy').textContent = 'Checking your tables ...';
   try { const r = await api('/api/health'); HL = r.issues || []; HK = r.kinds || {}; drawHealth(); } finally { $('hl-busy').textContent = ''; }
 });
-const fixHealth = items => guard(async () => { const r = await api('/api/health-fix', {items}); banner(r.message, 'ok'); await refresh(); loadHealth(); });
+const fixHealth = items => guard(async () => { const r = await api('/api/health-fix', {items}); banner(r.message, 'ok'); await refresh(); loadHealth();
+  if (SWT && $('th-box').style.display !== 'none') { await screensFor('/api/screens', {table: SWT}); await checkTable(); } });
 // the screens, with the one a problem is about marked, and the window on it drawn to scale
 let HM = null;
 const closeProblem = () => { $('hm').style.display = 'none'; HM = null; };
@@ -1302,7 +1320,7 @@ function problemMap(x, st) {
   const known = id => st.screens.some(s => s.id === id);
   // where each window of the table really opens: a screen VPX does not know means the playfield
   const where = {}; Object.keys(st.now).forEach(w => where[w] = known(st.now[w]) ? st.now[w] : playfield && playfield.id);
-  if (x.kind === 'legacy') wins.forEach(w => where[w] = playfield && playfield.id);
+  if (x.kind === 'legacy' || x.kind === 'embedded') wins.forEach(w => where[w] = playfield && playfield.id);
   const bad = wins.map(w => where[w]).filter(Boolean);
   $('hm-map').innerHTML = st.screens.map(s => {
     const on = Object.keys(where).filter(w => where[w] === s.id);

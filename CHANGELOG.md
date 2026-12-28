@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.28.48
+
+- **Check health** next to the table picker lists the chosen table's problems, with **Show** and **Fix**.
+- Health finds a table whose `.ini` draws the backglass or FullDMD inside the playfield; **Fix** puts them back on your
+  screens. The layout says so too, instead of "Nothing".
+
 ## v2026.12.27.47
 
 - **Screens**: the layout and the swapper are one section, with each screen's choice and files under its picture.
