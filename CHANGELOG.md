@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.28.50
+
+- The health check runs by itself each time you pick a table.
+- It finds a VPMU game whose `.nix` is made for another screen size (so no DMD shows), or that needs one and has none.
+  **Fix** writes it, keeping the old one, with Undo.
+
 ## v2026.12.28.49
 
 - **Last run**: what VPX did the last time it ran the chosen table: the monitor each window opened on, what MediaLoop

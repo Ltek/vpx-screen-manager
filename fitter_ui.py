@@ -1293,7 +1293,7 @@ function drawScreens() {
 async function screensFor(path, body) {
   const r = await api(path, body); SW = r.state; WANT = {}; SW_ALL = SW_ALL || SW;
   SW.windows.forEach(w => WANT[w.id] = SW.now[w.id] || '');
-  drawScreens(); await loadPopper(); await loadLastRun(); if (r.message) { banner(r.message, 'ok'); await refresh(); }
+  drawScreens(); await loadPopper(); await loadLastRun(); await checkTable(); if (r.message) { banner(r.message, 'ok'); await refresh(); }
 }
 let NW = {};
 function drawNormal() {
@@ -1353,8 +1353,11 @@ $('sw-refresh').onclick = () => guard(async () => {
 });
 // the chosen table's problems, listed under the picker
 async function checkTable() {
-  const r = await api('/api/health', {table: SWT}), list = r.issues || [];
-  $('th-box').style.display = '';
+  const name = SWT;
+  if (!name) return;
+  $('th-box').style.display = ''; $('th-list').innerHTML = '<p class="small muted">Checking ...</p>';
+  const r = await api('/api/health', {table: name}), list = r.issues || [];
+  if (name !== SWT) return;
   $('th-list').innerHTML = list.length ? '<table><tbody>' + list.map((x, i) => `<tr><td>${esc(x.text)}</td><td style="white-space:nowrap"><button class="th-show" data-i="${i}">Show</button> ${x.fix ? `<button class="th-fix primary" data-i="${i}">Fix</button>` : ''}</td></tr>`).join('') + '</tbody></table>'
     : `<p class="ok">No problems found for ${esc(SWT)}.</p>`;
   $('th-list').querySelectorAll('.th-show').forEach(b => b.onclick = () => showProblem(list[Number(b.dataset.i)]));
@@ -1393,7 +1396,7 @@ const loadHealth = () => guard(async () => {
   try { const r = await api('/api/health'); HL = r.issues || []; HK = r.kinds || {}; drawHealth(); } finally { $('hl-busy').textContent = ''; }
 });
 const fixHealth = items => guard(async () => { const r = await api('/api/health-fix', {items}); banner(r.message, 'ok'); await refresh(); loadHealth();
-  if (SWT && $('th-box').style.display !== 'none') { await screensFor('/api/screens', {table: SWT}); await checkTable(); } });
+  if (SWT && SW) await screensFor('/api/screens', {table: SWT}); });
 // the screens, with the one a problem is about marked, and the window on it drawn to scale
 let HM = null;
 const closeProblem = () => { $('hm').style.display = 'none'; HM = null; };

@@ -207,10 +207,84 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
     return out
 
 
-def check_nix(tables: Path, root: str = "") -> list[dict[str, Any]]:
+# the size of the game's screen, by VPMU ROM set: Stern SPIKE 2 (VPMU's list of games), Spooky's (spooky.c), and the
+# kits VPMU's README names
+SPIKE2 = ("aero_", "aiq_", "beastie_", "beatles_", "bksor_", "bm66_", "dnd_", "dpool_", "ehoh_", "ff_", "godzilla_", "gotg_", "iron_",
+          "jaws_", "jb007_", "jb60_", "jpark_", "jw_", "kkong_", "lz_", "mando_", "mtlr_", "munsters_", "rush_", "stle_", "stp_",
+          "swars_", "tmnt_", "uxm_", "venom_")
+LCD = {**{k: (1360, 768) for k in SPIKE2},
+       **{k: (1280, 720) for k in ("evildead_", "scooby_", "halloween_", "ultraman_", "beetlejuice_", "tcm_", "looney_")},
+       "whirltc_": (1280, 390), "fh2_": (1280, 390), "totanr_": (1920, 445)}
+
+
+def lcd_size(folder: Path) -> tuple[int, int] | None:
+    """The screen size of the VPMU game in this folder, from its ROM set; None when it is not known."""
+    roms = folder / "pinmame" / "roms"
+    names = [p.stem.casefold() for p in roms.iterdir() if p.suffix.casefold() in (".zip", ".7z") or p.is_dir()] if roms.is_dir() else []
+    return next((size for name in names for k, size in LCD.items() if name.startswith(k)), None)
+
+
+def _shows(path: Path, size: tuple[int, int]) -> bool:
+    result = nix.check_text(path.read_text(encoding="utf-8", errors="replace"))
+    return result["ok"] and any(v["type"] == "Screen" and v.get("size") and size[0] * v["size"][1] == v["size"][0] * size[1]
+                                for layout in result["layouts"] if layout["target"] == "ScoreView" for v in layout["visuals"])
+
+
+def check_lcd(tables: Path, folder: Path, root: str = "") -> list[dict[str, Any]]:
+    """A VPMU game whose screen stays blank: its .nix is for another size, or it needs one and has none."""
+    size = lcd_size(folder)
+    app_path = screens.global_ini(tables, root)
+    inis = screens.table_inis(folder)
+    if size is None or app_path is None or not inis:
+        return []
+    settings = screens.merged(screens.read_ini(app_path), screens.read_ini(inis[0]))
+    if settings.get("scoreview", {}).get("scoreviewoutput") == "0":
+        return []
+    found = next((p for p in (inis[0].with_suffix(".nix"), folder / f"{folder.name}.nix") if p.is_file()), None)
+    if (found is not None and _shows(found, size)) or (found is None and size[0] * 9 == size[1] * 16):
+        return []
+    why = (f"{found.name} is for another size than the game's screen ({size[0]}x{size[1]}), so no DMD is shown." if found
+           else f"The game's screen is {size[0]}x{size[1]}, which needs a .nix: without it no DMD is shown.")
+    return [{"table": folder.name, "kind": "nix", "text": why, "fix": "lcd", "windows": ["ScoreView"]}]
+
+
+def fix_lcd(tables: Path, folder: Path, root: str = "") -> str:
+    """Write ``<table>.nix`` with the game's screen filling the DMD screen; the old one is kept."""
+    size = lcd_size(folder)
+    if size is None or not check_lcd(tables, folder, root):
+        raise ValueError("There is nothing to repair there any more.")
+    w, h = size
+    text = "".join(line + "\r\n" for line in (
+        "- ScoreView", f"\tWidth: {w}", f"\tHeight: {h}", "\tFit: Contain", "\tVisuals:", "\t\t- Screen:",
+        f"\t\t\tRect: [0, 0, {w}, {h}]", f"\t\t\tSize: [{w}, {h}]", "\t\t\tStyle: LCD", "\t\t\tSrc: ctrl://VPMU/display?id=0"))
+    target = screens.table_inis(folder)[0].with_suffix(".nix")
+    keep = None
+    if target.is_file():
+        keep = folder / screens.BACKUP_DIR / f"screens-{datetime.now().strftime('%Y%m%d-%H%M%S')}" / target.name
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        keep.write_bytes(target.read_bytes())
+    ini_file.write(target, text.encode("utf-8"))
+    ini_file.record(folder, "Game screen layout (.nix) written", {}, made=[] if keep else [target], replaced=[(target, keep)] if keep else [])
+    return f"{folder.name}: wrote {target.name} for a {w}x{h} screen."
+
+
+class _OneFolder:
+    """A Tables folder holding only one table, for a quick look at that table's layouts."""
+
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+
+    def is_dir(self) -> bool:
+        return True
+
+    def iterdir(self) -> Any:
+        return iter([self.folder])
+
+
+def check_nix(tables: Path, root: str = "", only: str = "") -> list[dict[str, Any]]:
     """What VPX will not load, or only partly, of the .nix layouts, and B2S art squeezed into a small DMD window."""
     out = []
-    for it in nix.review(tables, screens.global_ini(tables, root))["items"]:
+    for it in nix.review(_OneFolder(tables / only) if only else tables, screens.global_ini(tables, root))["items"]:
         if it["status"] == "ok" and not it["fix"]:
             continue
         name = Path(it["file"]).name
@@ -226,11 +300,11 @@ def check(tables: Path, root: str = "", only: str = "", pinup: Path | None = Non
     out: list[dict[str, Any]] = []
     for folder in [p for p in core.table_folders(tables, []) if not only or p.name == only]:
         try:
-            out += check_table(tables, folder, root)
+            out += check_table(tables, folder, root) + check_lcd(tables, folder, root)
         except (OSError, ValueError) as exc:  # one broken table does not stop the list
             out.append({"table": folder.name, "kind": "media", "text": f"Could not be checked: {exc}", "fix": ""})
     try:
-        out += [i for i in check_nix(tables, root) if not only or i["table"] == only]
+        out += check_nix(tables, root, only)
     except (OSError, ValueError) as exc:
         out.append({"table": "(all)", "kind": "nix", "text": f"The .nix layouts could not be checked: {exc}", "fix": ""})
     try:
@@ -270,6 +344,8 @@ def fix(tables: Path, folder: Path, what: str, root: str = "") -> str:
         return screens.unembed(tables, folder, root)
     if what == "window":
         return screens.fix_window(tables, folder, root)
+    if what == "lcd":
+        return fix_lcd(tables, folder, root)
     if what.startswith("nix:"):
         return fix_nix(tables, folder, what[4:], root)
     was = ini_file.snapshot(inis)
@@ -340,7 +416,18 @@ def self_test() -> None:
         got = {i["kind"]: i for i in check(tables)}
         assert drawn(tables, folder)["Backglass"]["winner"].startswith("the B2S backglass (50)"), drawn(tables, folder)
         assert "PuP pack" in drawn(tables, folder)["Backglass"]["others"]
-        assert set(got) == {"legacy"} and got["legacy"]["windows"] == ["Backglass"], got  # the B2S draws: the empty PuP screen does not matter
+        assert set(got) == {"legacy"} and got["legacy"]["windows"] == ["Backglass"], got
+        (folder / "pinmame" / "roms").mkdir(parents=True)
+        (folder / "pinmame" / "roms" / "evildead_261030.zip").write_bytes(b"x")
+        assert not check_lcd(tables, folder)  # 16:9 without a .nix: VPX's own layout does it
+        wrong = "- ScoreView\n\tWidth: 1360\n\tHeight: 768\n\tVisuals:\n\t\t- Screen:\n\t\t\tRect: [0,0,1360,768]\n\t\t\tStyle: LCD\n\t\t\tSize: [1360, 768]\n\t\t\tSrc: ctrl://VPMU/display?id=0\n"
+        (folder / "T.nix").write_text(wrong, encoding="utf-8")
+        assert "another size" in check_lcd(tables, folder)[0]["text"], check_lcd(tables, folder)
+        fix(tables, folder, "lcd")
+        assert not check_lcd(tables, folder) and "Size: [1280, 720]" in (folder / "T.nix").read_text()
+        ini_file.undo(folder)
+        assert (folder / "T.nix").read_text() == wrong
+        (folder / "T.nix").unlink()  # the B2S draws: the empty PuP screen does not matter
         fix(tables, folder, "legacy")
         assert b"BackglassDisplay" not in (folder / "T.ini").read_bytes()
         (pref / "VPinballX.ini").write_text("[Backglass]\nBackglassOutput = 1\nBackglassDisplay = B [2560, 0]\n"
