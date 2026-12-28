@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.28.52
+
+- One legend for the PinUP Popper screens, above the layout, with its own color for each box.
+- No **Default** label on a screen that is unchanged.
+
 ## v2026.12.28.51
 
 - Each screen on the layout has a label in its corner for the chosen table: **Default**, **Swapped**, **Changed** or

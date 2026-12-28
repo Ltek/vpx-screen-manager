@@ -104,7 +104,7 @@ after you close the page.
 Choose a table at the top to see and change what its screens show, and to check its media.
 
 - **Screen Layout & Swapper**: your monitors left to right, drawn to shape. For the chosen table, under each monitor:
-  - a label in its corner: **Default**, **Swapped**, **Changed** or **Not saved**
+  - a label in its corner: **Swapped**, **Changed** or **Not saved** when it differs from your default
   - a drop-down with what it shows: FullDMD / Score View, backglass, topper or nothing. Picking what another monitor
     shows swaps the two
   - what is saved now (and whether full screen or a window) and what your default is

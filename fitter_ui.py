@@ -711,8 +711,8 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 .win{position:absolute;border:2px dashed var(--err);background:rgba(255,107,107,.15)}
 .scr{position:relative}.scr b,.scr>span{position:relative;z-index:1}
 .scr>.badge{position:absolute;top:6px;left:6px;z-index:2;font-size:11px;font-weight:700;line-height:1.5;padding:0 8px;border-radius:10px;border:1px solid;background:var(--card)}
-.badge.default{color:var(--muted);border-color:var(--border)}.badge.swapped,.badge.changed{color:var(--warn);border-color:var(--warn)}.badge.unsaved{color:var(--accent);border-color:var(--accent)}.pp{position:absolute;box-sizing:border-box;border:2px dashed;pointer-events:none}
-.sw{display:inline-block;width:14px;height:10px;margin-right:6px;box-sizing:border-box}#lr-body ul{margin:4px 0;padding-left:18px}
+.badge.swapped,.badge.changed{color:var(--warn);border-color:var(--warn)}.badge.unsaved{color:var(--accent);border-color:var(--accent)}.pp{position:absolute;box-sizing:border-box;border:2px dashed;pointer-events:none}
+.sw{display:inline-block;width:14px;height:10px;margin-right:6px;box-sizing:border-box}#pp-legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0 0}#lr-body ul{margin:4px 0;padding-left:18px}
 .files{overflow-wrap:anywhere;color:var(--muted);line-height:1.35;margin-top:4px;padding:0 4px}.files b{color:var(--fg);font-weight:600}
 </style></head><body>
 <header><div class="brand"><a href="https://github.com/Ltek" target="_blank" rel="noopener" title="LTek on GitHub"><img class="logo" alt="LTek" width="40" height="40" src="data:image/png;base64,__LOGO__"></a>
@@ -750,6 +750,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <div class="card" id="th-box" style="display:none"><h2>Health</h2><div id="th-list"></div></div>
 <div class="card" id="sw-box"><h2>Screen Layout &amp; Swapper</h2> <div class="small muted" id="sw-caption">Your screens, left to right</div>
  <label class="ck small"><input type="checkbox" id="pp-show"> Show PinUP Popper screens</label>
+ <div id="pp-legend" class="small"></div>
  <div id="sw-map"></div>
  <p class="small" id="pp-note" style="margin:4px 0"></p>
  <div class="small" id="sw-off"></div>
@@ -1211,24 +1212,32 @@ const shortName = id => id.replace(/ \[.*$/, '');
 const fileLines = f => !f ? '' : `<div class="files small"><div><b>medias:</b> ${esc(f.medias || 'none')}</div><div><b>Popper:</b> ${esc(f.popper || 'none')}</div></div>`;
 // PinUP Popper's screens, drawn inside the monitor they are on; those in the same spot share one box
 let PP = null;
-const PP_COLORS = ['#ffb020', '#3ddc97', '#ff5fa2', '#b98cff', '#40d0ff', '#ffe14d', '#ff7a45'];
-function popperOn(s) {
-  const out = {boxes: '', legend: ''}, o = PP && (PP.origins || {})[s.id];
-  if (!$('pp-show').checked || !o || !s.width) return out;
-  const groups = new Map();
-  (PP.screens || []).forEach(p => {
-    const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-    if (cx < o[0] || cx >= o[0] + s.width || cy < o[1] || cy >= o[1] + s.height) return;
-    const key = [p.x, p.y, p.w, p.h].join();
-    groups.set(key, [...(groups.get(key) || []), p]);
-  });
-  [...groups.values()].forEach((list, i) => {
-    const p = list[0], color = PP_COLORS[i % PP_COLORS.length], kept = list.filter(x => (PP.keep || []).includes(x.num));
-    const inset = 2 + i * 3;
-    out.boxes += `<div class="pp" style="left:calc(${100 * (p.x - o[0]) / s.width}% + ${inset}px);top:calc(${100 * (p.y - o[1]) / s.height}% + ${inset}px);width:calc(${100 * p.w / s.width}% - ${2 * inset}px);height:calc(${100 * p.h / s.height}% - ${2 * inset}px);border-color:${color};opacity:${kept.length ? 1 : .55}"></div>`;
-    out.legend += `<div class="small"><span class="sw" style="border:2px dashed ${color}"></span>${esc(list.map(x => x.name).join(', '))} <span class="muted">${p.w}x${p.h}</span>${kept.length ? ` <span class="warn">on during play: ${esc(kept.map(x => x.name).join(', '))}</span>` : ''}</div>`;
+const PP_COLORS = ['#ffb020', '#3ddc97', '#ff5fa2', '#b98cff', '#40d0ff', '#ffe14d', '#ff7a45', '#8fd14f', '#d9a066', '#7f9cff', '#ffffff'];
+// every box once, over all monitors, each with its own color, so one legend above the screens explains them all
+function popperGroups() {
+  const src = SW || SW_ALL, out = [];
+  if (!PP || !src || !$('pp-show').checked) return out;
+  src.screens.forEach(s => {
+    const o = (PP.origins || {})[s.id];
+    if (!o || !s.width) return;
+    const groups = new Map();
+    (PP.screens || []).forEach(p => {
+      const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+      if (cx < o[0] || cx >= o[0] + s.width || cy < o[1] || cy >= o[1] + s.height) return;
+      const key = [p.x, p.y, p.w, p.h].join();
+      groups.set(key, [...(groups.get(key) || []), p]);
+    });
+    [...groups.values()].forEach((list, i) => out.push({screen: s, o, i, list, color: PP_COLORS[out.length % PP_COLORS.length],
+      kept: list.filter(x => (PP.keep || []).includes(x.num))}));
   });
   return out;
+}
+function popperBoxes(groups, s) {
+  return groups.filter(g => g.screen.id === s.id).map(g => { const p = g.list[0], inset = 2 + g.i * 3;
+    return `<div class="pp" style="left:calc(${100 * (p.x - g.o[0]) / s.width}% + ${inset}px);top:calc(${100 * (p.y - g.o[1]) / s.height}% + ${inset}px);width:calc(${100 * p.w / s.width}% - ${2 * inset}px);height:calc(${100 * p.h / s.height}% - ${2 * inset}px);border-color:${g.color};opacity:${g.kept.length ? 1 : .55}"></div>`; }).join('');
+}
+function popperLegend(groups) {
+  $('pp-legend').innerHTML = groups.map(g => `<span><i class="sw" style="border:2px dashed ${g.color}"></i>${esc(g.list.map(x => x.name).join(', '))} <span class="muted">${g.list[0].w}x${g.list[0].h}</span>${g.kept.length ? ` <span class="warn">on during play: ${esc(g.kept.map(x => x.name).join(', '))}</span>` : ''}</span>`).join('');
 }
 function popperNote() {
   if (!PP) { $('pp-note').innerHTML = ''; return; }
@@ -1261,12 +1270,12 @@ function badge(s, what, inside) {
   let kind = '';
   if (s.playfield) { if (inside.length) kind = 'changed'; }
   else if (on(what, s.id) !== on(SW.now, s.id)) kind = 'unsaved';
-  else if (on(what, s.id) === on(SW.normal, s.id)) kind = 'default';
+  else if (on(what, s.id) === on(SW.normal, s.id)) kind = '';  // as your screen defaults: no label
   else {  // swapped: what this screen shows came from a screen that now shows what this one had
     const mine = on(what, s.id), was = on(SW.normal, s.id);
     kind = SW.screens.some(o => o.id !== s.id && !o.playfield && mine && on(SW.normal, o.id) === mine && on(what, o.id) === was) ? 'swapped' : 'changed';
   }
-  return kind ? `<span class="badge ${kind}">${{default: 'Default', swapped: 'Swapped', changed: 'Changed', unsaved: 'Not saved'}[kind]}</span>` : '';
+  return kind ? `<span class="badge ${kind}">${{swapped: 'Swapped', changed: 'Changed', unsaved: 'Not saved'}[kind]}</span>` : '';
 }
 // one column per screen: the screen drawn to shape, then (for a table) what it shows and the files for it
 function drawScreens() {
@@ -1276,6 +1285,8 @@ function drawScreens() {
   const onIt = id => Object.keys(what).find(w => what[w] === id) || '';
   const list = (map, id) => Object.keys(map).filter(w => map[w] === id).map(nameOf).join(', ') || 'Nothing';
   $('sw-caption').textContent = SW ? `Your screens, left to right, for ${SW.table}` : 'Your screens, left to right, by default. Choose a table above to change what they show for it.';
+  const pops = popperGroups();
+  popperLegend(pops);
   $('sw-map').innerHTML = src.screens.map((s, i) => {
     const w = s.playfield ? '' : onIt(s.id), inside = SW ? (SW.embedded || []).filter(x => !what[x]) : [];
     const shows = s.playfield ? ['Playfield', ...inside.map(x => nameOf(x) + ' (inside)')].join(' + ') : w ? nameOf(w) : 'Nothing';
@@ -1289,8 +1300,7 @@ function drawScreens() {
         ${w ? fileLines((SW.files || {})[w]) : ''}
         ${d ? (d.winner ? `<div class="small">Drawn by: <b>${esc(d.winner)}</b>${d.others ? `<span class="muted">, over ${esc(d.others)}</span>` : ''}</div>` : '<div class="small warn">This table has nothing of its own for it</div>') : ''}`;
     }
-    const pop = popperOn(s);
-    return `<div class="col" style="flex:${s.width || 1280} 1 210px"><div class="scr ${w || s.playfield ? '' : 'none'}" style="aspect-ratio:${s.width || 16}/${s.height || 9}">${pop.boxes}${badge(s, what, inside)}<b>${esc(shows)}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>${pop.legend}${under}</div>`; }).join('');
+    return `<div class="col" style="flex:${s.width || 1280} 1 210px"><div class="scr ${w || s.playfield ? '' : 'none'}" style="aspect-ratio:${s.width || 16}/${s.height || 9}">${popperBoxes(pops, s)}${badge(s, what, inside)}<b>${esc(shows)}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>${under}</div>`; }).join('');
   popperNote();
   const off = src.windows.filter(x => !what[x.id] && !(SW && (SW.embedded || []).includes(x.id))).map(x => x.name);
   $('sw-off').textContent = off.length ? 'Off: ' + off.join(', ') : '';
