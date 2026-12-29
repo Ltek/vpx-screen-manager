@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.58
+
+- The **What you see** card is now **What Shows Where & When**.
+- **Show priorities** on that card: which plugin priority wins each screen while the table runs, and what it beats.
+
 ## v2026.12.29.57
 
 - Under each layout box there is now only the drop-down (and **Saved now** while you have an unsaved change). What

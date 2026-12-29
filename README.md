@@ -26,7 +26,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 - 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows, down to the media file for the table you pick
 - 🔀 **Screen Layout & Swapper**: set your screen defaults, or put the FullDMD on the backglass monitor (or the other way round) for one table
 - 🕹️ **PinUP Popper screens** drawn inside your monitors, with the ones Popper keeps on during play
-- 👀 **What you see**: what each screen shows in the PinUP Popper menu, in VPX's table selector and while the table runs, with blank and default screens marked
+- 👀 **What Shows Where & When**: what each screen shows in the PinUP Popper menu, in VPX's table selector and while the table runs, with blank and default screens marked
 - 📜 **Last run**: which monitor each window really opened on and which files were missing, read from VPX's log
 - 🗂️ **Medias Checker**: finds what a table's `medias` folder is missing and copies it from PinUP Popper, for one table or all of them
 - 🎯 **DMD position found for you**: scans your tables and measures each one's own FullDMD video or picture, whatever its shape
@@ -74,7 +74,7 @@ The screenshots show a made-up vPin.
       <a href="screenshots/medias-checker.png"><img src="screenshots/medias-checker.png" width="100%" alt="Medias Checker: what is missing, and copy from Popper"></a><br><sub>Medias Checker: what is missing, and copy from Popper</sub>
     </td>
     <td width="50%" valign="top">
-      <a href="screenshots/what-you-see.png"><img src="screenshots/what-you-see.png" width="100%" alt="What you see: each screen in the Popper menu, VPX's table selector and during play"></a><br><sub>What you see: each screen in the menus and during play</sub>
+      <a href="screenshots/what-you-see.png"><img src="screenshots/what-you-see.png" width="100%" alt="What Shows Where and When: each screen in the Popper menu, VPX's table selector and during play"></a><br><sub>What Shows Where & When: each screen in the menus and during play</sub>
     </td>
   </tr>
   <tr>
@@ -116,13 +116,13 @@ Choose a table at the top to see and change what its screens show, and to check 
   defaults** puts the table back, and **Undo last change** takes back the last save.
 - **Show PinUP Popper screens**: Popper's screens as dashed boxes inside your monitors. Those Popper keeps on while a
   table runs are marked, per table. Popper's setup is only read.
-- **What you see**: for the chosen table, what each monitor shows in three cases, with the file names.
+- **What Shows Where & When**: for the chosen table, what each monitor shows in three cases, with the file names.
   - **PinUP Popper menu**: the table's file in `POPMedia`, for each Popper screen that is switched on. A table without
     one shows Popper's default media, marked **Default**. A screen Popper's menu theme switches off is left out.
   - **VPX table selector**, VPX's own wheel when you don't use Popper: the table's `medias` files. A missing file leaves
     the screen **Blank**. A theme chosen there can change this.
   - **Table running**: what draws each screen, and the Popper screens kept on during play. Hover one for the window
-    size and what else has something to draw there.
+    size. **Show priorities** adds which plugin priority wins and what it beats.
 - **Last run**: the monitor each window opened on the last time VPX ran the table, what MediaLoop reports, PuP files
   not found and plugin errors, from `vpinball.log`.
 - **Refresh table info**, next to the table picker, reads the table's files again.

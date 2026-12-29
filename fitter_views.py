@@ -149,21 +149,26 @@ def sources(folder: Path, popper_media: media.Popper) -> dict[str, dict[str, str
 
 def playing(drawn: dict[str, dict[str, str]], windows: list[str], files: dict[str, dict[str, str]],
             modes: dict[str, str]) -> list[dict[str, str]]:
-    """The running table on one monitor: what draws each window on it; on hover, how the window sits and what else
-    has something to draw there."""
+    """The running table on one monitor: what draws each window on it, with the plugin priorities (``priority``, shown
+    when asked for); on hover, how the window sits."""
     out = []
     for window in windows:
-        who = re.sub(r" \(\d+\)", "", (drawn.get(window) or {}).get("winner", ""))
+        winner = (drawn.get(window) or {}).get("winner", "")
+        who = re.sub(r" \(\d+\)", "", winner)
         who = who.removeprefix("the ")
         file = files.get(window, {}).get(who, "")
         others = (drawn.get(window) or {}).get("others", "")
-        title = ". ".join(t for t in (modes.get(window, "").capitalize(), f"Drawn over {others}" if others else "") if t)
+        title = modes.get(window, "").capitalize()
+        number = re.search(r"\((\d+)\)", winner)
+        priority = f"Priority {number[1]}" + (f", over {others.replace('the ', '')}" if others else "") if number else ""
+        start = len(out)
         who = who[:1].upper() + who[1:]
         if window == "ScoreView":
             out.append(_item(ROLE[window], f"{who} + live DMD" if who else "Live DMD", title=title, file=file))
         else:
             out.append(_item(ROLE[window], who, title=title, file=file) if who
                        else _item(ROLE[window], "", "blank", "Nothing to draw"))
+        out[start]["priority"] = priority
     return out
 
 
@@ -232,6 +237,8 @@ def self_test() -> None:
         assert [(i["text"], i["tag"]) for i in playing({"Backglass": {"winner": "the B2S backglass (50)"}},
                                                        ["Backglass", "ScoreView", "Topper"], {}, {})] == [
             ("B2S backglass", ""), ("Live DMD", ""), ("", "blank")]
+        assert playing({"Backglass": {"winner": "the PuP pack (45)", "others": "the B2S backglass (20)"}},
+                       ["Backglass"], {}, {})[0]["priority"] == "Priority 45, over B2S backglass (20)"
         theme = pinup / "PUPVideos" / "PinUpMenu"
         theme.mkdir(parents=True)
         (theme / "screens.pup").write_text('ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\n'

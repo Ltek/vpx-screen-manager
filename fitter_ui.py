@@ -762,7 +762,8 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use screen defaults</button> <button id="sw-undo">Undo last change</button> <button id="sw-launch">Launch</button></p>
  <p class="small muted" style="margin-bottom:0">Choose under a screen what it shows; picking what another screen shows swaps the two. Saving changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
 </div>
-<div class="card" id="vw-box" style="display:none"><h2>What you see</h2> <span class="small muted">this table as saved</span>
+<div class="card" id="vw-box" style="display:none"><h2>What Shows Where &amp; When</h2>
+ <label class="ck small"><input type="checkbox" id="vw-prio"> Show priorities</label>
  <div style="overflow-x:auto"><table id="vw-table"></table></div>
  <p class="small muted" style="margin-bottom:0"><span class="tag blank">Blank</span> nothing to show. <span class="tag default">Default media</span> Popper's stand-in for a table with no file of its own. <span class="tag other">Name</span> something other than the column's usual. A VPX menu theme can change the VPX menu row.</p>
 </div>
@@ -1263,7 +1264,7 @@ async function loadViews() {
   // the column says what the screen is for; a chip names an item only when it is something else
   const cell = (s, items) => (items.length ? items : [{role: '', text: '', tag: 'blank', title: 'Nothing is set for this screen'}]).map(i => {
     const other = i.role && !s.roles.includes(i.role);
-    return `<div class="vw" title="${esc(i.title)}">${other ? `<span class="tag other">${esc(i.role)}</span> ` : ''}${i.tag ? `<span class="tag ${i.tag}">${{blank: 'Blank', default: 'Default media'}[i.tag]}</span> ` : ''}${i.label ? `<span class="tag label">${esc(i.label)}</span> ` : ''}${esc(i.text)}${i.file ? `<div>${esc(i.file)}</div>` : ''}</div>`; }).join('');
+    return `<div class="vw" title="${esc(i.title)}">${other ? `<span class="tag other">${esc(i.role)}</span> ` : ''}${i.tag ? `<span class="tag ${i.tag}">${{blank: 'Blank', default: 'Default media'}[i.tag]}</span> ` : ''}${i.label ? `<span class="tag label">${esc(i.label)}</span> ` : ''}${esc(i.text)}${i.file ? `<div>${esc(i.file)}</div>` : ''}${i.priority && $('vw-prio').checked ? `<div class="small muted">${esc(i.priority)}</div>` : ''}</div>`; }).join('');
   const rows = [['popper', 'Popper menu'], ['vpx', 'VPX menu'], ['play', 'Playing']].filter(x => x[0] !== 'popper' || r.popper);
   $('vw-table').innerHTML = `<tr><th></th>${list.map(s => `<th>${esc(s.roles.join(' + ') || 'Not used')}<div class="small muted">${esc(shortName(s.id))}</div></th>`).join('')}</tr>`
     + rows.map(([key, label]) => `<tr><th>${label}</th>${list.map(s => `<td>${cell(s, s[key])}</td>`).join('')}</tr>`).join('');
@@ -1387,6 +1388,8 @@ const copyMedia = items => guard(async () => {
 $('mc-all').onclick = () => { MC_ALL = true; loadMedia(); };
 $('mc-copy').onclick = () => { const items = mcItems(); if (confirm(`Copy Popper's media into medias for ${items.length} table(s)? Nothing is overwritten.`)) copyMedia(items); };
 $('pp-show').checked = store.getItem('fitter-popper') === '1';
+$('vw-prio').checked = store.getItem('fitter-priorities') === '1';
+$('vw-prio').onchange = () => { store.setItem('fitter-priorities', $('vw-prio').checked ? '1' : ''); guard(loadViews); };
 $('pp-show').onchange = () => { store.setItem('fitter-popper', $('pp-show').checked ? '1' : ''); drawScreens(); };
 $('sw-refresh').onclick = () => guard(async () => {
   $('sw-refresh').disabled = true;
