@@ -544,8 +544,7 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             message = screens.apply(tables, folder, want, core.set_pup_rect, core.pup_displays(folder), a.vpx_root)
             with st.lock:  # measured rows of this table are converted differently now
                 st.rows = [r for r in st.rows if r["table"] != name]
-        return {"message": message, "state": {**screens.state(tables, folder, a.vpx_root), "media": core.window_media(folder),
-                                             "drawn": health.drawn(tables, folder, a.vpx_root)}}
+        return {"message": message, "state": {**screens.state(tables, folder, a.vpx_root), "media": core.window_media(folder)}}
     if path == "/api/medialoop-setup":
         return {"message": ml.setup(Path(st.a.tables), st.a.vpx_root), "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
     if path == "/api/quit":
@@ -718,7 +717,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 .scr{position:relative}.scr b,.scr>span{position:relative;z-index:1}
 .scr>.badge{position:absolute;top:6px;left:6px;z-index:2;font-size:11px;font-weight:700;line-height:1.5;padding:0 8px;border-radius:10px;border:1px solid;background:var(--card)}
 .badge.swapped,.badge.changed{color:var(--warn);border-color:var(--warn)}.badge.unsaved{color:var(--accent);border-color:var(--accent)}.pp{position:absolute;box-sizing:border-box;border:2px dashed;pointer-events:none}
-.sw{display:inline-block;width:14px;height:10px;margin-right:6px;box-sizing:border-box}#pp-legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0 0}#vw-table{width:100%;border-collapse:collapse;margin:8px 0}#vw-table th,#vw-table td{position:static;border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top;font-size:13px}#vw-table td{min-width:110px;overflow-wrap:anywhere}.vw+.vw{margin-top:4px}.tag{display:inline-block;font-size:11px;font-weight:700;line-height:1.5;padding:0 7px;border-radius:9px;border:1px solid}.tag.blank{color:var(--err);border-color:var(--err)}.tag.default{color:var(--warn);border-color:var(--warn)}.tag.other{color:var(--accent);border-color:var(--accent)}#lr-body ul{margin:4px 0;padding-left:18px}
+.sw{display:inline-block;width:14px;height:10px;margin-right:6px;box-sizing:border-box}#pp-legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0 0}#vw-table{width:100%;border-collapse:collapse;margin:8px 0}#vw-table th,#vw-table td{position:static;border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top;font-size:13px}#vw-table td{min-width:110px;overflow-wrap:anywhere}.vw+.vw{margin-top:4px}.tag{display:inline-block;font-size:11px;font-weight:700;line-height:1.5;padding:0 7px;border-radius:9px;border:1px solid}.tag.blank{color:var(--err);border-color:var(--err)}.tag.default{color:var(--warn);border-color:var(--warn)}.tag.label{color:var(--muted);background:var(--bg);border-color:var(--bg)}.tag.other{color:var(--accent);border-color:var(--accent)}#lr-body ul{margin:4px 0;padding-left:18px}
 </style></head><body>
 <header><div class="brand"><a href="https://github.com/Ltek" target="_blank" rel="noopener" title="LTek on GitHub"><img class="logo" alt="LTek" width="40" height="40" src="data:image/png;base64,__LOGO__"></a>
 <h1>VPX Screen Manager</h1><span id="ver">v__VERSION__</span></div><span id="upd" class="small"></span>
@@ -1264,7 +1263,7 @@ async function loadViews() {
   // the column says what the screen is for; a chip names an item only when it is something else
   const cell = (s, items) => (items.length ? items : [{role: '', text: '', tag: 'blank', title: 'Nothing is set for this screen'}]).map(i => {
     const other = i.role && !s.roles.includes(i.role);
-    return `<div class="vw" title="${esc(i.title)}">${other ? `<span class="tag other">${esc(i.role)}</span> ` : ''}${i.tag ? `<span class="tag ${i.tag}">${{blank: 'Blank', default: 'Default media'}[i.tag]}</span> ` : ''}${esc(i.text)}${i.file ? `<div class="small muted">${esc(i.file)}</div>` : ''}</div>`; }).join('');
+    return `<div class="vw" title="${esc(i.title)}">${other ? `<span class="tag other">${esc(i.role)}</span> ` : ''}${i.tag ? `<span class="tag ${i.tag}">${{blank: 'Blank', default: 'Default media'}[i.tag]}</span> ` : ''}${i.label ? `<span class="tag label">${esc(i.label)}</span> ` : ''}${esc(i.text)}${i.file ? `<div>${esc(i.file)}</div>` : ''}</div>`; }).join('');
   const rows = [['popper', 'Popper menu'], ['vpx', 'VPX menu'], ['play', 'Playing']].filter(x => x[0] !== 'popper' || r.popper);
   $('vw-table').innerHTML = `<tr><th></th>${list.map(s => `<th>${esc(s.roles.join(' + ') || 'Not used')}<div class="small muted">${esc(shortName(s.id))}</div></th>`).join('')}</tr>`
     + rows.map(([key, label]) => `<tr><th>${label}</th>${list.map(s => `<td>${cell(s, s[key])}</td>`).join('')}</tr>`).join('');
@@ -1313,11 +1312,9 @@ function drawScreens() {
     const shows = s.playfield ? ['Playfield', ...inside.map(x => nameOf(x) + ' (inside)')].join(' + ') : w ? nameOf(w) : 'Nothing';
     let under = '';
     if (SW && !s.playfield) {
-      const d = w ? (SW.drawn || {})[w] : null;
       const mode = Object.keys(SW.now).filter(x => SW.now[x] === s.id).map(x => SW.modes[x]).join(', ');
       under = `<select class="sw-win" data-i="${i}"><option value="">Nothing</option>${SW.windows.map(x => `<option value="${x.id}" ${w === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <div class="small muted">Saved now: <b>${esc(list(SW.now, s.id))}</b>${mode ? ` (${esc(mode)})` : ''}${list(SW.normal, s.id) !== list(what, s.id) ? `<br>Default: <b>${esc(list(SW.normal, s.id))}</b>` : ''}</div>
-        ${d ? (d.winner ? `<div class="small">Drawn by: <b>${esc(d.winner)}</b>${d.others ? `<span class="muted">, over ${esc(d.others)}</span>` : ''}</div>` : '<div class="small warn">This table has nothing of its own for it</div>') : ''}`;
+        ${list(SW.now, s.id) !== list(what, s.id) ? `<div class="small muted">Saved now: <b>${esc(list(SW.now, s.id))}</b>${mode ? ` (${esc(mode)})` : ''}</div>` : ''}`;
     }
     return `<div class="col" style="flex:${s.width || 1280} 1 210px"><div class="scr ${w || s.playfield ? '' : 'none'}" style="aspect-ratio:${s.width || 16}/${s.height || 9}">${popperBoxes(pops, s)}${badge(s, what, inside)}<b>${esc(shows)}</b><span class="small muted">${esc(shortName(s.id))}${s.width ? ` ${s.width}x${s.height}` : ''}</span></div>${under}</div>`; }).join('');
   popperNote();

@@ -61,10 +61,10 @@ def _defaults(pinup: Path, given: str) -> Path | None:
 ROLE = {"Backglass": "Backglass", "ScoreView": "FullDMD", "Topper": "Topper"}  # the page's short names
 
 
-def _item(role: str, text: str, tag: str = "", title: str = "", file: str = "") -> dict[str, str]:
-    """``role``: what it is (the page leaves it out under a column of that name); ``file``: a second line naming the
-    file; ``title``: shown on hover."""
-    return {"role": role, "text": text, "tag": tag, "title": title, "file": file}
+def _item(role: str, text: str, tag: str = "", title: str = "", file: str = "", label: str = "") -> dict[str, str]:
+    """``role``: what it is (the page leaves it out under a column of that name); ``label``: a small heading such as
+    Wheel; ``file``: a second line naming the file; ``title``: shown on hover."""
+    return {"role": role, "text": text, "tag": tag, "title": title, "file": file, "label": label}
 
 
 def _file(role: str, files: list[Path], tag: str = "") -> dict[str, str]:
@@ -72,7 +72,7 @@ def _file(role: str, files: list[Path], tag: str = "") -> dict[str, str]:
 
 
 def _wheel(files: list[Path], missing: str) -> dict[str, str]:
-    return _item("", "Wheel", file=files[0].name) if files else _item("", "Wheel, no image", title=missing)
+    return (_item("", files[0].name, label="Wheel") if files else _item("", "no image", title=missing, label="Wheel"))
 
 
 class Cabinet:
@@ -147,18 +147,23 @@ def sources(folder: Path, popper_media: media.Popper) -> dict[str, dict[str, str
     return out
 
 
-def playing(drawn: dict[str, dict[str, str]], windows: list[str], files: dict[str, dict[str, str]]) -> list[dict[str, str]]:
-    """The running table on one monitor: what draws each window on it."""
+def playing(drawn: dict[str, dict[str, str]], windows: list[str], files: dict[str, dict[str, str]],
+            modes: dict[str, str]) -> list[dict[str, str]]:
+    """The running table on one monitor: what draws each window on it; on hover, how the window sits and what else
+    has something to draw there."""
     out = []
     for window in windows:
         who = re.sub(r" \(\d+\)", "", (drawn.get(window) or {}).get("winner", ""))
         who = who.removeprefix("the ")
         file = files.get(window, {}).get(who, "")
+        others = (drawn.get(window) or {}).get("others", "")
+        title = ". ".join(t for t in (modes.get(window, "").capitalize(), f"Drawn over {others}" if others else "") if t)
         who = who[:1].upper() + who[1:]
         if window == "ScoreView":
-            out.append(_item(ROLE[window], f"{who} + live DMD" if who else "Live DMD", file=file))
+            out.append(_item(ROLE[window], f"{who} + live DMD" if who else "Live DMD", title=title, file=file))
         else:
-            out.append(_item(ROLE[window], who, file=file) if who else _item(ROLE[window], "", "blank", "Nothing to draw"))
+            out.append(_item(ROLE[window], who, title=title, file=file) if who
+                       else _item(ROLE[window], "", "blank", "Nothing to draw"))
     return out
 
 
@@ -186,9 +191,9 @@ def views(tables: Path, folder: Path, root: str, pinup: Path | None) -> dict[str
         else:
             roles = [ROLE[w] for w in here(state["normal"])]
             vpx = vpx_menu(folder, here(state["normal"]))  # the table selector uses your screen defaults
-            play = playing(drawn, here(state["now"]), files)
+            play = playing(drawn, here(state["now"]), files, state["modes"])
         if rect:
-            play += [{**i, "file": i["text"], "text": "Popper, kept on"} for i in cab.popper_on(rect, kept)]
+            play += [{**i, "label": "Popper, kept on"} for i in cab.popper_on(rect, kept)]
         out.append({"id": s["id"], "playfield": s["playfield"], "roles": roles, "popper": cab.popper_on(rect) if rect else [],
                     "vpx": vpx, "play": play})
     return {"popper": bool(cab.screens), "screens": out}
@@ -223,9 +228,9 @@ def self_test() -> None:
         assert cab.popper_on((0, 0, 100, 100), [0])[0]["tag"] == "blank"
         assert [(i["text"], i["tag"]) for i in vpx_menu(table, ["Backglass", "Topper"])] == [
             ("(Backglass) T.png", ""), ("", "blank")]
-        assert [i["text"] for i in vpx_playfield(table)] == ["Wheel, no image"]
+        assert [i["text"] for i in vpx_playfield(table)] == ["no image"]
         assert [(i["text"], i["tag"]) for i in playing({"Backglass": {"winner": "the B2S backglass (50)"}},
-                                                       ["Backglass", "ScoreView", "Topper"], {})] == [
+                                                       ["Backglass", "ScoreView", "Topper"], {}, {})] == [
             ("B2S backglass", ""), ("Live DMD", ""), ("", "blank")]
         theme = pinup / "PUPVideos" / "PinUpMenu"
         theme.mkdir(parents=True)

@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.29.57
+
+- Under each layout box there is now only the drop-down (and **Saved now** while you have an unsaved change). What
+  draws a screen is in **What you see**; hover a **Playing** cell for the window size and what else has something there.
+- File names in **What you see** are white, and **Wheel** is a dark label.
+
 ## v2026.12.29.56
 
 - **What you see** shows the file names again, and the file or pack behind each screen while the table runs.

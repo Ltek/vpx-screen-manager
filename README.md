@@ -110,8 +110,7 @@ Choose a table at the top to see and change what its screens show, and to check 
   - a label in its corner: **Swapped**, **Changed** or **Not saved** when it differs from your default
   - a drop-down with what it shows: FullDMD / Score View, backglass, topper or nothing. Picking what another monitor
     shows swaps the two
-  - what is saved now (and whether full screen or a window) and what your default is
-  - **Drawn by**: the plugin expected to draw it (from the table's files and priorities), and what it beats
+  - what is saved now, while you have a change not saved yet
 
   **Save for this table** writes the table's own `.ini` and resizes the DMD position to the new screen. **Use screen
   defaults** puts the table back, and **Undo last change** takes back the last save.
@@ -122,7 +121,8 @@ Choose a table at the top to see and change what its screens show, and to check 
     one shows Popper's default media, marked **Default**. A screen Popper's menu theme switches off is left out.
   - **VPX table selector**, VPX's own wheel when you don't use Popper: the table's `medias` files. A missing file leaves
     the screen **Blank**. A theme chosen there can change this.
-  - **Table running**: what draws each screen, and the Popper screens kept on during play.
+  - **Table running**: what draws each screen, and the Popper screens kept on during play. Hover one for the window
+    size and what else has something to draw there.
 - **Last run**: the monitor each window opened on the last time VPX ran the table, what MediaLoop reports, PuP files
   not found and plugin errors, from `vpinball.log`.
 - **Refresh table info**, next to the table picker, reads the table's files again.
