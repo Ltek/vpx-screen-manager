@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.29.55
+
+- **What you see** is shorter: each column is named for what the screen is for, files show as **Video** or **Image**
+  (hover for the name), and a chip names anything that is not the column's usual.
+- The wheel is listed in both menu rows, and a table without a wheel image says so.
+
 ## v2026.12.29.54
 
 - **What you see** follows Popper's menu theme: a screen the theme switches off is left out, and one it places on

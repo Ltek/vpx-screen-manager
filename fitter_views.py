@@ -24,7 +24,6 @@ import vpx_screen_manager as core
 # Popper screen number -> its media folder.  Not listed: audio (4), loading (7), info and help (10, 11).
 FOLDERS = {0: "topper", 1: "dmd", 2: "backglass", 3: "playfield", 5: "menu", 6: "", 8: "other1", 9: "other2"}
 OFF, HIDDEN = 0, 3  # Popper's Global Settings > Displays: not used, and only shown when called
-KIND = {"Backglass": "Backglass", "ScoreView": "ScoreView", "Topper": "Topper"}
 PICTURES = media.IMAGES | media.VIDEOS
 
 
@@ -59,12 +58,21 @@ def _defaults(pinup: Path, given: str) -> Path | None:
     return media._child(pop, "Default") if pop else None
 
 
-def _names(files: list[Path]) -> str:
-    return media._more([f.name for f in files])
+ROLE = {"Backglass": "Backglass", "ScoreView": "FullDMD", "Topper": "Topper"}  # the page's short names
 
 
-def _item(who: str, text: str, tag: str = "") -> dict[str, str]:
-    return {"who": who, "text": text, "tag": tag}
+def _item(role: str, text: str, tag: str = "", title: str = "") -> dict[str, str]:
+    """``role``: what it is (the page leaves it out under a column of that name); ``title``: shown on hover."""
+    return {"role": role, "text": text, "tag": tag, "title": title}
+
+
+def _file(role: str, files: list[Path], tag: str = "") -> dict[str, str]:
+    kind = "Video" if files[0].suffix.casefold() in media.VIDEOS else "Image"
+    return _item(role, kind, tag, media._more([f.name for f in files]))
+
+
+def _wheel(files: list[Path], missing: str) -> dict[str, str]:
+    return (_item("", "Wheel", title=files[0].name) if files else _item("", "Wheel, no image", title=missing))
 
 
 class Cabinet:
@@ -80,16 +88,17 @@ class Cabinet:
     def popper_item(self, screen: dict[str, Any]) -> dict[str, str]:
         num, name = screen["num"], screen["name"]
         if num == 6:
-            return _item(name, "the wheel")
+            return _wheel([f for f in self.found.get("wheel", []) if f.suffix.casefold() in PICTURES],
+                          "Popper has no wheel image for this table")
         sub = FOLDERS[num]
         own = [f for f in self.found.get(sub, []) if f.suffix.casefold() in PICTURES]
         if own:
-            return _item(name, _names(own))
+            return _file(name, own)
         folder = media._child(self.defaults, sub) if self.defaults else None
         spare = [f for f in media._files(folder) if f.suffix.casefold() in PICTURES]
         if spare:
-            return _item(name, _names(spare), "default")
-        return _item(name, "no file for this table and no default", "blank")
+            return _file(name, spare, "default")
+        return _item(name, "", "blank", "Popper has no file for this table and no default")
 
     def popper_on(self, rect: tuple[int, int, int, int], numbers: list[int] | None = None) -> list[dict[str, str]]:
         """The Popper screens on a monitor: those its menu uses, or (``numbers``) those kept on during play."""
@@ -113,10 +122,16 @@ def vpx_menu(folder: Path, windows: list[str]) -> list[dict[str, str]]:
     """VPX's own table selector on one monitor, given the windows that are on it."""
     out = []
     for window in windows:
-        files = media.medias_files(folder, KIND[window])
-        out.append(_item(screens.LABELS[window], _names(files)) if files
-                   else _item(screens.LABELS[window], "no file in medias", "blank"))
+        files = media.medias_files(folder, window)
+        out.append(_file(ROLE[window], files) if files else _item(ROLE[window], "", "blank", "No file in medias"))
     return out
+
+
+def vpx_playfield(folder: Path) -> list[dict[str, str]]:
+    """VPX's table selector on the playfield: a preview of the table (when it has one) and the wheel."""
+    preview = media.medias_files(folder, "Playfield")
+    return ([_file("Playfield", preview)] if preview else []) + [
+        _wheel(media.medias_files(folder, "Wheel"), "No (Wheel) file in medias")]
 
 
 def playing(drawn: dict[str, dict[str, str]], windows: list[str]) -> list[dict[str, str]]:
@@ -124,16 +139,19 @@ def playing(drawn: dict[str, dict[str, str]], windows: list[str]) -> list[dict[s
     out = []
     for window in windows:
         who = re.sub(r" \(\d+\)", "", (drawn.get(window) or {}).get("winner", ""))
+        who = who.removeprefix("the ")
+        who = who[:1].upper() + who[1:]
         if window == "ScoreView":
-            out.append(_item(screens.LABELS[window], f"{who}, with the live DMD" if who else "the live DMD"))
+            out.append(_item(ROLE[window], f"{who} + live DMD" if who else "Live DMD"))
         else:
-            out.append(_item(screens.LABELS[window], who) if who else _item(screens.LABELS[window], "nothing to draw", "blank"))
+            out.append(_item(ROLE[window], who) if who else _item(ROLE[window], "", "blank", "Nothing to draw"))
     return out
 
 
 def views(tables: Path, folder: Path, root: str, pinup: Path | None) -> dict[str, Any]:
-    """``{popper: bool, screens: [{id, playfield, popper: [...], vpx: [...], play: [...]}]}``, one entry per monitor.
-    An item is ``{who, text, tag}``; ``tag`` is "", "blank" or "default"."""
+    """``{popper: bool, screens: [{id, playfield, roles, popper: [...], vpx: [...], play: [...]}]}``, one entry per
+    monitor.  ``roles``: what the screen defaults put there.  An item is ``{role, text, tag, title}``; ``tag`` is "",
+    "blank" or "default"."""
     state = screens.state(tables, folder, root)
     stem = screens.table_inis(folder)[0].stem
     cab = Cabinet(pinup, stem, folder.name)
@@ -146,15 +164,17 @@ def views(tables: Path, folder: Path, root: str, pinup: Path | None) -> dict[str
         rect = (int(m[1]), int(m[2]), s["width"], s["height"]) if m and s["width"] and s["height"] else None
         here = lambda wanted: [w for w in screens.WINDOWS if wanted.get(w) == s["id"]]
         if s["playfield"]:
-            vpx = [_item("Playfield", "the table selector")]
-            play = [_item("Playfield", "the table")]
-            play += [_item(screens.LABELS[w], "drawn inside the playfield") for w in state["embedded"] if w not in state["now"]]
+            roles = ["Playfield"]
+            vpx = vpx_playfield(folder)
+            play = [_item("Playfield", "Table")]
+            play += [_item(ROLE[w], "Drawn on the playfield") for w in state["embedded"] if w not in state["now"]]
         else:
+            roles = [ROLE[w] for w in here(state["normal"])]
             vpx = vpx_menu(folder, here(state["normal"]))  # the table selector uses your screen defaults
             play = playing(drawn, here(state["now"]))
         if rect:
-            play += [{**i, "who": f"Popper {i['who']}, kept on"} for i in cab.popper_on(rect, kept)]
-        out.append({"id": s["id"], "playfield": s["playfield"], "popper": cab.popper_on(rect) if rect else [],
+            play += [{**i, "text": f"Popper {i['text'].lower()} kept on".replace("  ", " ")} for i in cab.popper_on(rect, kept)]
+        out.append({"id": s["id"], "playfield": s["playfield"], "roles": roles, "popper": cab.popper_on(rect) if rect else [],
                     "vpx": vpx, "play": play})
     return {"popper": bool(cab.screens), "screens": out}
 
@@ -183,19 +203,20 @@ def self_test() -> None:
         con.close()
         cab = Cabinet(pinup, "T", "T")
         assert cab.popper_on((0, 0, 100, 100)) == []  # the topper is switched off
-        assert [(i["text"], i["tag"]) for i in cab.popper_on((100, 0, 100, 100))] == [("T.mp4", "")]
-        assert [(i["text"], i["tag"]) for i in cab.popper_on((200, 0, 100, 100))] == [("spare.png", "default")]
+        assert [(i["text"], i["title"]) for i in cab.popper_on((100, 0, 100, 100))] == [("Video", "T.mp4")]
+        assert [(i["text"], i["tag"]) for i in cab.popper_on((200, 0, 100, 100))] == [("Image", "default")]
         assert cab.popper_on((0, 0, 100, 100), [0])[0]["tag"] == "blank"
         assert [(i["text"], i["tag"]) for i in vpx_menu(table, ["Backglass", "Topper"])] == [
-            ("(Backglass) T.png", ""), ("no file in medias", "blank")]
+            ("Image", ""), ("", "blank")]
+        assert [i["text"] for i in vpx_playfield(table)] == ["Wheel, no image"]
         assert [(i["text"], i["tag"]) for i in playing({"Backglass": {"winner": "the B2S backglass (50)"}},
                                                        ["Backglass", "ScoreView", "Topper"])] == [
-            ("the B2S backglass", ""), ("the live DMD", ""), ("nothing to draw", "blank")]
+            ("B2S backglass", ""), ("Live DMD", ""), ("", "blank")]
         theme = pinup / "PUPVideos" / "PinUpMenu"
         theme.mkdir(parents=True)
         (theme / "screens.pup").write_text('ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\n'
                                            '2,Backglass,,,,off,1,\n5,Menu,,,,show,1,"2,0,0,50,50"\n', encoding="utf-8")
         cab = Cabinet(pinup, "T", "T")
-        assert [i["who"] for i in cab.popper_on((100, 0, 100, 100))] == ["FullDMD"]  # Backglass off, FullDMD moved onto it
+        assert [i["role"] for i in cab.popper_on((100, 0, 100, 100))] == ["FullDMD"]  # Backglass off, FullDMD moved onto it
         assert cab.popper_on((200, 0, 100, 100)) == []
     print("fitter_views self-test passed")

@@ -118,7 +118,7 @@ Choose a table at the top to see and change what its screens show, and to check 
   defaults** puts the table back, and **Undo last change** takes back the last save.
 - **Show PinUP Popper screens**: Popper's screens as dashed boxes inside your monitors. Those Popper keeps on while a
   table runs are marked, per table. Popper's setup is only read.
-- **What you see**: for the chosen table, what each monitor shows in three cases.
+- **What you see**: for the chosen table, what each monitor shows in three cases. Hover a cell for the file name.
   - **PinUP Popper menu**: the table's file in `POPMedia`, for each Popper screen that is switched on. A table without
     one shows Popper's default media, marked **Default**. A screen Popper's menu theme switches off is left out.
   - **VPX table selector**, VPX's own wheel when you don't use Popper: the table's `medias` files. A missing file leaves
