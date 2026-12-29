@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.54
+
+- **What you see** follows Popper's menu theme: a screen the theme switches off is left out, and one it places on
+  another screen is listed there.
+
 ## v2026.12.29.53
 
 - **What you see**, a new card under the layout: what each screen shows for the chosen table in the PinUP Popper menu,

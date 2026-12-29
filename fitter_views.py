@@ -4,7 +4,8 @@
 Everything is read from the cabinet's own files; nothing is written.  Standard library only.
 
 VPX's table selector (10.9) shows the table's ``medias`` files on the backglass, DMD screen and topper, and leaves a
-window without one empty.  Popper shows its own file for the table, else one from its default media folder.
+window without one empty.  Popper shows its own file for the table, else one from its default media folder.  Its
+menu theme (``PUPVideos\\PinUpMenu\\screens.pup``) can switch a screen off or place it on another one.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import fitter_health as health
 import fitter_media as media
 import fitter_popper as popper
 import fitter_screens as screens
+import vpx_screen_manager as core
 
 # Popper screen number -> its media folder.  Not listed: audio (4), loading (7), info and help (10, 11).
 FOLDERS = {0: "topper", 1: "dmd", 2: "backglass", 3: "playfield", 5: "menu", 6: "", 8: "other1", 9: "other2"}
@@ -71,6 +73,9 @@ class Cabinet:
         self.modes, given = _settings(pinup) if pinup else ({}, "")
         self.defaults = _defaults(pinup, given) if pinup else None
         self.found = media.Popper(pinup).files(stem, folder_name) if pinup else {}
+        videos = media._child(pinup, "PUPVideos") if pinup else None
+        theme = media._child(videos, "PinUpMenu") if videos else None
+        self.theme = core.pup_screen_rows(theme) if theme else {}
 
     def popper_item(self, screen: dict[str, Any]) -> dict[str, str]:
         num, name = screen["num"], screen["name"]
@@ -89,12 +94,17 @@ class Cabinet:
     def popper_on(self, rect: tuple[int, int, int, int], numbers: list[int] | None = None) -> list[dict[str, str]]:
         """The Popper screens on a monitor: those its menu uses, or (``numbers``) those kept on during play."""
         x, y, w, h = rect
+        places = {s["num"]: s for s in self.screens}
         out = []
         for s in self.screens:
-            if s["num"] not in FOLDERS or not (x <= s["x"] + s["w"] / 2 < x + w and y <= s["y"] + s["h"] / 2 < y + h):
+            at = s
+            if numbers is None:  # in the menu, the theme may have placed this screen on another one
+                at = places.get(core._pup_root(self.theme, s["num"]), s)
+            if s["num"] not in FOLDERS or not (x <= at["x"] + at["w"] / 2 < x + w and y <= at["y"] + at["h"] / 2 < y + h):
                 continue
             mode = self.modes.get(s["num"], 1)
-            if (s["num"] in numbers) if numbers is not None else mode not in (OFF, HIDDEN):
+            off = s["num"] in self.theme and self.theme[s["num"]][5].casefold() == "off"
+            if (s["num"] in numbers) if numbers is not None else mode not in (OFF, HIDDEN) and not off:
                 out.append(self.popper_item(s))
         return out
 
@@ -181,4 +191,11 @@ def self_test() -> None:
         assert [(i["text"], i["tag"]) for i in playing({"Backglass": {"winner": "the B2S backglass (50)"}},
                                                        ["Backglass", "ScoreView", "Topper"])] == [
             ("the B2S backglass", ""), ("the live DMD", ""), ("nothing to draw", "blank")]
+        theme = pinup / "PUPVideos" / "PinUpMenu"
+        theme.mkdir(parents=True)
+        (theme / "screens.pup").write_text('ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\n'
+                                           '2,Backglass,,,,off,1,\n5,Menu,,,,show,1,"2,0,0,50,50"\n', encoding="utf-8")
+        cab = Cabinet(pinup, "T", "T")
+        assert [i["who"] for i in cab.popper_on((100, 0, 100, 100))] == ["FullDMD"]  # Backglass off, FullDMD moved onto it
+        assert cab.popper_on((200, 0, 100, 100)) == []
     print("fitter_views self-test passed")
