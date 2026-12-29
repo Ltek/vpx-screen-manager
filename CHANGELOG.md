@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.56
+
+- **What you see** shows the file names again, and the file or pack behind each screen while the table runs.
+- The `medias` and Popper file names under the layout boxes are gone, now that the card below lists them.
+
 ## v2026.12.29.55
 
 - **What you see** is shorter: each column is named for what the screen is for, files show as **Video** or **Image**

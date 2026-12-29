@@ -111,14 +111,13 @@ Choose a table at the top to see and change what its screens show, and to check 
   - a drop-down with what it shows: FullDMD / Score View, backglass, topper or nothing. Picking what another monitor
     shows swaps the two
   - what is saved now (and whether full screen or a window) and what your default is
-  - the file set for it in `medias` and in PinUP Popper
   - **Drawn by**: the plugin expected to draw it (from the table's files and priorities), and what it beats
 
   **Save for this table** writes the table's own `.ini` and resizes the DMD position to the new screen. **Use screen
   defaults** puts the table back, and **Undo last change** takes back the last save.
 - **Show PinUP Popper screens**: Popper's screens as dashed boxes inside your monitors. Those Popper keeps on while a
   table runs are marked, per table. Popper's setup is only read.
-- **What you see**: for the chosen table, what each monitor shows in three cases. Hover a cell for the file name.
+- **What you see**: for the chosen table, what each monitor shows in three cases, with the file names.
   - **PinUP Popper menu**: the table's file in `POPMedia`, for each Popper screen that is switched on. A table without
     one shows Popper's default media, marked **Default**. A screen Popper's menu theme switches off is left out.
   - **VPX table selector**, VPX's own wheel when you don't use Popper: the table's `medias` files. A missing file leaves

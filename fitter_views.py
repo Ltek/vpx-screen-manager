@@ -61,18 +61,18 @@ def _defaults(pinup: Path, given: str) -> Path | None:
 ROLE = {"Backglass": "Backglass", "ScoreView": "FullDMD", "Topper": "Topper"}  # the page's short names
 
 
-def _item(role: str, text: str, tag: str = "", title: str = "") -> dict[str, str]:
-    """``role``: what it is (the page leaves it out under a column of that name); ``title``: shown on hover."""
-    return {"role": role, "text": text, "tag": tag, "title": title}
+def _item(role: str, text: str, tag: str = "", title: str = "", file: str = "") -> dict[str, str]:
+    """``role``: what it is (the page leaves it out under a column of that name); ``file``: a second line naming the
+    file; ``title``: shown on hover."""
+    return {"role": role, "text": text, "tag": tag, "title": title, "file": file}
 
 
 def _file(role: str, files: list[Path], tag: str = "") -> dict[str, str]:
-    kind = "Video" if files[0].suffix.casefold() in media.VIDEOS else "Image"
-    return _item(role, kind, tag, media._more([f.name for f in files]))
+    return _item(role, media._more([f.name for f in files]), tag)
 
 
 def _wheel(files: list[Path], missing: str) -> dict[str, str]:
-    return (_item("", "Wheel", title=files[0].name) if files else _item("", "Wheel, no image", title=missing))
+    return _item("", "Wheel", file=files[0].name) if files else _item("", "Wheel, no image", title=missing)
 
 
 class Cabinet:
@@ -134,17 +134,31 @@ def vpx_playfield(folder: Path) -> list[dict[str, str]]:
         _wheel(media.medias_files(folder, "Wheel"), "No (Wheel) file in medias")]
 
 
-def playing(drawn: dict[str, dict[str, str]], windows: list[str]) -> list[dict[str, str]]:
+def sources(folder: Path, popper_media: media.Popper) -> dict[str, dict[str, str]]:
+    """``{window: {plugin: the file or pack it draws from}}`` for one table."""
+    shown, listed = media.shown(folder, popper_media), core.window_media(folder, deep=False)
+    b2s = next(iter(sorted(folder.glob("*.directb2s"))), None)
+    out = {}
+    for window in screens.WINDOWS:
+        pack = next((t.removeprefix("PuP pack ") for t in listed.get(window, []) if t.startswith("PuP pack ")), "")
+        out[window] = {"PuP pack": pack, "B2S backglass": b2s.name if b2s else "",
+                       "MediaLoop": shown.get(window, {}).get("medias", ""),
+                       ".nix layout": next((f.name for f in sorted(folder.glob("*.nix"))), "")}
+    return out
+
+
+def playing(drawn: dict[str, dict[str, str]], windows: list[str], files: dict[str, dict[str, str]]) -> list[dict[str, str]]:
     """The running table on one monitor: what draws each window on it."""
     out = []
     for window in windows:
         who = re.sub(r" \(\d+\)", "", (drawn.get(window) or {}).get("winner", ""))
         who = who.removeprefix("the ")
+        file = files.get(window, {}).get(who, "")
         who = who[:1].upper() + who[1:]
         if window == "ScoreView":
-            out.append(_item(ROLE[window], f"{who} + live DMD" if who else "Live DMD"))
+            out.append(_item(ROLE[window], f"{who} + live DMD" if who else "Live DMD", file=file))
         else:
-            out.append(_item(ROLE[window], who) if who else _item(ROLE[window], "", "blank", "Nothing to draw"))
+            out.append(_item(ROLE[window], who, file=file) if who else _item(ROLE[window], "", "blank", "Nothing to draw"))
     return out
 
 
@@ -156,6 +170,7 @@ def views(tables: Path, folder: Path, root: str, pinup: Path | None) -> dict[str
     stem = screens.table_inis(folder)[0].stem
     cab = Cabinet(pinup, stem, folder.name)
     drawn = health.drawn(tables, folder, root)
+    files = sources(folder, media.Popper(pinup))
     entry = next((e for e in popper.Database(pinup, tables).entries(stem) if e["new"]), None) if pinup else None
     kept = entry["keep"] if entry else []
     out = []
@@ -171,9 +186,9 @@ def views(tables: Path, folder: Path, root: str, pinup: Path | None) -> dict[str
         else:
             roles = [ROLE[w] for w in here(state["normal"])]
             vpx = vpx_menu(folder, here(state["normal"]))  # the table selector uses your screen defaults
-            play = playing(drawn, here(state["now"]))
+            play = playing(drawn, here(state["now"]), files)
         if rect:
-            play += [{**i, "text": f"Popper {i['text'].lower()} kept on".replace("  ", " ")} for i in cab.popper_on(rect, kept)]
+            play += [{**i, "file": i["text"], "text": "Popper, kept on"} for i in cab.popper_on(rect, kept)]
         out.append({"id": s["id"], "playfield": s["playfield"], "roles": roles, "popper": cab.popper_on(rect) if rect else [],
                     "vpx": vpx, "play": play})
     return {"popper": bool(cab.screens), "screens": out}
@@ -203,14 +218,14 @@ def self_test() -> None:
         con.close()
         cab = Cabinet(pinup, "T", "T")
         assert cab.popper_on((0, 0, 100, 100)) == []  # the topper is switched off
-        assert [(i["text"], i["title"]) for i in cab.popper_on((100, 0, 100, 100))] == [("Video", "T.mp4")]
-        assert [(i["text"], i["tag"]) for i in cab.popper_on((200, 0, 100, 100))] == [("Image", "default")]
+        assert [i["text"] for i in cab.popper_on((100, 0, 100, 100))] == ["T.mp4"]
+        assert [(i["text"], i["tag"]) for i in cab.popper_on((200, 0, 100, 100))] == [("spare.png", "default")]
         assert cab.popper_on((0, 0, 100, 100), [0])[0]["tag"] == "blank"
         assert [(i["text"], i["tag"]) for i in vpx_menu(table, ["Backglass", "Topper"])] == [
-            ("Image", ""), ("", "blank")]
+            ("(Backglass) T.png", ""), ("", "blank")]
         assert [i["text"] for i in vpx_playfield(table)] == ["Wheel, no image"]
         assert [(i["text"], i["tag"]) for i in playing({"Backglass": {"winner": "the B2S backglass (50)"}},
-                                                       ["Backglass", "ScoreView", "Topper"])] == [
+                                                       ["Backglass", "ScoreView", "Topper"], {})] == [
             ("B2S backglass", ""), ("Live DMD", ""), ("", "blank")]
         theme = pinup / "PUPVideos" / "PinUpMenu"
         theme.mkdir(parents=True)
