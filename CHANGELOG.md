@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.29.53
+
+- **What you see**, a new card under the layout: what each screen shows for the chosen table in the PinUP Popper menu,
+  in VPX's own table selector, and while the table runs. It marks a screen that is **Blank** or shows Popper's
+  **Default** media.
+
 ## v2026.12.28.52
 
 - One legend for the PinUP Popper screens, above the layout, with its own color for each box.

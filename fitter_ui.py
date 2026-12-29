@@ -32,6 +32,7 @@ import fitter_ini as ini_file
 import fitter_lastrun as lastrun
 import fitter_media as media
 import fitter_popper as popper_app
+import fitter_views
 import fitter_medialoop as ml
 import fitter_screens as screens
 import fitter_selfupdate as upd
@@ -437,6 +438,13 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                 "tables": [{"emulator": e["emulator"], "new": e["new"], "own": e["own"],
                             "keep": [popper_app.NAMES.get(n, f"Screen {n}") for n in e["keep"]],
                             "warning": popper_app.wrong_settings(e["emu"], app_path, os.environ.get("APPDATA", "")) if app_path and e["new"] else ""} for e in entries]}
+    if path == "/api/views":  # what each monitor shows in Popper's menu, VPX's table selector and during play
+        tables = Path(a.tables)
+        name = str(body.get("table") or "")
+        folder = tables / name
+        if not name or folder.parent != tables or not folder.is_dir():
+            raise ValueError("Choose a table.")
+        return fitter_views.views(tables, folder, a.vpx_root, media.find_popper(tables, getattr(a, "popper_dir", "") or ""))
     if path == "/api/last-run":
         tables = Path(a.tables)
         app_path = screens.global_ini(tables, a.vpx_root)
@@ -712,7 +720,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 .scr{position:relative}.scr b,.scr>span{position:relative;z-index:1}
 .scr>.badge{position:absolute;top:6px;left:6px;z-index:2;font-size:11px;font-weight:700;line-height:1.5;padding:0 8px;border-radius:10px;border:1px solid;background:var(--card)}
 .badge.swapped,.badge.changed{color:var(--warn);border-color:var(--warn)}.badge.unsaved{color:var(--accent);border-color:var(--accent)}.pp{position:absolute;box-sizing:border-box;border:2px dashed;pointer-events:none}
-.sw{display:inline-block;width:14px;height:10px;margin-right:6px;box-sizing:border-box}#pp-legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0 0}#lr-body ul{margin:4px 0;padding-left:18px}
+.sw{display:inline-block;width:14px;height:10px;margin-right:6px;box-sizing:border-box}#pp-legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0 0}#vw-table{width:100%;border-collapse:collapse;margin:8px 0}#vw-table th,#vw-table td{position:static;border:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top;font-size:13px}#vw-table td{overflow-wrap:anywhere;min-width:130px}.vw+.vw{margin-top:4px}.tag{display:inline-block;font-size:11px;font-weight:700;line-height:1.5;padding:0 7px;border-radius:9px;border:1px solid}.tag.blank{color:var(--err);border-color:var(--err)}.tag.default{color:var(--warn);border-color:var(--warn)}#lr-body ul{margin:4px 0;padding-left:18px}
 .files{overflow-wrap:anywhere;color:var(--muted);line-height:1.35;margin-top:4px;padding:0 4px}.files b{color:var(--fg);font-weight:600}
 </style></head><body>
 <header><div class="brand"><a href="https://github.com/Ltek" target="_blank" rel="noopener" title="LTek on GitHub"><img class="logo" alt="LTek" width="40" height="40" src="data:image/png;base64,__LOGO__"></a>
@@ -757,6 +765,10 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <p class="small" id="sw-state" style="margin:6px 0 0"></p>
  <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use screen defaults</button> <button id="sw-undo">Undo last change</button> <button id="sw-launch">Launch</button></p>
  <p class="small muted" style="margin-bottom:0">Choose under a screen what it shows; picking what another screen shows swaps the two. Saving changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
+</div>
+<div class="card" id="vw-box" style="display:none"><h2>What you see</h2> <span class="small muted">each screen, left to right, for this table as it is saved</span>
+ <div style="overflow-x:auto"><table id="vw-table"></table></div>
+ <p class="small muted" style="margin-bottom:0"><span class="tag blank">Blank</span> the screen has nothing to show. <span class="tag default">Default</span> Popper has no file for this table and shows one from its default media. A theme chosen in VPX's table selector can change what that row shows.</p>
 </div>
 <div class="card" id="lr-box" style="display:none"><h2>Last run</h2> <span class="small muted">what VPX did the last time it ran this table (vpinball.log); press Refresh table info after playing</span><div id="lr-body"></div></div>
 <div class="card" id="mc-box"><h2>Medias Checker</h2> <div class="small muted">Is everything in the table's <b>medias</b> folder that VPX and MediaLoop show? What is missing but Popper has can be copied in. Popper's files are not changed, nothing is overwritten, and <b>Undo</b> is under Setup.</div>
@@ -1248,6 +1260,17 @@ function popperNote() {
   $('pp-note').innerHTML = lines.join('<br>');
 }
 const loadPopper = async () => { PP = await api('/api/popper', SW ? {table: SW.table} : {}); drawScreens(); };
+// what each screen shows: Popper's menu, VPX's table selector, and the running table
+async function loadViews() {
+  if (!SW) { $('vw-box').style.display = 'none'; return; }
+  const r = await api('/api/views', {table: SW.table}), list = r.screens || [];
+  $('vw-box').style.display = list.length ? '' : 'none';
+  const cell = items => (items.length ? items : [{who: '', text: 'nothing is set for this screen', tag: 'blank'}]).map(i =>
+    `<div class="vw">${i.tag ? `<span class="tag ${i.tag}">${{blank: 'Blank', default: 'Default'}[i.tag]}</span> ` : ''}${i.who ? `<b>${esc(i.who)}:</b> ` : ''}${esc(i.text)}</div>`).join('');
+  const rows = [['popper', 'PinUP Popper menu'], ['vpx', 'VPX table selector'], ['play', 'Table running']].filter(x => x[0] !== 'popper' || r.popper);
+  $('vw-table').innerHTML = `<tr><th></th>${list.map(s => `<th>${esc(s.playfield ? 'Playfield' : shortName(s.id))}</th>`).join('')}</tr>`
+    + rows.map(([key, label]) => `<tr><th>${label}</th>${list.map(s => `<td>${cell(s[key])}</td>`).join('')}</tr>`).join('');
+}
 async function loadLastRun() {
   if (!SW) { $('lr-box').style.display = 'none'; return; }
   const r = await api('/api/last-run', {table: SW.table}), run = r.run;
@@ -1319,7 +1342,7 @@ function drawScreens() {
 async function screensFor(path, body) {
   const r = await api(path, body); SW = r.state; WANT = {}; SW_ALL = SW_ALL || SW;
   SW.windows.forEach(w => WANT[w.id] = SW.now[w.id] || '');
-  drawScreens(); await loadPopper(); await loadLastRun(); await checkTable(); if (r.message) { banner(r.message, 'ok'); await refresh(); }
+  drawScreens(); await loadPopper(); await loadViews(); await loadLastRun(); await checkTable(); if (r.message) { banner(r.message, 'ok'); await refresh(); }
 }
 let NW = {};
 function drawNormal() {
@@ -1395,11 +1418,11 @@ $('sw-health').onclick = () => guard(async () => {
   $('sw-health').disabled = true;
   try { await checkTable(); } finally { $('sw-health').disabled = false; }
 });
-$('sw-none').onclick = () => { hideTableHealth(); SWT = ''; SW = null; MC = null; MC_ALL = false; PP = null; $('lr-box').style.display = 'none'; store.setItem('fitter-swap-table', ''); $('sw-table').value = ''; drawScreens(); drawMedia(); loadScreens(); };
+$('sw-none').onclick = () => { hideTableHealth(); SWT = ''; SW = null; MC = null; MC_ALL = false; PP = null; $('lr-box').style.display = 'none'; $('vw-box').style.display = 'none'; store.setItem('fitter-swap-table', ''); $('sw-table').value = ''; drawScreens(); drawMedia(); loadScreens(); };
 const loadScreens = () => guard(async () => {
   const r = await api('/api/screens', {}); setNormal(r.state);
   picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; hideTableHealth(); MC_ALL = false; store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); loadMedia(); }));
-  if (SWT && r.tables.includes(SWT)) { await screensFor('/api/screens', {table: SWT}); loadMedia(); } else { drawScreens(); await loadPopper(); await loadLastRun(); }
+  if (SWT && r.tables.includes(SWT)) { await screensFor('/api/screens', {table: SWT}); loadMedia(); } else { drawScreens(); await loadPopper(); await loadViews(); await loadLastRun(); }
 });
 let HL = [], HK = {}, HF = store.getItem('fitter-health') || '';
 const hlShown = () => HL.filter(x => !HF || x.kind === HF);

@@ -1272,6 +1272,9 @@ def self_test() -> None:
     import fitter_popper
 
     fitter_popper.self_test()
+    import fitter_views
+
+    fitter_views.self_test()
     fitter_lastrun.self_test()
     import fitter_ui
 
