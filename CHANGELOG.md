@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.30.59
+
+- No more console windows flashing while scanning: the measuring tool now runs with no window on Windows.
+- **No DMD to adjust**: mark a table whose backglass and FullDMD / DMD are built into its playfield video or a screen
+  VPX draws itself. It is skipped while scanning (nothing measured, so no console flash for it either) and has its
+  own filter pill on DMD Position.
+- The large picture no longer shows blank for a table with no box found: it shows the 10.8 or 10.9 position instead,
+  if one is known.
+
 ## v2026.12.29.58
 
 - The **What you see** card is now **What Shows Where & When**.

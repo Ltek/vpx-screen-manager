@@ -11,8 +11,11 @@ Nothing here assumes a size or a place: every media is measured on its own.  Sta
 
 from __future__ import annotations
 
+import os
 import subprocess
 from typing import Any, Callable
+
+NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # no console flash while scanning on Windows
 
 ALGO_VERSION = "2026.12.24.21"  # change it whenever the measuring changes: "Scan New" then measures every table again
 SAMPLE_W, SAMPLE_H = 320, 180  # the picture is looked at this small (a 4x step to 1280x720)
@@ -44,8 +47,8 @@ def grab_gray(
         cmd = [ffmpeg, "-nostdin", "-v", "error", *seek, "-i", media, "-frames:v", "1",
                "-vf", f"scale={w}:{h}:flags=area", "-pix_fmt", "gray", "-f", "rawvideo", "-"]
         try:
-            res = runner(cmd, capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
-        except (OSError, subprocess.SubprocessError):
+            res = runner(cmd, capture_output=True, stdin=subprocess.DEVNULL, timeout=60, creationflags=NO_WINDOW)
+        except (OSError, subprocess.SubprocessError, TypeError):
             continue
         data = getattr(res, "stdout", b"") or b""
         if len(data) != w * h:
@@ -74,8 +77,8 @@ def grab_rgb(ffmpeg: str, media: str, w: int = SAMPLE_W * 2, h: int = SAMPLE_H *
         cmd = [ffmpeg, "-nostdin", "-v", "error", *seek, "-i", media, "-frames:v", "1",
                "-vf", f"scale={w}:{h}:flags=area", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]
         try:
-            res = runner(cmd, capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
-        except (OSError, subprocess.SubprocessError):
+            res = runner(cmd, capture_output=True, stdin=subprocess.DEVNULL, timeout=60, creationflags=NO_WINDOW)
+        except (OSError, subprocess.SubprocessError, TypeError):
             return None
         data = getattr(res, "stdout", b"") or b""
         if len(data) == w * h * 3:

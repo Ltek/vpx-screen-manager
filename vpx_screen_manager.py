@@ -587,9 +587,9 @@ def _table_entry(v: Any) -> dict[str, Any]:
     (a plain ``[t, r, b, l]`` list is the older form)."""
 
     if isinstance(v, list) and len(v) == 4:
-        return {"adj": [int(x) for x in v], "manual": None, "method": "auto", "use": "", "source": "", "file": ""}
+        return {"adj": [int(x) for x in v], "manual": None, "method": "auto", "use": "", "source": "", "file": "", "no_dmd": False}
     if not isinstance(v, dict):
-        return {"adj": [0, 0, 0, 0], "manual": None, "method": "auto", "use": "", "source": "", "file": ""}
+        return {"adj": [0, 0, 0, 0], "manual": None, "method": "auto", "use": "", "source": "", "file": "", "no_dmd": False}
     adj = v.get("adj") if isinstance(v.get("adj"), list) and len(v["adj"]) == 4 else [0, 0, 0, 0]
     man = v.get("manual") if isinstance(v.get("manual"), list) and len(v["manual"]) == 4 else None
     meth = v.get("method") if v.get("method") in fm.METHODS else "auto"
@@ -597,7 +597,7 @@ def _table_entry(v: Any) -> dict[str, Any]:
     src = v.get("source") if v.get("source") in ("medias", "pup", "b2s") else ""  # which FullDMD media to measure ("": automatic)
     fil = str(v.get("file") or "") if src == "pup" else ""  # the pack's file, when it has several
     return {"adj": [int(x) for x in adj], "manual": [int(x) for x in man] if man else None, "method": meth, "use": use,
-            "source": src, "file": fil}
+            "source": src, "file": fil, "no_dmd": bool(v.get("no_dmd"))}
 
 
 def load_table_settings(path: Path | None = None) -> dict[str, dict[str, Any]]:
@@ -614,7 +614,7 @@ def save_table_settings(data: dict[str, dict[str, Any]], path: Path | None = Non
     keep = {}
     for k, v in sorted(data.items()):
         e = _table_entry(v)
-        if any(e["adj"]) or e["manual"] or e["method"] != "auto" or e["use"] or e["source"]:
+        if any(e["adj"]) or e["manual"] or e["method"] != "auto" or e["use"] or e["source"] or e["no_dmd"]:
             keep[k] = e
     p.write_text(json.dumps(keep, indent=1), encoding="utf-8")
 
@@ -797,10 +797,10 @@ def plan(tables: Path, a: argparse.Namespace, ffmpeg: str, prev_dir: Path | None
         if progress is not None:
             progress(n, len(folders), folder.name)
         ts = _table_entry(tset.get(folder.name))
-        media, src = choose_media(folder, ts)
+        media, src = (None, {"label": "", "source": "", "auto": "", "sources": [], "files": [], "file": ""}) if ts["no_dmd"] else choose_media(folder, ts)
         row: dict[str, Any] = {"adj": list(ts["adj"]), "manual": ts["manual"], "pick": ts["method"], "use": ts["use"], "table": folder.name, "folder": str(folder),
                                "media": src["label"], "media_path": str(media) if media else "", "source": src["source"], "source_auto": src["auto"],
-                               "source_pick": ts["source"], "sources": src["sources"], "files": src["files"], "file": src["file"],
+                               "source_pick": ts["source"], "sources": src["sources"], "files": src["files"], "file": src["file"], "no_dmd": ts["no_dmd"],
                                "box": None, "new": None, "do": False, "note": "", "now_ini": "", "now_pup": ""}
         ini = read_ini_dmd(folder)
         pups = pup_displays(folder)
@@ -823,6 +823,10 @@ def plan(tables: Path, a: argparse.Namespace, ffmpeg: str, prev_dir: Path | None
                 now = list(last["after"])  # the picture's pixels round a screen position by a pixel or so
             row["vpx_now"], row["vpx_from"], row["now_ini"] = now, "backglass (.directb2s)" if now else "not set", ""
         row["popper"], row["popper_from"] = popper_rect(folder, dd or {}, origin)
+        if ts["no_dmd"]:
+            row["note"] = "marked: this table has no FullDMD / DMD screen to place"
+            rows.append(row)
+            continue
         if media is None:
             row["note"] = "no (ScoreView) media: left alone"
         else:
@@ -1444,6 +1448,15 @@ def self_test() -> None:
             calls.clear()
             plan(t, a, "ffmpeg", t / "prev", use_cache=False)  # "Scan All" measures everything
             assert len(calls) == 2, calls
+            # a table marked "no DMD": never measured (no console flash), has its own group, and is not touched by Apply
+            a.table_settings["Framed"] = _table_entry({"no_dmd": True})
+            save_table_settings(a.table_settings, t / "settings.json")
+            calls.clear()
+            rows5 = {r["table"]: r for r in plan(t, a, "ffmpeg", t / "prev", use_cache=True)}
+            assert not [c for c in calls if "Framed" in c], calls
+            assert rows5["Framed"]["no_dmd"] and not rows5["Framed"]["do"] and "marked" in rows5["Framed"]["note"], rows5["Framed"]
+            assert load_table_settings(t / "settings.json")["Framed"]["no_dmd"] is True
+            del a.table_settings["Framed"]
             # a Fixed table whose media did not change since it was applied: not measured by Scan New, even without the cache
             (t / "cache.json").unlink()
             apply([dict(rr, do=True) for rr in plan(t, a, "ffmpeg", t / "prev") if rr["table"] == "Framed"], "T2")

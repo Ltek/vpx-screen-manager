@@ -167,8 +167,13 @@ them instead.
 4. **Apply ticked** (or **Apply** on a row), then **Launch**. In the large picture, **Apply & launch** does both.
 5. **Undo ticked** takes the position out again.
 
+**No DMD to adjust**, under a table's row, marks one whose backglass and FullDMD / DMD are built into its playfield
+video or a screen VPX draws itself, with nothing to place. It is left out of every scan from then on (so there is
+nothing to measure for it) and has its own filter pill.
+
 In the pictures: **blue** is the 10.8 position, **purple** what VPX 10.9 uses now, **red** the new DMD, **green /
-orange** the box found.
+orange** the box found. With no box found, the large picture shows the 10.8 or 10.9 position instead, if one is known,
+rather than a blank picture.
 
 The position goes where the table reads it: `[Plugin.MediaLoop] ScoreView.DMD` in the table's `.ini`, a PuP pack's
 `displays.pup`, or the backglass file. MediaLoop draws the DMD at that place; see [MediaLoop](#medialoop). Backglass art

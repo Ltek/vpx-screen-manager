@@ -126,9 +126,10 @@ def _row_out(r: dict[str, Any]) -> dict[str, Any]:
             "vpx": f(r.get("vpx_now")), "vpx_from": r.get("vpx_from", ""), "new": f(r.get("new")), "method": (r.get("box") or {}).get("method", ""),
             "sides": (r.get("box") or {}).get("sides", ""), "do": bool(r.get("do")), "note": r.get("note", ""), "preview": r.get("preview", ""),
             "cached": bool(r.get("cached")), "applied_at": core.fmt_stamp(r.get("applied_at", "")), "applied_match": bool(r.get("applied_match")),
-            "edited": bool(any(r.get("adj") or []) or r.get("manual") or r.get("use") or (r.get("pick") or "auto") != "auto" or r.get("source_pick")),
+            "edited": bool(any(r.get("adj") or []) or r.get("manual") or r.get("use") or (r.get("pick") or "auto") != "auto" or r.get("source_pick") or r.get("no_dmd")),
             "source": r.get("source", ""), "source_auto": r.get("source_auto", ""), "source_pick": r.get("source_pick", ""),
             "sources": r.get("sources") or [], "files": r.get("files") or [], "file": r.get("file", ""),
+            "no_dmd": bool(r.get("no_dmd")),
             "can": bool(r.get("new")), "base": r.get("base") or [], "adj": r.get("adj") or [0, 0, 0, 0],
             "manual": r.get("manual") or [], "pick": r.get("pick", "auto"), "use": r.get("use") or "", "window": r.get("window", ""),
             "popper_r": r.get("popper") or [], "vpx_r": r.get("vpx_now") or [], "box_r": core.box_on_screen(r.get("box"), st_screen()) or []}
@@ -356,6 +357,9 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                 ent["source"], ent["file"], redetect = src, fil, True
         if "method" in body and body["method"] in core.fm.METHODS:
             ent["method"] = body["method"]
+        if "no_dmd" in body:
+            ent["no_dmd"] = bool(body["no_dmd"])
+            redetect = True  # either skip measuring it from now on, or measure it again
         if redetect:
             ent["manual"] = None  # a new detection replaces a box placed by hand
         a.table_settings[name] = ent
@@ -943,6 +947,17 @@ function syncInputs(row) {
 }
 function openModal(t) {
   const row = BYNAME[t]; if (!row || !row.preview) return; MT = t;
+  // no box to draw as the new DMD (none found, none placed by hand): show whichever box exists, so the picture is
+  // not blank. Only when every "Show" box is still off (not once you have chosen what to see)
+  if (!rectOf(row) && !SHOW.box && !SHOW.popper && !SHOW.vpx) {
+    if ((row.box_r || []).length) SHOW.box = true;
+    else if ((row.vpx_r || []).length) SHOW.vpx = true;
+    else if ((row.popper_r || []).length) SHOW.popper = true;
+    if (SHOW.box || SHOW.vpx || SHOW.popper) {
+      try { store.setItem('fitter-show', JSON.stringify(SHOW)); } catch (e) {}
+      document.querySelectorAll('#m-shows input').forEach(c => { c.checked = !!SHOW[c.dataset.k]; });
+    }
+  }
   $('m-title').textContent = t; $('m-pv').dataset.t = t; $('m-new').dataset.t = t;
   $('m-img').src = '/preview/base/' + encodeURIComponent(row.preview) + '?t=' + encodeURIComponent(S.job.done_at || '');
   $('m-pop').textContent = row.popper || '-'; $('m-vpx').textContent = row.vpx || '-';
@@ -1062,7 +1077,7 @@ function fillSettings(s) {
   mark('ok-tables', s.tables_ok, 'found', 'not found'); mark('ok-dmddevice', s.dmddevice_ok, 'found', 'not found: the 10.8 positions are not shown');
   mark('ok-origin', s.origin_ok, 'from VPinballX.ini or entered', 'unknown: enter it, for example 4480,0'); mark('ok-ffmpeg', s.ffmpeg_ok, 'found', 'not found: enter the path to ffmpeg.exe');
 }
-const groups = r => !r.can ? 'none' : (r.applied_at && r.applied_match) ? 'applied' : r.note === 'already there' ? 'same' : r.do ? 'clear' : 'look';
+const groups = r => r.no_dmd ? 'nodmd' : !r.can ? 'none' : (r.applied_at && r.applied_match) ? 'applied' : r.note === 'already there' ? 'same' : r.do ? 'clear' : 'look';
 function drawRows() {
   const rows = S.rows || []; $('res-card').style.display = rows.length ? '' : 'none';
   if (!rows.length) return;
@@ -1076,7 +1091,7 @@ function drawRows() {
   $('fpills').querySelectorAll('button').forEach(b => { const k = b.dataset.e, c = rows.filter(r => textOk(r) && (k === 'edited') === !!r.edited).length;
     b.textContent = (k === 'edited' ? 'Edited' : 'Not edited') + ` (${c})`; b.className = E === k ? 'on' : ''; });
   const n = k => base.filter(r => groups(r) === k).length;
-  const P = [['look','Need a look',n('look')],['clear','Clear boxes',n('clear')],['applied','Fixed',n('applied')],['same','Already right',n('same')],['none','No box',n('none')],['all','All',base.length]];
+  const P = [['look','Need a look',n('look')],['clear','Clear boxes',n('clear')],['applied','Fixed',n('applied')],['same','Already right',n('same')],['none','No box',n('none')],['nodmd','No DMD',n('nodmd')],['all','All',base.length]];
   if (!P.some(([k,,c]) => k === F && (c || k === 'all'))) F = n('look') ? 'look' : 'clear';
   $('pills').innerHTML = P.filter(([k,,c]) => c || k === 'all').map(([k,l,c]) => `<button data-f="${k}" class="${F === k ? 'on' : ''}">${l} (${c})</button>`).join('');
   $('pills').querySelectorAll('button').forEach(b => b.onclick = () => { F = b.dataset.f; store.setItem('fitter-group', F); drawRows(); });
@@ -1085,12 +1100,13 @@ function drawRows() {
     <td><input type="checkbox" class="tk" data-t="${esc(r.table)}" ${TICK.has(r.table) ? 'checked' : ''} ${r.can ? '' : 'disabled'}></td>
     <td><div>${r.applied_at ? (r.applied_match ? `<span class="chip applied" title="This app wrote this table's position, and it is still that">\u2713 Applied ${esc(r.applied_at)}</span>`
         : `<span class="chip changed" title="This app wrote a position for this table on ${esc(r.applied_at)}, but it is different now">Applied ${esc(r.applied_at)}, changed since</span>`) : ''}${r.edited ? '<span class="chip edited" title="You nudged it, placed it by hand, chose a detection method or Use current setting">Edited</span>' : ''}</div>
-      <strong>${esc(r.table)}</strong><div class="small muted">${esc(r.media || 'no FullDMD media (medias or a PuP pack)')}</div>${srcPick(r)}
+      <strong>${esc(r.table)}</strong><div class="small muted">${esc(r.media || 'no FullDMD media (medias or a PuP pack)')}</div>${r.no_dmd ? '' : srcPick(r)}
       <div class="small ${r.do ? 'ok' : r.can ? 'warn' : 'muted'}">${esc(r.note)}</div>
-      ${r.window ? `<div class="small warn">The DMD would land in the wrong place: ${esc(r.window)}.</div><button type="button" class="wh" data-t="${esc(r.table)}">Fix the FullDMD window</button>` : ''}
+      <label class="ck small" style="display:flex;margin:4px 0" title="This table's backglass and FullDMD / DMD are built into its playfield video or a screen VPX draws itself, with nothing to place: skip it when scanning, and do not fix it"><input type="checkbox" class="nodmd" data-t="${esc(r.table)}" ${r.no_dmd ? 'checked' : ''}> No DMD to adjust</label>
+      ${r.no_dmd ? '' : `${r.window ? `<div class="small warn">The DMD would land in the wrong place: ${esc(r.window)}.</div><button type="button" class="wh" data-t="${esc(r.table)}">Fix the FullDMD window</button>` : ''}
       <div class="small usecur" data-t="${esc(r.table)}" style="margin:4px 0">Use current setting:
         <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" class="uc" data-u="vpx" ${r.use === 'vpx' ? 'checked' : ''} ${r.vpx_r && r.vpx_r.length ? '' : 'disabled'}> 10.9</label>
-        <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" class="uc" data-u="popper" ${r.use === 'popper' ? 'checked' : ''} ${r.popper_r && r.popper_r.length ? '' : 'disabled'}> 10.8</label></div>${r.method ? `<span class="pill">${esc(r.method)}${r.method === 'dark' ? ', ' + r.sides + ' sides' : ''}</span>` : ''}${r.cached ? ' <span class="pill" title="The media did not change since it was last measured">unchanged</span>' : ''}</td>
+        <label class="ck small" style="display:inline-flex;gap:4px"><input type="checkbox" class="uc" data-u="popper" ${r.use === 'popper' ? 'checked' : ''} ${r.popper_r && r.popper_r.length ? '' : 'disabled'}> 10.8</label></div>${r.method ? `<span class="pill">${esc(r.method)}${r.method === 'dark' ? ', ' + r.sides + ' sides' : ''}</span>` : ''}${r.cached ? ' <span class="pill" title="The media did not change since it was last measured">unchanged</span>' : ''}`}</td>
     <td>${r.preview ? `<div class="pv" data-t="${esc(r.table)}"><img loading="lazy" src="/preview/base/${encodeURIComponent(r.preview)}?t=${encodeURIComponent(S.job.done_at || '')}" alt="">${OVS}<div class="red"></div></div>` : ''}</td>
     <td class="v"><div class="pos" style="color:#5b9bff"><b>10.8</b> ${esc(r.popper || '-')}<div class="small muted">${esc(r.popper_from)}</div></div>
       <div class="pos" style="color:#cf7bff"><b>10.9 now</b> ${esc(r.vpx || '-')}<div class="small muted">${esc(r.vpx_from)}</div></div>
@@ -1098,6 +1114,7 @@ function drawRows() {
     <td><button class="ln" data-t="${esc(r.table)}" title="Start this table in VPX 10.9 (not through Popper)">Launch</button>
       ${r.can ? `<div style="margin-top:6px"><button class="ap" data-t="${esc(r.table)}" title="Write this table's new position (each file is backed up first); Launch starts the table">Apply</button></div>` : ''}</td></tr>`).join('');
   $('rows').querySelectorAll('.ap').forEach(b => b.onclick = () => guard(async () => { const r = await api('/api/apply', {tables:[b.dataset.t]}); TICK.delete(b.dataset.t); banner(r.message, 'ok'); await refresh(); }));
+  $('rows').querySelectorAll('.nodmd').forEach(b => b.onchange = () => guard(async () => { TICK.delete(b.dataset.t); await api('/api/nudge', {table: b.dataset.t, no_dmd: b.checked}); await refresh(); }));
   $('rows').querySelectorAll('.pv').forEach(pv => pv.onclick = () => openModal(pv.dataset.t));
   $('rows').querySelectorAll('.srcsel').forEach(sel => sel.onchange = () => setSource(sel.dataset.t, sel.classList.contains('file') ? {file: sel.value} : {source: sel.value}));
   $('rows').querySelectorAll('.usecur .uc').forEach(c => c.onchange = () => setUse(c.closest('.usecur').dataset.t, c.checked ? c.dataset.u : ''));
