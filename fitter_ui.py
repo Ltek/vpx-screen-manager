@@ -44,6 +44,7 @@ from fitter_version import VERSION
 LOGO_PNG_B64 = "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"  # LTek's logo, 80 x 80 (the same as the VPX Migration Wizard's)
 OVS_HTML = '<div class="ov box"></div><div class="ov blue popper"></div><div class="ov purple vpx"></div>'
 TABLES_STATUS = "tables-status.json"  # next to the app: Inspect's last check
+MEDIA_STATUS = "media-status.json"  # next to the app: the Media tab's last scan
 APP_SETTINGS = "dmd-fitter-settings.json"  # next to the app: settings kept between runs (the folder ZIPs are saved to)
 
 
@@ -91,6 +92,14 @@ class State:
             # a check saved by another version may word its items differently: check again instead
             if isinstance(saved, dict) and isinstance(saved.get("rows"), list) and saved.get("version") == VERSION:
                 self.tables.update(rows=saved["rows"], when=str(saved.get("when") or ""))
+        except (OSError, ValueError):
+            pass
+        # Media: every table's media on both sides, kept between runs the same way
+        self.media: dict[str, Any] = {"running": False, "n": 0, "total": 0, "table": "", "rows": [], "when": "", "error": ""}
+        try:
+            saved = json.loads((core.HERE / MEDIA_STATUS).read_text(encoding="utf-8"))
+            if isinstance(saved, dict) and isinstance(saved.get("rows"), list) and saved.get("version") == VERSION:
+                self.media.update(rows=saved["rows"], when=str(saved.get("when") or ""))
         except (OSError, ValueError):
             pass
         if not getattr(a, "adjust", None):
@@ -518,6 +527,48 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             threading.Thread(target=work, daemon=True).start()
         with st.lock:
             return {**st.tables, "kinds": alltables.KINDS}
+    if path in ("/api/media-grid", "/api/media-grid-one"):  # the Media tab: every table's media on both sides
+        tables = Path(a.tables)
+        if not tables.is_dir():
+            raise ValueError("Set the Tables folder first.")
+        pinup = media.find_popper(tables, getattr(a, "popper_dir", "") or "")
+
+        def save_media() -> None:
+            try:
+                (core.HERE / MEDIA_STATUS).write_text(json.dumps({"rows": st.media["rows"], "when": st.media["when"], "version": VERSION}), encoding="utf-8")
+            except OSError:
+                pass
+
+        def folders(only: str = "") -> list[Path]:
+            return [p for p in core.table_folders(tables, []) if any(p.glob("*.vpx")) and (not only or p.name == only)]
+
+        if path == "/api/media-grid-one":
+            name = str(body.get("table") or "")
+            got = media.grid(folders(name), media.Popper(pinup))
+            with st.lock:
+                st.media["rows"] = sorted([r for r in st.media["rows"] if r["table"] != name] + got, key=lambda r: r["table"].casefold())
+            save_media()
+        elif body.get("start") and not st.media["running"]:
+            def work_media() -> None:
+                def progress(n: int, total: int, name: str) -> None:
+                    with st.lock:
+                        st.media.update(n=n, total=total, table=name)
+                try:
+                    rows = media.grid(folders(), media.Popper(pinup), progress)
+                    with st.lock:
+                        st.media.update(rows=rows, when=datetime.now().strftime("%Y-%m-%d %H:%M"), error="")
+                    save_media()
+                except Exception as exc:  # noqa: BLE001 - shown on the page
+                    with st.lock:
+                        st.media["error"] = f"{type(exc).__name__}: {exc}"
+                finally:
+                    with st.lock:
+                        st.media["running"] = False
+            with st.lock:
+                st.media.update(running=True, n=0, total=0, table="", error="")
+            threading.Thread(target=work_media, daemon=True).start()
+        with st.lock:
+            return {**st.media, "popper": str(pinup or ""), "columns": media.columns()}
     if path in ("/api/loop", "/api/loop-apply"):  # what MediaLoop plays on each window of one table, and how
         tables = Path(a.tables)
         name = str(body.get("table") or "")
@@ -778,6 +829,10 @@ button.clear{padding:4px 9px;margin-left:4px;border-radius:50%;line-height:1}
 .tag.kind-screens{background:#1f4f8f;color:#fff;border-color:#1f4f8f}.tag.kind-medialoop{background:#6e40c9;color:#fff;border-color:#6e40c9}.tag.kind-medias{background:#0e7a6e;color:#fff;border-color:#0e7a6e}
 .at-item{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.at-item button.small{padding:2px 10px;font-size:12.5px}.at-text{flex:1;min-width:280px}
 .at-row td{vertical-align:middle}.at-detail td{background:#151b25}.at-item{padding:3px 0}.at-item.fine{opacity:.55}.at-views{border-collapse:collapse;margin:4px 0}.at-views th,.at-views td{position:static;border:1px solid var(--border);padding:4px 6px;text-align:left;vertical-align:top;font-size:12px}
+.mg-wrap{overflow-x:auto}#mg-table{border-collapse:collapse;width:100%}#mg-table th,#mg-table td{position:static;border:1px solid var(--border);padding:4px 6px;text-align:center;font-size:12.5px}
+#mg-table th:first-child,#mg-table td:first-child{text-align:left}#mg-table th small{display:block;color:var(--muted);font-weight:400}#mg-table td.mg-name{white-space:nowrap}
+.mg-c{white-space:nowrap;letter-spacing:2px}.mg-c.mg-both{background:rgba(86,211,100,.20)}.mg-c.mg-one{background:rgba(240,193,75,.24)}.mg-c.mg-none{background:rgba(255,107,107,.22)}
+.mg-c .b2s{letter-spacing:0;font-size:10.5px;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:0 3px}
 .lpw{padding:10px 0;border-bottom:1px solid var(--border)}.lpw h3{font-size:14px;margin:0 0 4px}.lpw table td{padding:3px 6px}
 .lpw input.lp-sec{width:120px}.lpw input.lp-sec.bad{border-color:var(--err)}.lpw .lp-after td{opacity:.45}.lpw select.lp-add{max-width:520px}
 main{padding:14px 18px;max-width:1400px;margin:0 auto}
@@ -832,6 +887,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <nav id="bar">
 <button class="stepbtn" id="bar-all"><span class="t">Inspect</span><span class="n" id="at-sum">what needs fixing or a look</span></button>
 <button class="stepbtn" id="bar-table"><span class="t">Editor</span><span class="n">one table: screens, media, MediaLoop</span></button>
+<button class="stepbtn" id="bar-media"><span class="t">Media</span><span class="n" id="mg-sum">what each table has, on both sides</span></button>
 <button class="stepbtn" id="bar-dmd"><span class="t">DMD Position</span><span class="n">put the DMD in its box</span></button>
 <button class="stepbtn" id="bar-setup"><span class="t">Setup</span><span class="n" id="cfg-sum">folders, MediaLoop</span></button>
 </nav>
@@ -857,6 +913,15 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div class="row pills" id="at-kinds"></div>
  <div class="row"><input type="text" id="at-search" placeholder="Search tables" style="min-width:240px"><button id="at-again">Check again</button><button class="primary" id="at-fix">Fix all shown</button><span id="at-busy" class="small muted"></span></div>
  <table id="at-table"><thead><tr><th style="width:24px"></th><th>Table</th><th>Status</th><th>What</th><th></th></tr></thead><tbody id="at-rows"></tbody></table>
+</div>
+</div>
+<div id="tab-media" style="display:none">
+<div class="card" id="mg-box"><h2>Media</h2> <div class="small muted">Each table's media on both front ends: its <b>medias</b> folder for VPX 10.9 (and its <code>.directb2s</code> backglass) and PinUP Popper's <b>POPMedia</b> folders. In each cell the first mark is 10.9 and the second is Popper: <b>●</b> has a file, <b>○</b> has none. <span class="tag at-healthy">green</span> both sides have one, <span class="tag at-review">amber</span> only one side has it, <span class="tag at-problem">red</span> neither has it. The DMD, GameSelect, Other1 and Other2 folders exist only in Popper.</div>
+ <p class="small" id="mg-popper"></p>
+ <div class="row pills" id="mg-status"></div>
+ <div class="row pills" id="mg-types"></div>
+ <div class="row"><input type="text" id="mg-search" placeholder="Search tables" style="min-width:240px"><button id="mg-again">Check again</button><span id="mg-busy" class="small muted"></span></div>
+ <div class="mg-wrap"><table id="mg-table"><thead id="mg-head"></thead><tbody id="mg-rows"></tbody></table></div>
 </div>
 </div>
 <div id="tab-pick" style="display:none">
@@ -1815,8 +1880,61 @@ const loadChanges = () => guard(async () => {
 });
 $('nm-box').addEventListener('toggle', () => store.setItem('fitter-open-nm', $('nm-box').open ? '1' : ''));
 if (store.getItem('fitter-open-nm')) $('nm-box').open = true;
+// ---------- Media: every table's media on both sides, filtered by status and type
+let MG = null, MG_TIMER = null;
+let MG_STATUS = new Set((store.getItem('fitter-mg-status') || 'none,one').split(',').filter(Boolean));
+let MG_TYPE = new Set((store.getItem('fitter-mg-type') || '').split(',').filter(Boolean));
+const MG_LABEL = {none: 'Missing on both sides', one: 'One side only', both: 'Complete'};
+const mgCells = r => r.cells.filter(c => !MG_TYPE.size || MG_TYPE.has(c.key));
+const mgHas = (r, s) => s === 'both' ? mgCells(r).length > 0 && mgCells(r).every(c => c.state === 'both') : mgCells(r).some(c => c.state === s);
+const mgShown = () => (MG ? MG.rows : []).filter(r => (!MG_STATUS.size || [...MG_STATUS].some(s => mgHas(r, s)))
+  && (!$('mg-search').value.trim() || r.table.toLowerCase().includes($('mg-search').value.trim().toLowerCase())));
+function mgCell(c) {
+  const mark = on => on ? '\u25CF' : '\u25CB';
+  const tip = [c.vpx ? `10.9 (${c.vpx}): ${c.vpx_files.join(', ') || (c.b2s ? '' : 'none')}${c.b2s ? (c.vpx_files.length ? ' + ' : '') + 'the table\'s .directb2s' : ''}` : '', `Popper (${c.popper_folder}): ${c.popper_files.join(', ') || 'none'}`].filter(Boolean).join('\n');
+  const mine = c.vpx_files.length ? mark(true) : c.b2s ? '<span class="b2s">B2S</span>' : mark(false);
+  return `<td class="mg-c mg-${c.state}" title="${esc(tip)}">${c.vpx ? mine + ' ' : ''}${mark(c.popper_files.length > 0)}</td>`;
+}
+function drawMediaGrid() {
+  if (!MG) return;
+  const rows = MG.rows, used = new Set(rows.flatMap(r => r.cells.map(c => c.key)));
+  const cols = MG.columns.filter(c => used.has(c.key));
+  $('mg-popper').innerHTML = MG.popper ? `<span class="muted">PinUP Popper: ${esc(MG.popper)}</span>` : '<span class="warn">PinUP Popper was not found: set its folder under Setup to see its media.</span>';
+  const pill = (set, key, label, count, cls) => `<button class="pill ${set.has(key) ? 'on' : ''} ${cls || ''}" data-k="${esc(key)}">${esc(label)} (${count})</button>`;
+  $('mg-status').innerHTML = '<span class="small muted">Show:</span> ' + ['none', 'one', 'both'].map(k => pill(MG_STATUS, k, MG_LABEL[k], rows.filter(r => mgHas(r, k)).length)).join('');
+  $('mg-types').innerHTML = '<span class="small muted">Type:</span> ' + cols.map(c => pill(MG_TYPE, c.key, c.key, rows.filter(r => r.cells.some(x => x.key === c.key && x.state !== 'both')).length)).join('')
+    + (MG_TYPE.size ? ' <button class="small" id="mg-type-all">Every type</button>' : '');
+  const toggle = (set, key, store_key) => { set.has(key) ? set.delete(key) : set.add(key); store.setItem(store_key, [...set].join(',')); drawMediaGrid(); };
+  $('mg-status').querySelectorAll('button').forEach(b => b.onclick = () => toggle(MG_STATUS, b.dataset.k, 'fitter-mg-status'));
+  $('mg-types').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => toggle(MG_TYPE, b.dataset.k, 'fitter-mg-type'));
+  if ($('mg-type-all')) $('mg-type-all').onclick = () => { MG_TYPE.clear(); store.setItem('fitter-mg-type', ''); drawMediaGrid(); };
+  const gaps = rows.filter(r => mgHas(r, 'one')).length, none = rows.filter(r => mgHas(r, 'none')).length;
+  $('mg-sum').textContent = !rows.length ? 'what each table has, on both sides' : gaps ? `${gaps} with a file on one side only` : none ? `${none} missing media` : 'all complete';
+  const shown = mgShown(), show = cols.filter(c => !MG_TYPE.size || MG_TYPE.has(c.key));
+  $('mg-head').innerHTML = `<tr><th>Table</th>${show.map(c => `<th>${esc(c.key)}<small>${c.vpx ? (c.vpx === c.popper ? '10.9 / Popper' : '10.9 / ' + esc(c.popper)) : 'Popper only'}</small></th>`).join('')}<th></th></tr>`;
+  $('mg-rows').innerHTML = shown.map(r => `<tr data-t="${esc(r.table)}"><td class="mg-name">${esc(r.table)}${r.known ? '' : ' <span class="small muted" title="Popper has no entry for this table\'s .vpx">not in Popper</span>'}</td>`
+    + show.map(c => { const x = r.cells.find(y => y.key === c.key); return x ? mgCell(x) : '<td></td>'; }).join('')
+    + `<td><button class="mg-edit" data-t="${esc(r.table)}">Edit</button></td></tr>`).join('')
+    || `<tr><td colspan="${show.length + 2}" class="muted">${rows.length ? 'No table matches the filters.' : 'Not checked yet.'}</td></tr>`;
+  $('mg-rows').querySelectorAll('.mg-edit').forEach(b => b.onclick = () => guard(async () => { showTab('table'); await pickTable(b.dataset.t); }));
+}
+async function loadMediaGrid(start) {
+  const r = await api('/api/media-grid', {start: !!start}); MG = r;
+  if (!r.running && !r.rows.length && !r.when && !start) return loadMediaGrid(true);  // never checked: check now
+  drawMediaGrid();
+  $('mg-busy').textContent = r.running ? `Checking ${r.n} of ${r.total || '?'} ${r.table ? '(' + r.table + ')' : ''} ...` : r.error ? 'The check stopped: ' + r.error : r.when ? `Checked ${r.when}` : '';
+  $('mg-again').disabled = r.running;
+  clearTimeout(MG_TIMER);
+  if (r.running) MG_TIMER = setTimeout(() => guard(() => loadMediaGrid(false)), 700);
+}
+async function mgOne(t) {  // a table's media changed: its row is checked again
+  if (!t || !MG) return;
+  try { MG = Object.assign({}, MG, await api('/api/media-grid-one', {table: t})); if (CUR_TAB === 'media') drawMediaGrid(); } catch (e) { /* checked again next time */ }
+}
+$('mg-again').onclick = () => guard(() => loadMediaGrid(true));
+$('mg-search').oninput = () => drawMediaGrid();
 // Inspect first (what needs fixing anywhere), then the Editor (everything about one table, and where it is changed)
-const TABS = {all: ['tab-all'], table: ['tab-pick', 'tab-table'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
+const TABS = {all: ['tab-all'], table: ['tab-pick', 'tab-table'], media: ['tab-media'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
 let CUR_TAB = '';
 function showTab(t) {
   if (!TABS[t]) t = 'dmd';
@@ -1825,6 +1943,7 @@ function showTab(t) {
   Object.entries(TABS).forEach(([k, ids]) => { ids.forEach(id => $(id).style.display = shown.has(id) ? '' : 'none'); $('bar-' + k).className = 'stepbtn' + (k === t ? ' on' : ''); });
   if (t === 'table') { drawEditorHead(); loadScreens(); }
   if (t === 'all') loadAll();
+  if (t === 'media') guard(() => loadMediaGrid(false));
   if (t === 'setup') loadChanges();
 }
 
@@ -1839,7 +1958,7 @@ function drawEditorHead() {
 $('ed-undo').onclick = () => guard(async () => { await screensFor('/api/screens-undo', {table: SWT}); await loadLoop(); loadMedia(); });
 $('ed-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
 Object.keys(TABS).forEach(k => $('bar-' + k).onclick = () => showTab(k));
-showTab(['all', 'table', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
+showTab(['all', 'table', 'media', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
 $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));
 $('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
 $('sw-undo').onclick = () => guard(() => screensFor('/api/screens-undo', {table: SWT}));

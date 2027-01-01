@@ -1,5 +1,15 @@
 # Changelog
 
+## v2027.01.01.70
+
+- **Media tab**: one row per table, one cell per media type, showing what each front end has. In a cell the first mark
+  is 10.9 (its `medias` folder, or the table's `.directb2s` as **B2S** for the Backglass) and the second is Popper:
+  filled has a file, hollow has none. The cell is green when both sides have a file, amber when only one does and red
+  when neither does. DMD, GameSelect, Other1, Other2 (and System, when a file there is named after the table) exist
+  only in Popper. Filter by status (**Missing on both sides**, **One side only**, **Complete**, with counts) and by
+  type, and search by name. The scan reads file names only, runs in the background and is kept between runs
+  (`media-status.json`). **Edit** opens the table in the Editor.
+
 ## v2027.01.01.69
 
 - **Media model (groundwork for the Media Checker)**: the app can now list one table's media on both sides, column by

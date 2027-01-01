@@ -265,6 +265,22 @@ def matrix(folder: Path, popper: Popper, types: list[str] | None = None) -> dict
     return {"table": folder.name, "stem": stem, "game": games[0][0] if games else "", "known": bool(games), "cells": cells}
 
 
+def grid(folders: list[Path], popper: Popper, progress: Any = None) -> list[dict[str, Any]]:
+    """``matrix`` for each table folder, in name order (file names only, so it is quick).  ``progress(n, total, name)`` is called per table."""
+    out = []
+    for n, folder in enumerate(folders, 1):
+        if progress is not None:
+            progress(n, len(folders), folder.name)
+        out.append(matrix(folder, popper))
+    return sorted(out, key=lambda r: r["table"].casefold())
+
+
+def columns() -> list[dict[str, str]]:
+    """Every column the Media tab can show: ``{key, vpx, popper}``."""
+    return ([{"key": v, "vpx": v, "popper": p} for v, p in PAIRS] + [{"key": k, "vpx": "", "popper": k} for k in POPPER_ONLY]
+            + [{"key": SYSTEM, "vpx": "", "popper": SYSTEM}])
+
+
 def popper_files(folder: Path, popper: Popper, key: str) -> list[Path]:
     """The table's files in one Popper column (``key`` as in ``matrix``), as paths."""
     found = popper.files(_stem(folder), folder.name)
@@ -428,6 +444,9 @@ def _matrix_test() -> None:
         assert cells["DMD"]["state"] == "both" and cells["GameSelect"]["state"] == "none" and cells["Other1"]["state"] == "none"
         assert cells["System"]["state"] == "both" and cells["DMD"]["vpx"] == ""
         assert [c["key"] for c in matrix(folder, popper, ["Wheel", "DMD"])["cells"]] == ["Wheel", "DMD"]
+        rows = grid([other, folder], popper, lambda n, total, name: None)
+        assert [r["table"] for r in rows] == ["AFM", "Unlisted"] and not rows[1]["known"] and rows[1]["cells"][3]["state"] == "none", rows
+        assert [c["key"] for c in columns()][:3] == ["Playfield", "Backglass", "ScoreView"] and columns()[-1]["key"] == SYSTEM
         (media / "System" / "Attack from Mars.png").unlink()
         assert SYSTEM not in {c["key"] for c in matrix(folder, Popper(find_popper(tables)))["cells"]}  # Popper reads the folders once
         # a table Popper does not list, and no Popper at all
