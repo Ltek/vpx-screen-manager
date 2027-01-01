@@ -167,6 +167,7 @@ folder, backed up first. Close VPX first. **Undo last change**, next to the pick
 section made it, and **Launch** starts the table.
 
 - **Health**: the table's screen problems, with **Show** and **Fix**, each time you pick it. **Check health** runs it again.
+  With no problems, the Health section is hidden and a **Healthy** chip shows next to the table's name.
 - **Screen Layout & Swapper**: your monitors left to right, drawn to shape, with a label in the corner (**Swapped**,
   **Changed**, **Not saved**) when it differs from your defaults. Under each monitor, a drop-down with what it shows: FullDMD / Score View, backglass, topper or
   nothing. Picking what another monitor shows swaps the two. **Save for this table** writes the table's `.ini` and

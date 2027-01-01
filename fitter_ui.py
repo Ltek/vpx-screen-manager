@@ -860,7 +860,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 </div>
 <div id="tab-pick" style="display:none">
-<div class="card"><p style="margin:0">Table <span class="pick"><input type="text" id="sw-table" placeholder="Select Table"></span><button id="sw-none" class="clear" title="No table" aria-label="No table">✕</button> <button id="sw-refresh" title="Read the table's files again: after you change them, or after playing it">Refresh table info</button> <button id="sw-health">Check health</button> <button id="ed-undo">Undo last change</button> <button id="ed-launch">Launch</button> <span class="small muted" id="ed-undo-what"></span></p>
+<div class="card"><p style="margin:0">Table <span class="pick"><input type="text" id="sw-table" placeholder="Select Table"></span><button id="sw-none" class="clear" title="No table" aria-label="No table">✕</button> <span id="ed-healthy" class="tag at-healthy" style="display:none" title="Health check: no problems found">Healthy</span> <button id="sw-refresh" title="Read the table's files again: after you change them, or after playing it">Refresh table info</button> <button id="sw-health">Check health</button> <button id="ed-undo">Undo last change</button> <button id="ed-launch">Launch</button> <span class="small muted" id="ed-undo-what"></span></p>
  <div class="small muted">Everything about one table: what its screens show, its health, MediaLoop and media. Pick one here, or with <b>Edit</b> on Inspect. A change goes only into the chosen table's .ini and medias folder, backed up first. Close VPX first.</div></div>
 <div class="card" id="th-box" style="display:none"><h2>Health</h2><div id="th-list"></div></div>
 </div>
@@ -1737,15 +1737,17 @@ $('sw-refresh').onclick = () => guard(async () => {
 async function checkTable() {
   const name = SWT;
   if (!name) return;
-  $('th-box').style.display = ''; $('th-list').innerHTML = '<p class="small muted">Checking ...</p>';
+  if ($('th-box').dataset.t !== name) { $('ed-healthy').style.display = $('th-box').style.display = 'none'; $('th-box').dataset.t = name; }
   const r = await api('/api/health', {table: name}), list = r.issues || [];
   if (name !== SWT) return;
+  // no problems: a Healthy chip next to the name, and no Health card
+  $('ed-healthy').style.display = list.length ? 'none' : ''; $('th-box').style.display = list.length ? '' : 'none';
   $('th-list').innerHTML = list.length ? '<table><tbody>' + list.map((x, i) => `<tr><td>${esc(x.text)}</td><td style="white-space:nowrap"><button class="th-show" data-i="${i}">Show</button> ${x.fix ? `<button class="th-fix primary" data-i="${i}">Fix</button>` : ''}</td></tr>`).join('') + '</tbody></table>'
     : `<p class="ok">No problems found for ${esc(SWT)}.</p>`;
   $('th-list').querySelectorAll('.th-show').forEach(b => b.onclick = () => showProblem(list[Number(b.dataset.i)]));
   $('th-list').querySelectorAll('.th-fix').forEach(b => b.onclick = () => fixHealth([list[Number(b.dataset.i)]]));
 }
-const hideTableHealth = () => { $('th-box').style.display = 'none'; $('th-list').innerHTML = ''; };
+const hideTableHealth = () => { $('th-box').style.display = 'none'; $('th-list').innerHTML = ''; $('ed-healthy').style.display = 'none'; };
 $('sw-health').onclick = () => guard(async () => {
   if (!SWT) { banner('Choose a table first.', 'warn'); return; }
   $('sw-health').disabled = true;

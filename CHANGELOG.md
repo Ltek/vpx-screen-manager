@@ -1,5 +1,10 @@
 # Changelog
 
+## v2027.01.01.68
+
+- **Editor**: when the health check finds nothing, a **Healthy** chip shows next to the table's name and the Health
+  section is hidden. It comes back when there is something to fix.
+
 ## v2027.01.01.67
 
 - **Inspect items**: only a problem carries a status chip. A review item shows just its kind, since its row already
