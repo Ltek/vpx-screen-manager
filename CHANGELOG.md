@@ -1,5 +1,12 @@
 # Changelog
 
+## v2027.01.01.74
+
+- **Editor**: the Medias Checker card is replaced by a short **Media** card with **Open in Media Editor** for the chosen
+  table (the Media tab and the Media Editor do all of it, for one table or every table).
+- **README**: new Media and Media Editor sections, and new screenshots of both (made-up tables and media); the Inspect
+  and Editor screenshots are retaken.
+
 ## v2027.01.01.73
 
 - **Media tab, bulk copy**: **To Popper** and **To 10.9** copy every one-sided type in the rows and columns shown (the

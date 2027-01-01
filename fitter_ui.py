@@ -690,29 +690,6 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         files = loop.resolve(str(body.get("pattern") or ""), folder)[:500]
         return {"files": [{"value": loop.written(f, folder), "name": f.name, "kind": "video" if f.suffix.casefold() in loop.VIDEOS else "picture"}
                           for f in files]}
-    if path in ("/api/media", "/api/media-copy"):
-        tables = Path(a.tables)
-        if not tables.is_dir():
-            raise ValueError("Set the Tables folder first.")
-        pinup = media.find_popper(tables, getattr(a, "popper_dir", "") or "")
-        popper = media.Popper(pinup)
-
-        def chosen(name: str) -> Path:
-            folder = tables / name
-            if not name or folder.parent != tables or not folder.is_dir():
-                raise ValueError("Choose a table.")
-            return folder
-
-        message = ""
-        if path == "/api/media-copy":
-            made = [n for item in list(body.get("items") or [])[:1000]
-                    for n in media.copy(chosen(str(item.get("table") or "")), popper, [str(t) for t in item.get("types") or []])]
-            message = f"Copied {len(made)} file(s) from Popper into medias." if made else "Nothing to copy."
-        app_path = screens.global_ini(tables, a.vpx_root)
-        topper = bool(app_path and screens.read_ini(app_path).get("topper", {}).get("topperoutput") == "1")
-        name = str(body.get("table") or "")
-        folders = [chosen(name)] if name else [p for p in core.table_folders(tables, []) if any(p.glob("*.vpx"))]
-        return {"popper": str(pinup or ""), "message": message, "tables": [media.check_table(p, popper, topper) for p in folders]}
     if path == "/api/normal-apply":
         message = screens.apply_normal(Path(a.tables), {str(k): str(v or "") for k, v in (body.get("want") or {}).items()}, a.vpx_root)
         return {"message": message, "state": screens.normal_state(Path(a.tables), a.vpx_root)}
@@ -1089,10 +1066,8 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div style="overflow-x:auto"><table id="vw-table"></table></div>
  <p class="small muted" style="margin-bottom:0"><span class="tag blank">Blank</span> nothing to show. <span class="tag default">Default media</span> Popper's stand-in for a table with no file of its own. <span class="tag other">Name</span> something other than the column's usual. A VPX menu theme can change the VPX menu row.</p>
 </div>
-<div class="card" id="mc-box"><h2>Medias Checker</h2> <div class="small muted">Is everything in the table's <b>medias</b> folder that VPX and MediaLoop show? What is missing but Popper has can be copied in. Popper's files are not changed, nothing is overwritten, and <b>Undo last change</b> (at the top) or Setup's Changes takes a copy back.</div>
- <p class="small" id="mc-popper"></p>
- <div class="row"><button id="mc-all">Check all tables</button><button class="primary" id="mc-copy" style="display:none">Copy all missing</button><span id="mc-busy" class="small muted"></span></div>
- <table id="mc-table" style="display:none"><thead id="mc-head"></thead><tbody id="mc-rows"></tbody></table>
+<div class="card" id="mc-box"><h2>Media</h2> <div class="small muted">Every media type for this table on both front ends (10.9's <b>medias</b> folder and Popper's POPMedia), with a preview of each file and copying between them, is in the <b>Media Editor</b>.</div>
+ <p style="margin-bottom:0"><button id="ed-media">Open in Media Editor</button></p>
 </div>
 <div class="card" id="lp-box" style="display:none"><h2>MediaLoop: what plays on each window</h2>
  <div class="small muted">For this table only: the videos and pictures VPX MediaLoop plays on each window, how long each one plays, and
@@ -1744,7 +1719,7 @@ function drawLoop() {
     else if (info.left_to_nix && x.mode === 'default') who = `The table's own screen (${esc(info.own_nix)}) keeps this window. Pick files here to play them instead.`;
     else if (!x.files.length) {
       const pop = (LP.choices || []).filter(c => c.from === 'popper' && c.label.toLowerCase().includes(w === 'ScoreView' ? 'fulldmd' : w.toLowerCase()));
-      who = pop.length ? `<span class="warn">Nothing for this in the table's medias folder.</span> Popper has ${esc(pop[0].label.replace(/^Popper /, ''))}${pop.length > 1 ? ` (+${pop.length - 1})` : ''}: choose <b>These files, in this order</b> and add it, or copy it in with the Medias Checker below.`
+      who = pop.length ? `<span class="warn">Nothing for this in the table's medias folder.</span> Popper has ${esc(pop[0].label.replace(/^Popper /, ''))}${pop.length > 1 ? ` (+${pop.length - 1})` : ''}: choose <b>These files, in this order</b> and add it, or copy it in with the Media Editor.`
         : '<span class="warn">No video or picture is found for this: nothing would play.</span>';
     }
     else if (top && top.priority >= info.priority && !x.cover) who = `<span class="warn">${esc(top.what[0].toUpperCase() + top.what.slice(1))} (${top.priority}) draws this window, so this does not show.</span> Tick below to show it instead.`;
@@ -1822,8 +1797,8 @@ $('lp-undo').onclick = () => guard(async () => { await screensFor('/api/screens-
 
 // ---------- MediaLoop: which tables use it, and which could
 async function pickTable(t) {  // as picking it at the top: the table's screens, media and MediaLoop settings
-  SWT = t; hideTableHealth(); MC_ALL = false; store.setItem('fitter-swap-table', t); $('sw-table').value = t;
-  await screensFor('/api/screens', {table: t}); loadMedia(); await loadLoop();
+  SWT = t; hideTableHealth(); store.setItem('fitter-swap-table', t); $('sw-table').value = t;
+  await screensFor('/api/screens', {table: t}); await loadLoop();
 }
 
 // ---------- Inspect: every table's status, filtered by status and kind, a row open for its details
@@ -1903,45 +1878,14 @@ $('at-fix').onclick = () => {
   const items = atShown().flatMap(r => atItems(r).filter(i => i.kind === 'screens' && i.fix));
   if (items.length && confirm(`Fix ${items.length} item(s)? Each file is backed up first, and Undo is under Setup.`)) fixHealth(items);
 };
-let MC = null, MC_ALL = false;
-const mcItems = () => (MC ? MC.tables : []).map(t => ({table: t.table, types: t.items.filter(i => i.copy).map(i => i.type)})).filter(x => x.types.length);
-function drawMedia() {
-  if (!MC) { $('mc-table').style.display = 'none'; $('mc-copy').style.display = 'none'; return; }
-  $('mc-popper').innerHTML = MC.popper ? `<span class="muted">PinUP Popper: ${esc(MC.popper)}</span>` : '<span class="warn">PinUP Popper was not found: set its folder under Setup to copy its media.</span>';
-  const btn = (t, types, label) => `<button class="mc-one" data-t="${esc(t)}" data-k="${types.join(',')}">${label}</button>`;
-  if (MC_ALL) {
-    const rows = MC.tables.map(t => ({t: t.table, missing: t.items.filter(i => i.needed && !i.medias).map(i => i.type), can: t.items.filter(i => i.copy).map(i => i.type)})).filter(x => x.missing.length || x.can.length);
-    $('mc-head').innerHTML = '<tr><th>Table</th><th>Missing</th><th>Popper has, can be copied</th><th></th></tr>';
-    $('mc-rows').innerHTML = rows.map(x => `<tr><td>${esc(x.t)}</td><td class="${x.missing.length ? 'warn' : 'muted'}">${esc(x.missing.join(', ') || '-')}</td><td>${esc(x.can.join(', ') || '-')}</td><td>${x.can.length ? btn(x.t, x.can, 'Copy') : ''}</td></tr>`).join('')
-      || '<tr><td colspan="4" class="ok">Every table has what it needs.</td></tr>';
-  } else {
-    const t = MC.tables[0];
-    $('mc-head').innerHTML = `<tr><th>${esc(t.table)}</th><th>In medias</th><th>Popper</th><th></th></tr>`;
-    $('mc-rows').innerHTML = t.items.map(i => `<tr><td>${i.type}${i.needed ? '' : ' <span class="muted small">optional</span>'}</td><td class="${i.medias ? '' : i.needed ? 'warn' : 'muted'}">${esc(i.medias || 'missing')}</td><td class="muted">${esc(i.popper || '-')}</td><td>${i.copy ? btn(t.table, [i.type], 'Copy') : ''}</td></tr>`).join('');
-  }
-  $('mc-table').style.display = '';
-  $('mc-copy').style.display = mcItems().length ? '' : 'none';
-  $('mc-rows').querySelectorAll('.mc-one').forEach(b => b.onclick = () => copyMedia([{table: b.dataset.t, types: b.dataset.k.split(',')}]));
-}
-const loadMedia = () => guard(async () => {
-  if (!MC_ALL && !SWT) { MC = null; drawMedia(); return; }
-  $('mc-busy').textContent = 'Checking ...';
-  try { MC = await api('/api/media', MC_ALL ? {} : {table: SWT}); drawMedia(); } finally { $('mc-busy').textContent = ''; }
-});
-const copyMedia = items => guard(async () => {
-  $('mc-busy').textContent = 'Copying ...';
-  try { const r = await api('/api/media-copy', {items, table: MC_ALL ? '' : SWT}); banner(r.message, 'ok'); MC = r; drawMedia(); } finally { $('mc-busy').textContent = ''; }
-  if (SW) await screensFor('/api/screens', {table: SWT});
-});
-$('mc-all').onclick = () => { MC_ALL = true; loadMedia(); };
-$('mc-copy').onclick = () => { const items = mcItems(); if (confirm(`Copy Popper's media into medias for ${items.length} table(s)? Nothing is overwritten.`)) copyMedia(items); };
+$('ed-media').onclick = () => { if (!SWT) { banner('Choose a table first.', 'warn'); return; } openMediaEditor(SWT, ''); };
 $('pp-show').checked = store.getItem('fitter-popper') === '1';
 $('vw-prio').checked = store.getItem('fitter-priorities') === '1';
 $('vw-prio').onchange = () => { store.setItem('fitter-priorities', $('vw-prio').checked ? '1' : ''); guard(loadViews); };
 $('pp-show').onchange = () => { store.setItem('fitter-popper', $('pp-show').checked ? '1' : ''); drawScreens(); };
 $('sw-refresh').onclick = () => guard(async () => {
   $('sw-refresh').disabled = true;
-  try { await loadScreens(); if (MC_ALL || SWT) await loadMedia(); banner(SWT ? `Read ${SWT} again.` : 'Read your screens again.', 'ok'); }
+  try { await loadScreens(); banner(SWT ? `Read ${SWT} again.` : 'Read your screens again.', 'ok'); }
   finally { $('sw-refresh').disabled = false; }
 });
 // the chosen table's problems, listed under the picker
@@ -1964,11 +1908,11 @@ $('sw-health').onclick = () => guard(async () => {
   $('sw-health').disabled = true;
   try { await checkTable(); } finally { $('sw-health').disabled = false; }
 });
-$('sw-none').onclick = () => { hideTableHealth(); SWT = ''; SW = null; MC = null; MC_ALL = false; PP = null; $('lr-box').style.display = 'none'; $('vw-box').style.display = 'none'; LP = null; $('lp-box').style.display = 'none'; store.setItem('fitter-swap-table', ''); $('sw-table').value = ''; drawScreens(); drawMedia(); loadScreens(); };
+$('sw-none').onclick = () => { hideTableHealth(); SWT = ''; SW = null; PP = null; $('lr-box').style.display = 'none'; $('vw-box').style.display = 'none'; LP = null; $('lp-box').style.display = 'none'; store.setItem('fitter-swap-table', ''); $('sw-table').value = ''; drawScreens(); loadScreens(); };
 const loadScreens = () => guard(async () => {
   const r = await api('/api/screens', {}); setNormal(r.state);
-  picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; hideTableHealth(); MC_ALL = false; store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); loadMedia(); guard(loadLoop); }));
-  if (SWT && r.tables.includes(SWT)) { await screensFor('/api/screens', {table: SWT}); loadMedia(); guard(loadLoop); } else { drawScreens(); await loadPopper(); await loadViews(); await loadLastRun(); }
+  picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; hideTableHealth(); store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); guard(loadLoop); }));
+  if (SWT && r.tables.includes(SWT)) { await screensFor('/api/screens', {table: SWT}); guard(loadLoop); } else { drawScreens(); await loadPopper(); await loadViews(); await loadLastRun(); }
 });
 const fixHealth = items => guard(async () => { const r = await api('/api/health-fix', {items}); banner(r.message, 'ok'); await refresh();
   for (const t of [...new Set(items.map(x => x.table))]) await atOne(t);
@@ -2223,7 +2167,7 @@ function drawMediaEditorHead() {
   $('me-undo').disabled = !(ME && ME.undo); $('me-launch').disabled = !SWT; $('me-refresh').disabled = !SWT;
 }
 async function pickMediaEditorTable(t) {
-  SWT = t; ME_FROM = ''; hideTableHealth(); MC_ALL = false; store.setItem('fitter-swap-table', t); drawMediaEditorHead(); await loadMediaEditor();
+  SWT = t; hideTableHealth(); store.setItem('fitter-swap-table', t); drawMediaEditorHead(); await loadMediaEditor();
 }
 async function openMediaEditor(t, from) {  // from a row of the Media tab: the back button brings the tab back as it was
   ME_SCROLL = window.scrollY; SWT = t; store.setItem('fitter-swap-table', t); showTab('mediaedit'); ME_FROM = from || ''; drawMediaEditorHead();
@@ -2232,7 +2176,7 @@ async function startMediaEditor() {
   if (!ME_TABLES) { const r = await api('/api/screens', {}); ME_TABLES = r.tables; }
   picker($('me-table'), ME_TABLES.map(t => ({v: t, t: t})), SWT, t => guard(() => pickMediaEditorTable(t)));
   drawMediaEditorHead();
-  if (SWT && (!ME || ME.table !== SWT)) await loadMediaEditor();
+  if (!SWT) { ME = null; drawEditor(); } else if (!ME || ME.table !== SWT) await loadMediaEditor();
 }
 $('me-none').onclick = () => { SWT = ''; SW = null; ME = null; ME_FROM = ''; store.setItem('fitter-swap-table', ''); drawMediaEditorHead(); drawEditor(); $('me-blocks').innerHTML = ''; };
 $('me-refresh').onclick = () => guard(loadMediaEditor);
@@ -2262,7 +2206,7 @@ function drawEditorHead() {
   $('ed-undo-what').textContent = SW && SW.undo ? 'Last change: ' + SW.undo : '';
   ['sw-undo', 'sw-launch', 'lp-undo'].forEach(id => $(id).style.display = 'none');  // one Undo and Launch, at the top
 }
-$('ed-undo').onclick = () => guard(async () => { await screensFor('/api/screens-undo', {table: SWT}); await loadLoop(); loadMedia(); });
+$('ed-undo').onclick = () => guard(async () => { await screensFor('/api/screens-undo', {table: SWT}); await loadLoop(); });
 $('ed-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
 Object.keys(TABS).forEach(k => $('bar-' + k).onclick = () => showTab(k));
 showTab(['all', 'table', 'media', 'mediaedit', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
