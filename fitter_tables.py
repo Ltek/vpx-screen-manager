@@ -1,4 +1,4 @@
-"""All Tables: one row per table with its status, from everything the app checks, so the tables that need a fix or
+"""Inspect (the first tab): one row per table with its status, from everything the app checks, so the tables that need a fix or
 a look come first.
 
 Each table gets items of three kinds, each a **problem** (something does not work as set) or a **review** (it works,
@@ -50,10 +50,10 @@ def medialoop_items(tables: Path, folder: Path, root: str, popper: media.Popper 
 
         if x["mode"] in ("pattern", "list"):  # the table's own choice
             if not info["enabled"]:
-                add("problem", "off", f"MediaLoop is set for the {name} window, but it is switched off "
+                add("problem", "off", f"Set for the {name} window, but switched off "
                                       "(VPinballX.ini, or Enable = 0 in the table's .ini): it plays nothing.")
             if not x["files"]:
-                add("problem", "nofile", f"MediaLoop is set to play {x['spec']} on the {name} window, and no such video "
+                add("problem", "nofile", f"Set to play {x['spec']} on the {name} window, and no such video "
                                          "or picture is found.")
             bad = [f["seconds"] for f in x["files"] if loop.timing_problem(f["seconds"])]
             if bad:
@@ -61,8 +61,8 @@ def medialoop_items(tables: Path, folder: Path, root: str, popper: media.Popper 
                                        "plays as by default.")
             top = x["rivals"][0] if x["rivals"] else None
             if x["files"] and top and top["priority"] >= x["priority"]:
-                add("problem", "covered", f"MediaLoop is set for the {name} window, but {top['what']} ({top['priority']}) draws it: "
-                                          "tick Show this instead in Table, or choose MediaLoop's default.")
+                add("problem", "covered", f"Set for the {name} window, but {top['what']} ({top['priority']}) draws it: "
+                                          "tick Show this instead in the Editor, or choose MediaLoop's default.")
             continue
         if x["mode"] == "none" or x["wins"] or x["left_to_nix"] or x["rivals"]:
             continue  # off by choice, drawn by MediaLoop, or drawn by what the table brings
@@ -77,7 +77,7 @@ def medialoop_items(tables: Path, folder: Path, root: str, popper: media.Popper 
         if pop:
             add("review", "popper", f"The {name} window: {shown}; Popper has {pop[0]['label'].replace('Popper ', '')}"
                                     f"{' (+' + str(len(pop) - 1) + ')' if len(pop) > 1 else ''} for MediaLoop to play "
-                                    "(pick it in Table, or copy it into medias).")
+                                    "(pick it in the Editor, or copy it into medias).")
     return out
 
 
@@ -88,7 +88,7 @@ def medias_items(folder: Path, popper: media.Popper | None, topper_on: bool) -> 
     for i in media.check_table(folder, popper, topper_on)["items"]:
         if i["needed"] and i["copy"]:
             out.append({"kind": "medias", "level": "review", "id": f"medias:{i['type']}", "type": i["type"],
-                        "text": f"medias has no {i['type']} file; Popper has {i['popper']} (Copy brings it over).",
+                        "text": f"No {i['type']} file; Popper has {i['popper']}.",
                         "copy": i["type"]})
     return out
 

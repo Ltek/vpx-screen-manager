@@ -1,5 +1,14 @@
 # Changelog
 
+## v2027.01.01.66
+
+- **Tabs renamed**: All Tables is **Inspect** and Table is **Editor**.
+- **Inspect items**: each says its kind in a colored chip (Screens, MediaLoop, Medias), with its buttons before the
+  text. **Copy** is **Copy to Medias** and **Mark as fine** is **Ignore** (**Stop ignoring** takes it back). The text
+  no longer repeats the kind ("medias has no…", "MediaLoop is set…").
+- **Editor**: **Undo last change** and **Launch** sit next to the table picker, and **✕** there clears the choice.
+  The separate heading card with **← All Tables** is gone; the Inspect tab goes back.
+
 ## v2027.01.01.65
 
 - **All Tables is the first tab**: every table in one grid as **Problem**, **Review** or **Healthy**, from its screens

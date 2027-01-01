@@ -25,7 +25,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 
 - 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows, down to the media file for the table you pick
 - 🔀 **Screen Swapper**: set your screen defaults, or put the FullDMD on the backglass monitor (or the other way round) for one table
-- 📋 **All Tables first**: every table as Problem, Review or Healthy, filtered by kind (screens, MediaLoop, media), each row opening to its details, with **Mark as fine** for what you want as it is
+- 📋 **Inspect first**: every table as Problem, Review or Healthy, filtered by kind (screens, MediaLoop, media), each row opening to its details, with **Ignore** for what you want as it is
 - 🕹️ **PinUP Popper screens** drawn inside your monitors, with the ones Popper keeps on during play
 - 👀 **What Shows Where & When**: what each screen shows in the PinUP Popper menu, in VPX's table selector and while the table runs, with blank and default screens marked
 - 🎞️ **MediaLoop per table**: see which tables use VPX MediaLoop and which could, switch it on or off per window, pick the videos and pictures it plays on each window, give each one a run time (seconds, to its end, stay, random, loop, once), shuffle, crossfade, and show it instead of the table's B2S or PuP pack only where you say so
@@ -46,8 +46,8 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 
 - [Screenshots](#-screenshots)
 - [Quick install](#-quick-install-5-minutes)
-- [All Tables](#-all-tables)
-- [Table](#%EF%B8%8F-table)
+- [Inspect](#-inspect)
+- [Editor](#%EF%B8%8F-editor)
 - [DMD Position](#-dmd-position)
 - [Setup](#%EF%B8%8F-setup): folders, MediaLoop, changes, updates
 - [Safe by default](#%EF%B8%8F-safe-by-default)
@@ -65,15 +65,15 @@ The screenshots show a made-up vPin.
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="screenshots/all-tables.png"><img src="screenshots/all-tables.png" width="100%" alt="All Tables: every table as Problem, Review or Healthy, a row opened"></a><br><sub>All Tables: every table as Problem, Review or Healthy, one row opened (made-up tables)</sub>
+      <a href="screenshots/all-tables.png"><img src="screenshots/all-tables.png" width="100%" alt="Inspect: every table as Problem, Review or Healthy, a row opened"></a><br><sub>Inspect: every table as Problem, Review or Healthy, one row opened (made-up tables)</sub>
     </td>
     <td width="50%" valign="top">
-      <a href="screenshots/table.png"><img src="screenshots/table.png" width="100%" alt="Table: everything about one table"></a><br><sub>Table: one table, its health, screens and Undo</sub>
+      <a href="screenshots/table.png"><img src="screenshots/table.png" width="100%" alt="Editor: everything about one table"></a><br><sub>Editor: one table, its health, screens and Undo</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="screenshots/medialoop.png"><img src="screenshots/medialoop.png" width="100%" alt="MediaLoop: what plays on each window, with run times"></a><br><sub>MediaLoop in Table: on or off per window, and a run time for each file (made-up media)</sub>
+      <a href="screenshots/medialoop.png"><img src="screenshots/medialoop.png" width="100%" alt="MediaLoop: what plays on each window, with run times"></a><br><sub>MediaLoop in the Editor: on or off per window, and a run time for each file (made-up media)</sub>
     </td>
     <td width="50%" valign="top">
       <a href="screenshots/what-you-see.png"><img src="screenshots/what-you-see.png" width="100%" alt="What Shows Where and When: each screen in the Popper menu, VPX's table selector and during play"></a><br><sub>What Shows Where & When: each screen in the menus and during play</sub>
@@ -112,22 +112,23 @@ after you close the page.
 
 ---
 
-## 📋 All Tables
+## 📋 Inspect
 
 The app opens here: every table, with what needs fixing (**Problem**), what could be better (**Review**) and what is
 fine (**Healthy**). The check runs by itself at start and its result is kept for the next start; **Check again** runs it
-anew. After a change in Table, that table's row is checked again.
+anew. After a change in the Editor, that table's row is checked again.
 
 - **Show**: Problem, Review and Healthy, with counts; pick any of them together.
 - **Kind**: Screens and layout, MediaLoop, Medias; pick one or more to see only those (MediaLoop + Review lists where
   MediaLoop could fill a screen).
 - **Search** by table name.
 - Each table is one row with its status and a short summary. Open it (**▸**) for the details:
-  - each problem or review item, with **Show** and **Fix** for the screen checks, and **Copy** for media Popper has
-  - **Mark as fine** on a review item you are happy with: it no longer counts, and the table can be Healthy.
-    **Not fine after all** takes it back
-  - what shows on each screen in VPX's menu and while playing, as under Table
-- **Edit** opens the table in Table; **← All Tables** there brings you back, with the same filters and open rows.
+  - each problem or review item, tagged with its kind, with its buttons before the text: **Show** and **Fix** for the
+    screen checks, and **Copy to Medias** for media Popper has
+  - **Ignore** on a review item you are happy with: it no longer counts, and the table can be Healthy.
+    **Stop ignoring** takes it back
+  - what shows on each screen in VPX's menu and while playing, as in the Editor
+- **Edit** opens the table in the Editor; the **Inspect** tab brings you back, with the same filters and open rows.
 - **Fix all shown** fixes every screen problem in the rows shown (each file backed up first; Undo is under Setup).
 
 **Problem** means something does not work as set: a screen check below, or MediaLoop set for a window where it will
@@ -158,12 +159,12 @@ The screen checks (**Show** draws your screens with the problem one marked in re
 
 ---
 
-## 🖥️ Table
+## 🖥️ Editor
 
 Everything about one table, and where it is changed. The picker at the top starts empty (**Select Table**); pick a table
-there, or use **Edit** on All Tables. Changes go into the table's own `.ini` and `medias` folder, backed up first. Close
-VPX first. **Undo last change** at the top takes back the last save, whichever section made it, and **Launch** starts
-the table.
+there, or use **Edit** on Inspect; **✕** next to it clears the choice. Changes go into the table's own `.ini` and `medias`
+folder, backed up first. Close VPX first. **Undo last change**, next to the picker, takes back the last save, whichever
+section made it, and **Launch** starts the table.
 
 - **Health**: the table's screen problems, with **Show** and **Fix**, each time you pick it. **Check health** runs it again.
 - **Screen Layout & Swapper**: your monitors left to right, drawn to shape, with a label in the corner (**Swapped**,
@@ -258,7 +259,7 @@ needs VPX 10.9 build 7447 or newer.
   own. This writes `VPinballX.ini`, after a backup, and has its own **Undo**.
 - **App config**: the Tables folder, `DmdDevice.ini`, the DMD screen, the PinUP Popper folder, ffmpeg and where ZIPs are saved. Also edges to
   add to every DMD.
-- **Changes**: the last change to each table made in Table or All Tables (media copies too), with **Undo**.
+- **Changes**: the last change to each table made in the Editor or on Inspect (media copies too), with **Undo**.
 - **Updates**: **Check for app update** installs a newer version and restarts into it. To do that each time the app
   starts, tick the box here (it is off by default).
 
