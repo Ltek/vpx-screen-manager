@@ -31,6 +31,47 @@ def backglass(folder: Path) -> Path | None:
     return None
 
 
+def file(folder: Path) -> Path | None:
+    """The table's ``.directb2s`` (named like its ``.vpx``), whatever it holds."""
+    for vpx in sorted(folder.glob("*.vpx")):
+        b2s = vpx.with_suffix(".directb2s")
+        if b2s.is_file():
+            return b2s
+    return None
+
+
+_BG = re.compile(rb'<(BackglassOnImage|BackglassImage|BackglassOffImage)\b[^>]*?\bValue\s*=\s*"([^"]*)"', re.IGNORECASE)
+_BG_ORDER = ("backglassonimage", "backglassimage", "backglassoffimage")  # the lit picture first
+_MAGIC = ((bytes([0x89]) + b"PNG", ".png"), (bytes([0xFF, 0xD8, 0xFF]), ".jpg"), (b"GIF8", ".gif"), (b"BM", ".bmp"))
+
+
+def backglass_picture(folder: Path, cache: Path = CACHE) -> Path | None:
+    """The backglass picture inside the table's ``.directb2s`` as a file (lit picture first), or None."""
+    b2s = file(folder)
+    if b2s is None:
+        return None
+    found: dict[str, bytes] = {}
+    for m in _BG.finditer(b2s.read_bytes()):
+        found.setdefault(m.group(1).decode("ascii").casefold(), m.group(2))
+    for name in _BG_ORDER:
+        if name not in found:
+            continue
+        try:
+            data = base64.b64decode(re.sub(rb"[^A-Za-z0-9+/=]", b"", _ENTITY.sub(b"", found[name])))
+        except (ValueError, binascii.Error):
+            continue
+        ext = next((e for magic, e in _MAGIC if data.startswith(magic)), "")
+        if not ext:
+            continue
+        tag = hashlib.sha1(str(folder).encode("utf-8", errors="replace")).hexdigest()[:8]
+        out = cache / f"{folder.name} [{tag}] backglass{ext}"
+        if not out.is_file() or out.read_bytes() != data:
+            cache.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(data)
+        return out
+    return None
+
+
 def picture(folder: Path, cache: Path = CACHE) -> Path | None:
     """The art as a picture file; written again only when the picture itself changed (not when the DMD entry did)."""
     b2s = backglass(folder)
@@ -107,4 +148,16 @@ def self_test() -> None:
         before = pic.stat().st_mtime_ns
         assert picture(d, Path(td) / "cache").stat().st_mtime_ns == before  # the picture did not change
         assert entry(without_dmd(new)) is None
+        # the backglass picture: the lit one first, in any of the formats B2S files hold
+        off, on = base64.b64encode(b"\xff\xd8\xff\xe0" + b"o" * 20), base64.b64encode(png)
+        (d / "T.directb2s").write_bytes(b'<DirectB2SData><Images><BackglassOffImage Value="' + off + b'"/><BackglassOnImage Value="' + on[:40]
+                                        + b"&#xD;&#xA;" + on[40:] + b'"/></Images></DirectB2SData>')
+        got = backglass_picture(d, Path(td) / "cache")
+        assert got is not None and got.suffix == ".png" and got.read_bytes() == png and file(d) == d / "T.directb2s", got
+        (d / "T.directb2s").write_bytes(b'<DirectB2SData><Images><BackglassOffImage Value="' + off + b'"/></Images></DirectB2SData>')
+        assert backglass_picture(d, Path(td) / "cache").suffix == ".jpg"
+        (d / "T.directb2s").write_bytes(b"<DirectB2SData></DirectB2SData>")
+        assert backglass_picture(d, Path(td) / "cache") is None
+        (d / "T.directb2s").unlink()
+        assert file(d) is None and backglass_picture(d, Path(td) / "cache") is None
     print("fitter_b2s self-test passed")

@@ -1,5 +1,14 @@
 # Changelog
 
+## v2027.01.01.69
+
+- **Media model (groundwork for the Media Checker)**: the app can now list one table's media on both sides, column by
+  column: every 10.9 `(Type)` file against its Popper folder, the Popper-only folders (DMD, GameSelect, Other1,
+  Other2, and System when a file there is named after the table), and the table's `.directb2s` as a Backglass.
+  Popper's FullDMD screen is read from its **Menu** folder. The B2S backglass picture can be taken out as a file.
+  Copying one file between the sides (any type to any type) keeps the old file when it replaces one, and the table's
+  **Undo last change** takes a copy back on either side. Nothing on the page changes yet.
+
 ## v2027.01.01.68
 
 - **Editor**: when the health check finds nothing, a **Healthy** chip shows next to the table's name and the Health

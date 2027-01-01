@@ -112,6 +112,14 @@ def snapshot(files: list[Path]) -> dict[Path, bytes | None]:
     return {p: p.read_bytes() if p.is_file() else None for p in files}
 
 
+def _rel(folder: Path, path: Path) -> str:
+    """A path as the journal keeps it: relative to the table's folder, or the whole path for a file elsewhere (Popper's media)."""
+    try:
+        return path.relative_to(folder).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
 def record(folder: Path, what: str, before: dict[Path, bytes | None],
            pups: list[tuple[Path, list[int], list[int]]] = (), made: list[Path] = (), replaced: list[tuple[Path, Path]] = ()) -> bool:
     """Write down what differs from ``before`` (a ``snapshot``); False when nothing did."""
@@ -128,8 +136,8 @@ def record(folder: Path, what: str, before: dict[Path, bytes | None],
         if keys:
             files.append({"file": path.relative_to(folder).as_posix(), "created": old is None, "keys": keys})
     moved = [{"file": p.relative_to(folder).as_posix(), "old": o, "new": n} for p, o, n in pups if o != n]
-    new = [{"file": p.relative_to(folder).as_posix(), "size": p.stat().st_size} for p in made if p.is_file()]
-    swapped = [{"file": p.relative_to(folder).as_posix(), "backup": b.relative_to(folder).as_posix(), "size": p.stat().st_size} for p, b in replaced]
+    new = [{"file": _rel(folder, p), "size": p.stat().st_size} for p in made if p.is_file()]
+    swapped = [{"file": _rel(folder, p), "backup": _rel(folder, b), "size": p.stat().st_size} for p, b in replaced]
     if not files and not moved and not new and not swapped:
         return False
     _save(folder, history(folder) + [{"at": datetime.now().strftime("%Y-%m-%d %H:%M"), "what": what, "files": files, "pups": moved, "made": new, "replaced": swapped}])

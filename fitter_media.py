@@ -12,9 +12,11 @@ import os
 import re
 import shutil
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import fitter_b2s as b2s
 import fitter_ini as ini_file
 
 IMAGES = {".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".apng"}
@@ -22,14 +24,25 @@ VIDEOS = {".mp4", ".mkv", ".webm", ".avi", ".mov", ".mpg", ".mpeg", ".m4v", ".f4
 AUDIO = {".mp3", ".ogg", ".wav", ".wma", ".flac", ".m4a"}
 # (medias type, Popper folders in order of preference, needed)
 TYPES = (("Playfield", ("playfield",), True), ("Backglass", ("backglass",), True),
-         ("ScoreView", ("scoreview", "fulldmd", "menu", "dmd"), True), ("Wheel", ("wheel",), True),
+         ("ScoreView", ("menu", "scoreview", "fulldmd"), True), ("Wheel", ("wheel",), True),
          ("Topper", ("topper",), False), ("Audio", ("audio",), False), ("AudioLaunch", ("audiolaunch",), False),
          ("Loading", ("loading",), False), ("GameInfo", ("gameinfo",), False), ("GameHelp", ("gamehelp",), False))
 PLUGIN_KEYS = ("Backglass", "ScoreView", "Topper")
+# The Media Checker's columns.  10.9's ``(Type)`` files pair with a Popper folder; Popper's FullDMD screen (5) keeps its media
+# in ``Menu``.  These Popper folders have no 10.9 type, and ``System`` gets a column only when a file there is named after the table.
+PAIRS = (("Playfield", "PlayField"), ("Backglass", "BackGlass"), ("ScoreView", "Menu"), ("Wheel", "Wheel"), ("Topper", "Topper"),
+         ("Audio", "Audio"), ("AudioLaunch", "AudioLaunch"), ("Loading", "Loading"), ("GameInfo", "GameInfo"), ("GameHelp", "GameHelp"))
+POPPER_ONLY = ("DMD", "GameSelect", "Other1", "Other2")
+SYSTEM = "System"
 
 
 def _extensions(kind: str) -> set[str]:
     return AUDIO if kind.startswith("Audio") else IMAGES | VIDEOS
+
+
+def extensions_for(key: str) -> set[str]:
+    """What a column may hold: sound for Audio and AudioLaunch, pictures and videos for the rest."""
+    return _extensions(key)
 
 
 def _child(parent: Path, name: str) -> Path | None:
@@ -208,6 +221,129 @@ def copy(folder: Path, popper: Popper, types: list[str]) -> list[str]:
     return [p.name for p in made]
 
 
+# --------------------------------------------------------------------------- the Media Checker's model
+
+def _stem(folder: Path) -> str:
+    vpx = next(iter(sorted(folder.glob("*.vpx"))), None)
+    return vpx.stem if vpx else folder.name
+
+
+def _named(files: list[Path], key: str) -> list[Path]:
+    return [f for f in files if f.suffix.casefold() in _extensions(key)]
+
+
+def matrix(folder: Path, popper: Popper, types: list[str] | None = None) -> dict[str, Any]:
+    """One table's media on both sides, one cell per column: ``{table, stem, game, known, cells: [...]}``.
+
+    A cell is ``{key, vpx, popper, vpx_files, b2s, popper_files, popper_folder, state}``: ``key`` is the 10.9 type (or the
+    Popper-only folder), ``vpx`` that type or "" for a Popper-only folder, ``popper`` the Popper folder name; ``state`` is
+    ``both``, ``one`` (a file on one side only) or ``none``.  A Popper-only folder is ``both`` or ``none``.  The table's
+    ``.directb2s`` counts as a 10.9 Backglass (``b2s``).
+    """
+    stem = _stem(folder)
+    found = popper.files(stem, folder.name)
+    games = popper.games.get(stem.casefold(), [])
+    has_b2s = b2s.file(folder) is not None
+    cells: list[dict[str, Any]] = []
+    for vpx_type, pop in PAIRS:
+        if types is not None and vpx_type not in types:
+            continue
+        mine = [f.name for f in medias_files(folder, vpx_type)]
+        sub, files = popper_pick(found, vpx_type)
+        cell = {"key": vpx_type, "vpx": vpx_type, "popper": pop, "vpx_files": mine, "b2s": vpx_type == "Backglass" and has_b2s,
+                "popper_files": [f.name for f in files], "popper_folder": files[0].parent.name if files else pop}
+        here = bool(mine) or cell["b2s"]
+        cell["state"] = "both" if here and files else "one" if here or files else "none"
+        cells.append(cell)
+    extra = [(k, k) for k in POPPER_ONLY] + ([(SYSTEM, SYSTEM)] if _named(found.get(SYSTEM.casefold(), []), SYSTEM) else [])
+    for key, pop in extra:
+        if types is not None and key not in types:
+            continue
+        files = _named(found.get(pop.casefold(), []), key)
+        cells.append({"key": key, "vpx": "", "popper": pop, "vpx_files": [], "b2s": False, "popper_files": [f.name for f in files],
+                      "popper_folder": files[0].parent.name if files else pop, "state": "both" if files else "none"})
+    return {"table": folder.name, "stem": stem, "game": games[0][0] if games else "", "known": bool(games), "cells": cells}
+
+
+def popper_files(folder: Path, popper: Popper, key: str) -> list[Path]:
+    """The table's files in one Popper column (``key`` as in ``matrix``), as paths."""
+    found = popper.files(_stem(folder), folder.name)
+    pair = next((v for v, p in PAIRS if v == key), "")
+    return popper_pick(found, pair)[1] if pair else _named(found.get(key.casefold(), []), key)
+
+
+def popper_target(folder: Path, popper: Popper, key: str) -> dict[str, Any]:
+    """Where a copy into one Popper column goes: ``{ok, reason, dir, game}``.  The file is named after the game's name in
+    Popper's database, so a table Popper does not list cannot be a target."""
+    stem = _stem(folder)
+    if popper.root is None:
+        return {"ok": False, "reason": "PinUP Popper was not found: set its folder under Setup.", "dir": None, "game": ""}
+    games = popper.games.get(stem.casefold(), [])
+    if not games:
+        return {"ok": False, "reason": f"Popper does not list {stem}.vpx, so it has no name to give a file.", "dir": None, "game": ""}
+    pop = next((p for v, p in PAIRS if v == key), key)
+    roots = [d for _, d in games if d is not None] + popper.dirs
+    root = next((d for d in roots if d.is_dir()), None)
+    if root is None:
+        return {"ok": False, "reason": "Popper's media folder for this emulator was not found.", "dir": None, "game": games[0][0]}
+    name = re.sub(r'[<>:"/\\|?*]', "", games[0][0]).strip()
+    return {"ok": bool(name), "reason": "" if name else "Popper's name for this table is not a usable file name.",
+            "dir": _child(root, pop) or root / pop, "game": name}
+
+
+def copy_one(folder: Path, popper: Popper, source: Path, to_side: str, to_key: str, replace: bool = False) -> Path:
+    """Copy one file into a column (``to_side`` is ``vpx`` or ``popper``, ``to_key`` a column key).  Written through ``.part``.
+
+    Nothing is overwritten unless ``replace``; then the old file is kept in the table's backup folder first.  The copy is
+    recorded so the table's Undo takes it back, whichever side it went to.
+    """
+    if not source.is_file():
+        raise ValueError("That file is not there any more.")
+    if to_side not in ("vpx", "popper"):
+        raise ValueError("Choose where to copy to.")
+    if source.suffix.casefold() not in extensions_for(to_key):
+        raise ValueError(f"A {source.suffix.casefold() or 'file without an extension'} file cannot be {to_key} media "
+                         f"({'sound' if to_key.startswith('Audio') else 'pictures and videos'} only).")
+    stem = _stem(folder)
+    if to_side == "vpx":
+        if to_key not in {v for v, _ in PAIRS}:
+            raise ValueError(f"{to_key} has no 10.9 type: it exists only in Popper.")
+        if not any(folder.glob("*.vpx")):
+            raise ValueError(f"No .vpx file in {folder.name}.")
+        target = _child(folder, "medias") or folder / "medias"
+        dest = target / f"({to_key}) {stem}{source.suffix}"
+    else:
+        info = popper_target(folder, popper, to_key)
+        if not info["ok"]:
+            raise ValueError(info["reason"])
+        target, dest = info["dir"], info["dir"] / f"{info['game']}{source.suffix}"
+    if dest.exists() and dest.resolve() == source.resolve():
+        raise ValueError("That file is already there.")
+    old = next((f for f in _files(target) if f.name.casefold() == dest.name.casefold()), None)
+    if old is not None and not replace:
+        raise ValueError(f"{old.name} is already in {target.name}: choose Replace to swap it (the old one is kept).")
+    swapped: list[tuple[Path, Path]] = []
+    if old is not None:
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        keep = folder / ini_file.BACKUP_DIR / f"media-{stamp}" / f"{to_side}__{old.name}"
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(old, keep)
+        swapped.append((old, keep))
+        dest = old
+    target.mkdir(parents=True, exist_ok=True)
+    part = dest.with_name(dest.name + ".part")
+    try:
+        shutil.copyfile(source, part)
+        os.replace(part, dest)
+    finally:
+        if part.exists():
+            part.unlink()
+    where = "medias" if to_side == "vpx" else f"Popper {target.name}"
+    ini_file.record(folder, f"Media copied: {source.name} to {where}" + (" (replaced)" if swapped else ""), {},
+                    made=[] if swapped else [dest], replaced=swapped)
+    return dest
+
+
 def self_test() -> None:
     import tempfile
 
@@ -247,4 +383,98 @@ def self_test() -> None:
         (folder / "AFM.ini").write_bytes(b"[Plugin.MediaLoop]\r\nScoreView = none\r\n")
         assert "switched off" in shown(folder, popper)["ScoreView"]["medias"]
         assert not check_table(folder, Popper(None))["items"][0]["copy"]
+    _matrix_test()
     print("fitter_media self-test passed")
+
+
+def _matrix_test() -> None:
+    import base64
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td) / "vPinball"
+        tables = root / "VPinballX" / "Tables"
+        media = root / "PinUPSystem" / "POPMedia" / "Visual Pinball X"
+        for name in ("AFM", "Unlisted"):
+            (tables / name / "medias").mkdir(parents=True)
+            (tables / name / f"{name}.vpx").write_bytes(b"x")
+        folder, other = tables / "AFM", tables / "Unlisted"
+        for sub, name in (("BackGlass", "Attack from Mars.mp4"), ("Menu", "Attack from Mars.mp4"), ("Wheel", "Attack from Mars.png"),
+                          ("DMD", "Attack from Mars.png"), ("System", "Attack from Mars.png"), ("Audio", "Attack from Mars.mp3"),
+                          ("PlayField", "Attack from Mars.txt"), ("GameSelect", "other game.png")):
+            (media / sub).mkdir(parents=True, exist_ok=True)
+            (media / sub / name).write_bytes(b"popper " + name.encode())
+        con = sqlite3.connect(root / "PinUPSystem" / "PUPDatabase.db")
+        con.execute("CREATE TABLE Emulators (EMUID INTEGER, EmuName TEXT, DirMedia TEXT)")
+        con.execute("CREATE TABLE Games (GameFileName TEXT, GameName TEXT, EMUID INTEGER)")
+        con.execute("INSERT INTO Emulators VALUES (1, 'Visual Pinball X 10.9', ?)", (str(media),))
+        con.execute("INSERT INTO Games VALUES ('AFM\\AFM.vpx', 'Attack from Mars', 1)")
+        con.commit()
+        con.close()
+        popper = Popper(find_popper(tables))
+        (folder / "medias" / "(Wheel) AFM.png").write_bytes(b"mine wheel")
+        (folder / "medias" / "(Loading) AFM.mp4").write_bytes(b"mine loading")
+        (folder / "AFM.directb2s").write_bytes(b"<DirectB2SData></DirectB2SData>")
+        m = matrix(folder, popper)
+        cells = {c["key"]: c for c in m["cells"]}
+        assert m["game"] == "Attack from Mars" and m["known"], m
+        assert [c["key"] for c in m["cells"]] == [v for v, _ in PAIRS] + list(POPPER_ONLY) + [SYSTEM], [c["key"] for c in m["cells"]]
+        assert cells["Wheel"]["state"] == "both" and cells["Wheel"]["vpx_files"] == ["(Wheel) AFM.png"], cells["Wheel"]
+        assert cells["Backglass"]["state"] == "both" and cells["Backglass"]["b2s"] and not cells["Backglass"]["vpx_files"], cells["Backglass"]
+        assert cells["ScoreView"]["popper"] == "Menu" and cells["ScoreView"]["popper_folder"] == "Menu" and cells["ScoreView"]["state"] == "one"
+        assert cells["Loading"]["state"] == "one" and not cells["Loading"]["popper_files"], cells["Loading"]
+        assert cells["Playfield"]["state"] == "none", cells["Playfield"]  # a .txt is no media
+        assert cells["Audio"]["state"] == "one" and cells["Topper"]["state"] == "none"
+        assert cells["DMD"]["state"] == "both" and cells["GameSelect"]["state"] == "none" and cells["Other1"]["state"] == "none"
+        assert cells["System"]["state"] == "both" and cells["DMD"]["vpx"] == ""
+        assert [c["key"] for c in matrix(folder, popper, ["Wheel", "DMD"])["cells"]] == ["Wheel", "DMD"]
+        (media / "System" / "Attack from Mars.png").unlink()
+        assert SYSTEM not in {c["key"] for c in matrix(folder, Popper(find_popper(tables)))["cells"]}  # Popper reads the folders once
+        # a table Popper does not list, and no Popper at all
+        assert not popper_target(other, popper, "Wheel")["ok"] and "does not list" in popper_target(other, popper, "Wheel")["reason"]
+        assert not popper_target(folder, Popper(None), "Wheel")["ok"]
+        t = popper_target(folder, popper, "ScoreView")
+        assert t["ok"] and t["dir"] == media / "Menu" and t["game"] == "Attack from Mars", t
+        assert popper_target(folder, popper, "DMD")["dir"] == media / "DMD"
+        assert [f.name for f in popper_files(folder, popper, "DMD")] == ["Attack from Mars.png"]
+        # copy: 10.9 to Popper (a folder that does not exist yet), Popper to 10.9, and the rules
+        made = copy_one(folder, popper, folder / "medias" / "(Loading) AFM.mp4", "popper", "Loading")
+        assert made == media / "Loading" / "Attack from Mars.mp4" and made.read_bytes() == b"mine loading"
+        got = copy_one(folder, popper, media / "Menu" / "Attack from Mars.mp4", "vpx", "ScoreView")
+        assert got == folder / "medias" / "(ScoreView) AFM.mp4", got
+        got = copy_one(folder, popper, media / "Menu" / "Attack from Mars.mp4", "vpx", "Topper")  # any type to any type
+        assert got.name == "(Topper) AFM.mp4"
+        for bad, why in ((("vpx", "ScoreView"), "already in"), (("vpx", "Audio"), "sound only"), (("vpx", "DMD"), "only in Popper"),
+                         (("popper", "Audio"), "sound only")):
+            try:
+                copy_one(folder, popper, media / "Menu" / "Attack from Mars.mp4", *bad)
+            except ValueError as exc:
+                assert why in str(exc), (bad, exc)
+            else:
+                raise AssertionError(bad)
+        try:
+            copy_one(other, popper, folder / "medias" / "(Wheel) AFM.png", "popper", "Wheel")
+        except ValueError as exc:
+            assert "does not list" in str(exc)
+        else:
+            raise AssertionError("unlisted table")
+        # the B2S backglass, copied out as a picture
+        png = bytes([0x89]) + b"PNG\r\n\x1a\n" + b"x" * 30
+        (folder / "AFM.directb2s").write_bytes(b'<DirectB2SData><Images><BackglassOnImage Value="' + base64.b64encode(png) + b'"/></Images></DirectB2SData>')
+        pic = b2s.backglass_picture(folder, Path(td) / "cache")
+        assert pic is not None
+        got = copy_one(folder, popper, pic, "vpx", "Backglass")
+        assert got.name == "(Backglass) AFM.png" and got.read_bytes() == png, got
+        # replace keeps the old file, and Undo puts everything back, on both sides
+        (folder / "medias" / "(Wheel) AFM.png").write_bytes(b"mine wheel")
+        src = folder / "medias" / "new.png"
+        src.write_bytes(b"new wheel")
+        copy_one(folder, popper, src, "popper", "Wheel", replace=True)
+        assert (media / "Wheel" / "Attack from Mars.png").read_bytes() == b"new wheel"
+        ini_file.undo(folder)
+        assert (media / "Wheel" / "Attack from Mars.png").read_bytes() == b"popper Attack from Mars.png"
+        ini_file.undo(folder)
+        assert not (folder / "medias" / "(Backglass) AFM.png").exists()
+        for _ in range(3):  # the Topper copy, the ScoreView copy, the copy into Popper
+            ini_file.undo(folder)
+        assert not (folder / "medias" / "(ScoreView) AFM.mp4").exists() and not (media / "Loading" / "Attack from Mars.mp4").exists()
