@@ -76,14 +76,20 @@ def _wheel(files: list[Path], missing: str) -> dict[str, str]:
 
 
 class Cabinet:
-    def __init__(self, pinup: Path | None, stem: str, folder_name: str) -> None:
-        self.screens = popper.screens(pinup)
-        self.modes, given = _settings(pinup) if pinup else ({}, "")
-        self.defaults = _defaults(pinup, given) if pinup else None
-        self.found = media.Popper(pinup).files(stem, folder_name) if pinup else {}
-        videos = media._child(pinup, "PUPVideos") if pinup else None
-        theme = media._child(videos, "PinUpMenu") if videos else None
-        self.theme = core.pup_screen_rows(theme) if theme else {}
+    def __init__(self, pinup: Path | None, stem: str, folder_name: str, base: "Cabinet | None" = None) -> None:
+        """``base``: another Cabinet of the same Popper, so its settings are read once for many tables."""
+        if base is not None:
+            self.screens, self.modes, self.defaults, self.theme, self.popper_media = (
+                base.screens, base.modes, base.defaults, base.theme, base.popper_media)
+        else:
+            self.screens = popper.screens(pinup)
+            self.modes, given = _settings(pinup) if pinup else ({}, "")
+            self.defaults = _defaults(pinup, given) if pinup else None
+            videos = media._child(pinup, "PUPVideos") if pinup else None
+            theme = media._child(videos, "PinUpMenu") if videos else None
+            self.theme = core.pup_screen_rows(theme) if theme else {}
+            self.popper_media = media.Popper(pinup) if pinup else None
+        self.found = self.popper_media.files(stem, folder_name) if self.popper_media is not None else {}
 
     def popper_item(self, screen: dict[str, Any]) -> dict[str, str]:
         num, name = screen["num"], screen["name"]

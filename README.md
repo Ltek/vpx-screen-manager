@@ -25,6 +25,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 
 - 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows, down to the media file for the table you pick
 - 🔀 **Screen Swapper**: set your screen defaults, or put the FullDMD on the backglass monitor (or the other way round) for one table
+- 🧭 **Guide**: pick the front end you use (PinUP Popper or VPX 10.9's own), then go through its menu and then play, one table at a time, with the fix for each missing file (Popper's default media counts as missing)
 - 📋 **Inspect first**: every table as Problem, Review or Healthy, filtered by kind (screens, MediaLoop, media), each row opening to its details, with **Ignore** for what you want as it is
 - 🕹️ **PinUP Popper screens** drawn inside your monitors, with the ones Popper keeps on during play
 - 👀 **What Shows Where & When**: what each screen shows in the PinUP Popper menu, in VPX's table selector and while the table runs, with blank and default screens marked
@@ -48,6 +49,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 - [Screenshots](#-screenshots)
 - [Quick install](#-quick-install-5-minutes)
 - [Inspect](#-inspect)
+- [Guide](#-guide)
 - [Editor](#%EF%B8%8F-editor)
 - [Media](#%EF%B8%8F-media)
 - [Media Editor](#%EF%B8%8F-media-editor)
@@ -80,6 +82,14 @@ The screenshots show a made-up vPin.
     </td>
     <td width="50%" valign="top">
       <a href="screenshots/what-you-see.png"><img src="screenshots/what-you-see.png" width="100%" alt="What Shows Where and When: each screen in the Popper menu, VPX's table selector and during play"></a><br><sub>What Shows Where & When: each screen in the menus and during play</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="screenshots/guide-menu.png"><img src="screenshots/guide-menu.png" width="100%" alt="Guide: Popper's menu, one table at a time, with the fix for each gap"></a><br><sub>Guide: what Popper's menu lacks for one table, with the fix for each (made-up tables)</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="screenshots/guide-done.png"><img src="screenshots/guide-done.png" width="100%" alt="Guide: the summary, with the files still needed"></a><br><sub>Guide: the summary, and the files no side has yet</sub>
     </td>
   </tr>
   <tr>
@@ -167,6 +177,36 @@ The screen checks (**Show** draws your screens with the problem one marked in re
 | Popper starting VPX with other settings, or keeping a screen on over a VPX window | Change it in Popper |
 | Backglass art with no place for the DMD | Apply it under DMD Position |
 
+
+---
+
+## 🧭 Guide
+
+Gets one front end right, one step at a time. You choose the front end you start your tables from, and the guide
+checks only what that one shows.
+
+1. **Front end**: PinUP Popper, or VPX 10.9's own front end. It is remembered; afterwards, **Now do** switches to the
+   other one.
+2. **Menu**, choosing and loading a table:
+   - **Popper**: each screen its menu shows (the screens switched on in Popper's Global Settings and its menu theme).
+     A screen is missing when the table has no file of its own there. When Popper shows its **default media** instead,
+     that counts as missing too. Tables Popper does not list are left out.
+   - **10.9**: the files VPX's table selector shows from each table's `medias` folder (playfield preview, backglass,
+     FullDMD, topper when you have one, wheel, loading).
+3. **Playing**, the same for both front ends: every monitor should be drawn by VPX (the table's B2S backglass, a PuP
+   pack, its own screen, or MediaLoop). A window nothing draws, or that shows only the plain DMD, is missing. For
+   Popper, a table where Popper keeps its own screens on during play is pointed out: turn that off in Popper.
+4. **Done**: what is left per step, and the list of files that no side has yet (**Copy this list**).
+
+Steps 2 and 3 go one table at a time, with **Back**, **Skip**, **Next** and a list to jump to any table. Each gap
+has its fix: **Copy to Popper** or **Copy to 10.9** when the other side has the file (a backglass that is only a
+`.directb2s` is copied out as its picture), **Open in Media Editor** when no side has one, or **Open in Editor** /
+**Set up MediaLoop** when MediaLoop has the file but does not play it. **Copy everything that can be copied** does all
+the copies of a step in one go, after a confirm. **Ignore** takes a gap out of the count. Nothing is overwritten, and
+each table's **Undo last change** takes a copy back.
+
+**Recommended:** let VPX draw every monitor while a table plays, and do not keep Popper's own screens on during play.
+VPX then owns each screen, MediaLoop lets you choose the files per table, and nothing sits over a VPX window.
 
 ---
 

@@ -1301,6 +1301,9 @@ def self_test() -> None:
     import fitter_serve
 
     fitter_serve.self_test()
+    import fitter_guide
+
+    fitter_guide.self_test()
     import fitter_lastrun
     import fitter_popper
 

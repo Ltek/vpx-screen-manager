@@ -1,5 +1,21 @@
 # Changelog
 
+## v2027.01.01.75
+
+- **Guide tab**: fixes one front end at a time. Pick **PinUP Popper** or **VPX 10.9's own front end**, then go through
+  two steps, one table at a time (**Back**, **Skip**, **Next**, or jump to a table):
+  - **Menu**: for Popper, each screen its menu shows (as Popper's Global Settings and menu theme set them); a screen
+    showing Popper's default media counts as missing. For 10.9, the `medias` files its table selector shows.
+  - **Playing**: every monitor drawn by VPX (B2S, PuP pack, the table's own screen or MediaLoop); a window nothing
+    draws, or that shows only the plain DMD, is missing. A table where Popper keeps its own screens on during play is
+    pointed out, with the advice to turn that off in Popper.
+  - Each gap has its fix: **Copy to Popper** / **Copy to 10.9**, **Open in Media Editor** when no side has a file,
+    **Open in Editor** or **Set up MediaLoop** when MediaLoop has the file but does not play it. **Copy everything
+    that can be copied** does a step's copies in one go. **Ignore** takes a gap out of the count.
+  - **Done** lists what is left and the files no side has yet (**Copy this list**), and **Now do** switches to the
+    other front end.
+- The Media Editor's back button returns to the Guide when you came from it.
+
 ## v2027.01.01.74
 
 - **Editor**: the Medias Checker card is replaced by a short **Media** card with **Open in Media Editor** for the chosen

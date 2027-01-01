@@ -28,6 +28,7 @@ from typing import Any
 from urllib.parse import unquote, urlparse
 
 import fitter_health as health
+import fitter_guide as guide
 import fitter_ini as ini_file
 import fitter_lastrun as lastrun
 import fitter_loop as loop
@@ -46,6 +47,7 @@ LOGO_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAAsIUlEQVR42q2dd5yd
 OVS_HTML = '<div class="ov box"></div><div class="ov blue popper"></div><div class="ov purple vpx"></div>'
 TABLES_STATUS = "tables-status.json"  # next to the app: Inspect's last check
 MEDIA_STATUS = "media-status.json"  # next to the app: the Media tab's last scan
+GUIDE_STATUS = "guide-status.json"  # next to the app: the Guide's last check
 APP_SETTINGS = "dmd-fitter-settings.json"  # next to the app: settings kept between runs (the folder ZIPs are saved to)
 
 
@@ -101,6 +103,14 @@ class State:
             saved = json.loads((core.HERE / MEDIA_STATUS).read_text(encoding="utf-8"))
             if isinstance(saved, dict) and isinstance(saved.get("rows"), list) and saved.get("version") == VERSION:
                 self.media.update(rows=saved["rows"], when=str(saved.get("when") or ""))
+        except (OSError, ValueError):
+            pass
+        # Guide: what each front end lacks, table by table
+        self.guide: dict[str, Any] = {"running": False, "n": 0, "total": 0, "table": "", "rows": [], "when": "", "error": ""}
+        try:
+            saved = json.loads((core.HERE / GUIDE_STATUS).read_text(encoding="utf-8"))
+            if isinstance(saved, dict) and isinstance(saved.get("rows"), list) and saved.get("version") == VERSION:
+                self.guide.update(rows=saved["rows"], when=str(saved.get("when") or ""))
         except (OSError, ValueError):
             pass
         if not getattr(a, "adjust", None):
@@ -549,6 +559,100 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("A sound file has no picture.")
         ff = core.find_ffmpeg(a.ffmpeg, Path(a.tables)) if Path(a.tables).is_dir() else core.find_ffmpeg(a.ffmpeg)
         return {"path": str(mserve.poster(src, ff, core.HERE / "dmd-fitter-preview" / POSTER_DIR))}
+    if path in ("/api/guide", "/api/guide-one", "/api/guide-fine", "/api/guide-fix"):  # the Guide: what one front end lacks, one table at a time
+        tables = Path(a.tables)
+        if not tables.is_dir():
+            raise ValueError("Set the Tables folder first.")
+        pinup = media.find_popper(tables, getattr(a, "popper_dir", "") or "")
+        marks = st.app.setdefault("guide_fine", {})
+
+        def save_guide() -> None:
+            try:
+                (core.HERE / GUIDE_STATUS).write_text(json.dumps({"rows": st.guide["rows"], "when": st.guide["when"], "version": VERSION}), encoding="utf-8")
+            except OSError:
+                pass
+
+        def recheck(names: list[str]) -> list[dict[str, Any]]:
+            got = guide.check(tables, a.vpx_root, pinup, marks, only=names)
+            with st.lock:
+                st.guide["rows"] = sorted([r for r in st.guide["rows"] if r["table"] not in names] + got, key=lambda r: r["table"].casefold())
+            save_guide()
+            return got
+
+        def table_name(text: Any) -> str:
+            name = str(text or "")
+            if not name or (tables / name).parent != tables or not (tables / name).is_dir():
+                raise ValueError("Choose a table.")
+            return name
+
+        if path == "/api/guide-one":
+            return {"rows": recheck([table_name(body.get("table"))])}
+        if path == "/api/guide-fine":
+            name, ident = table_name(body.get("table")), str(body.get("id") or "")
+            keep = [i for i in marks.get(name, []) if i != ident] + ([ident] if body.get("fine") else [])
+            if keep:
+                marks[name] = keep
+            else:
+                marks.pop(name, None)
+            save_app_settings(st.app)
+            return {"rows": recheck([name])}
+        if path == "/api/guide-fix":  # the copies the guide offers: {items: [{table, fix: {action: "copy", to, type, source}}]}
+            popper = media.Popper(pinup)
+            made, touched, problems = 0, [], []
+            for item in list(body.get("items") or [])[:2000]:
+                name, fix = table_name(item.get("table")), item.get("fix") or {}
+                folder = tables / name
+                if fix.get("action") != "copy" or fix.get("to") not in ("vpx", "popper"):
+                    continue
+                typ = str(fix.get("type") or "")
+                try:
+                    if fix["to"] == "popper":
+                        names = media.copy_to_popper(folder, popper, [typ])
+                    elif fix.get("source") == "b2s":
+                        pic = media.b2s.backglass_picture(folder)
+                        if pic is None:
+                            raise ValueError("The .directb2s has no backglass picture.")
+                        names = [media.copy_one(folder, popper, pic, "vpx", "Backglass").name]
+                    else:
+                        names = media.copy(folder, popper, [typ])
+                except ValueError as exc:
+                    problems.append(f"{name}: {exc}")
+                    continue
+                if names:
+                    made += len(names)
+                    if name not in touched:
+                        touched.append(name)
+            if touched:
+                fresh = media.grid([tables / n for n in touched], media.Popper(pinup))
+                with st.lock:
+                    st.media["rows"] = sorted([r for r in st.media["rows"] if r["table"] not in touched] + fresh, key=lambda r: r["table"].casefold())
+                try:
+                    (core.HERE / MEDIA_STATUS).write_text(json.dumps({"rows": st.media["rows"], "when": st.media["when"], "version": VERSION}), encoding="utf-8")
+                except OSError:
+                    pass
+            message = (f"Copied {made} file(s) for {len(touched)} table(s)." if made else "Nothing was copied.") + (f" {problems[0]}" if problems else "")
+            return {"message": message, "rows": recheck(touched) if touched else [], "touched": touched}
+        if body.get("start") and not st.guide["running"]:
+            def work_guide() -> None:
+                def progress(n: int, total: int, name: str) -> None:
+                    with st.lock:
+                        st.guide.update(n=n, total=total, table=name)
+                try:
+                    rows = guide.check(tables, a.vpx_root, pinup, marks, progress=progress)
+                    with st.lock:
+                        st.guide.update(rows=rows, when=datetime.now().strftime("%Y-%m-%d %H:%M"), error="")
+                    save_guide()
+                except Exception as exc:  # noqa: BLE001 - shown on the page
+                    with st.lock:
+                        st.guide["error"] = f"{type(exc).__name__}: {exc}"
+                finally:
+                    with st.lock:
+                        st.guide["running"] = False
+            with st.lock:
+                st.guide.update(running=True, n=0, total=0, table="", error="")
+            threading.Thread(target=work_guide, daemon=True).start()
+        with st.lock:
+            return {**st.guide, "popper_ok": bool(pinup), "popper": str(pinup or "")}
     if path in ("/api/media-table", "/api/media-plan", "/api/media-copy2", "/api/media-open"):  # the Media Editor: one table, both sides
         tables = Path(a.tables)
         name = str(body.get("table") or "")
@@ -923,7 +1027,7 @@ header h1{font-size:22px;font-weight:700;margin:0;white-space:nowrap}.brand{disp
 header button{background:#252f40;border-radius:6px;padding:4px 10px;font-size:13px}
 #ver{font-size:13px;color:var(--muted);white-space:nowrap;margin-left:-4px}
 #bar{display:flex;gap:6px;overflow-x:auto;padding:4px 18px;max-width:1400px;margin:0 auto}
-.stepbtn{flex:0 0 220px;text-align:left;padding:7px 9px;border-radius:10px;background:var(--card);border:2px solid var(--border);display:flex;flex-direction:column;gap:2px}
+.stepbtn{flex:1 1 170px;max-width:230px;text-align:left;padding:7px 9px;border-radius:10px;background:var(--card);border:2px solid var(--border);display:flex;flex-direction:column;gap:2px}
 .stepbtn.on{background:#1d2a3f;box-shadow:0 0 0 2px var(--accent)}.stepbtn .t{font-weight:600;font-size:14px}.stepbtn .n{color:var(--muted);font-size:12px}.stepbtn .n.warn{color:var(--warn)}
 #sw-map{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin:8px 0}
 #sw-map .col{display:flex;flex-direction:column;gap:5px;min-width:0;max-width:460px}#sw-map select{width:100%}
@@ -937,6 +1041,11 @@ button.clear{padding:4px 9px;margin-left:4px;border-radius:50%;line-height:1}
 .tag.kind-screens{background:#1f4f8f;color:#fff;border-color:#1f4f8f}.tag.kind-medialoop{background:#6e40c9;color:#fff;border-color:#6e40c9}.tag.kind-medias{background:#0e7a6e;color:#fff;border-color:#0e7a6e}
 .at-item{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.at-item button.small{padding:2px 10px;font-size:12.5px}.at-text{flex:1;min-width:280px}
 .at-row td{vertical-align:middle}.at-detail td{background:#151b25}.at-item{padding:3px 0}.at-item.fine{opacity:.55}.at-views{border-collapse:collapse;margin:4px 0}.at-views th,.at-views td{position:static;border:1px solid var(--border);padding:4px 6px;text-align:left;vertical-align:top;font-size:12px}
+.gu-fe{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}.gu-pick{flex:1 1 300px;text-align:left;padding:12px 14px;border-radius:10px;background:var(--card2);border:2px solid var(--border);display:flex;flex-direction:column;gap:4px}
+.gu-pick.on{border-color:var(--accent);background:#1d2a3f}.gu-pick span{color:var(--muted);font-size:13px;font-weight:400}.gu-rec{border-left:3px solid var(--ok);padding:6px 12px;margin:8px 0;background:var(--card2);border-radius:4px}
+.gu-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.gu-table{border:1px solid var(--border);border-radius:8px;padding:6px 14px 10px;background:var(--card2)}.gu-table h3{margin:8px 0 4px}
+.gu-item{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}.gu-item.fine{opacity:.5}.gu-item .at-text{flex:1 1 320px}
+.tag.gu-default{color:var(--warn);border-color:var(--warn)}.tag.gu-none{color:var(--err);border-color:var(--err)}.gu-done{color:var(--ok);font-weight:600;padding:8px 0}.gu-todo{width:auto}.gu-todo td{padding:3px 14px 3px 0;font-size:13px}
 .me-panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}.me-panel{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--card2);min-width:0}
 .me-ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.me-file{display:flex;gap:8px;align-items:center;padding:2px 6px;border-radius:5px;cursor:pointer}
 .me-file.sel{background:#1f4f8f}.me-file .nm{flex:1;min-width:0;overflow-wrap:anywhere}.me-view{margin-top:8px}.me-view img,.me-view video{max-width:100%;max-height:280px;display:block;background:#000;border-radius:4px}
@@ -1000,6 +1109,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <button id="stop-btn" title="Stop the app (it also stops by itself a few minutes after you close this page)">Stop</button></header>
 <nav id="bar">
 <button class="stepbtn" id="bar-all"><span class="t">Inspect</span><span class="n" id="at-sum">what needs fixing or a look</span></button>
+<button class="stepbtn" id="bar-guide"><span class="t">Guide</span><span class="n" id="gu-sum">fix one front end, step by step</span></button>
 <button class="stepbtn" id="bar-table"><span class="t">Editor</span><span class="n">one table: screens, media, MediaLoop</span></button>
 <button class="stepbtn" id="bar-media"><span class="t">Media</span><span class="n" id="mg-sum">what each table has, on both sides</span></button>
 <button class="stepbtn" id="bar-mediaedit"><span class="t">Media Editor</span><span class="n">one table: preview, copy between 10.9 and Popper</span></button>
@@ -1028,6 +1138,13 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div class="row pills" id="at-kinds"></div>
  <div class="row"><input type="text" id="at-search" placeholder="Search tables" style="min-width:240px"><button id="at-again">Check again</button><button class="primary" id="at-fix">Fix all shown</button><span id="at-busy" class="small muted"></span></div>
  <table id="at-table"><thead><tr><th style="width:24px"></th><th>Table</th><th>Status</th><th>What</th><th></th></tr></thead><tbody id="at-rows"></tbody></table>
+</div>
+</div>
+<div id="tab-guide" style="display:none">
+<div class="card" id="gu-box"><h2>Guide</h2>
+ <div class="small muted">Gets one front end right, one step at a time: what its menu shows while you choose and load a table, then what every monitor shows while the table plays. Each step walks you through the tables that lack something, with the fix.</div>
+ <div class="row pills" id="gu-steps"></div>
+ <div id="gu-body"></div>
 </div>
 </div>
 <div id="tab-media" style="display:none">
@@ -2022,6 +2139,170 @@ async function mgOne(t) {  // a table's media changed: its row is checked again
   if (!t || !MG) return;
   try { MG = Object.assign({}, MG, await api('/api/media-grid-one', {table: t})); if (CUR_TAB === 'media') drawMediaGrid(); } catch (e) { /* checked again next time */ }
 }
+// ---------- Guide: one front end at a time, the menu first, then playing, a table at a time
+const G = {data: null, front: '', stage: 'front', queue: [], pos: 0};
+let GU_TIMER = null;
+G.front = ['popper', 'vpx'].includes(store.getItem('fitter-guide-front')) ? store.getItem('fitter-guide-front') : '';
+const GU_FRONT = {popper: 'PinUP Popper', vpx: "VPX 10.9's own front end"};
+const GU_STAGE = {menu: 'Menu', play: 'Playing'};
+const guGaps = (r, stage) => stage === 'menu' ? (G.front === 'popper' ? (r.known ? r.popper_menu.gaps : []) : r.vpx_menu.gaps) : r.play.gaps;
+const guOpen = (r, stage) => guGaps(r, stage).filter(g => !g.fine);
+const guRows = stage => (G.data ? G.data.rows : []).filter(r => guOpen(r, stage).length);
+const guRow = t => (G.data ? G.data.rows : []).find(r => r.table === t);
+const guFixLabel = f => f.action === 'copy' ? 'Copy to ' + (f.to === 'popper' ? 'Popper' : '10.9') : f.action === 'media-editor' ? 'Open in Media Editor'
+  : f.action === 'editor' ? 'Open in Editor' : f.action === 'medialoop-setup' ? 'Set up MediaLoop' : '';
+function guMerge(rows) {
+  rows.forEach(n => { const i = G.data.rows.findIndex(r => r.table === n.table); if (i >= 0) G.data.rows[i] = n; else G.data.rows.push(n); });
+  G.data.rows.sort((a, b) => a.table.toLowerCase() < b.table.toLowerCase() ? -1 : 1);
+}
+function guEnter(stage) {
+  G.stage = stage; G.pos = 0;
+  G.queue = stage === 'menu' || stage === 'play' ? guRows(stage).map(r => r.table) : [];
+  guDraw();
+}
+function guSteps() {
+  const n = st => G.data && G.front ? guRows(st).length : 0, on = k => G.stage === k ? 'on' : '';
+  $('gu-steps').innerHTML = `<button class="pill ${on('front')}" data-s="front">1 Front end${G.front ? ': ' + (G.front === 'popper' ? 'Popper' : '10.9') : ''}</button>`
+    + ['menu', 'play'].map((k, i) => `<button class="pill ${on(k)}" data-s="${k}" ${G.front && G.data ? '' : 'disabled'}>${i + 2} ${GU_STAGE[k]}${G.front && G.data ? ' (' + n(k) + ')' : ''}</button>`).join('')
+    + `<button class="pill ${on('done')}" data-s="done" ${G.front && G.data ? '' : 'disabled'}>4 Done</button>`;
+  $('gu-steps').querySelectorAll('button').forEach(b => b.onclick = () => guEnter(b.dataset.s));
+  const who = G.front === 'popper' ? 'Popper' : '10.9', m = n('menu'), pl = n('play');
+  $('gu-sum').textContent = !G.front ? 'fix one front end, step by step' : !G.data ? 'checking ...'
+    : m || pl ? `${who}: ${[m ? `${m} in the menu` : '', pl ? `${pl} while playing` : ''].filter(Boolean).join(', ')}` : `${who}: nothing left to fix`;
+}
+function guDraw() {
+  guSteps();
+  if (!G.data) { $('gu-body').innerHTML = '<p class="muted">Checking the tables ...</p>'; return; }
+  if (G.stage === 'front' || !G.front) return guDrawFront();
+  if (G.data.running) { $('gu-body').innerHTML = `<p class="muted">Checking ${G.data.n} of ${G.data.total || '?'} tables ...</p>`; return; }
+  if (G.stage === 'done') return guDrawDone();
+  guDrawStage();
+}
+function guDrawFront() {
+  const noPop = !G.data.popper_ok;
+  $('gu-body').innerHTML = `<p style="margin-bottom:0"><b>Which front end will you use to choose and start your tables?</b> The guide fixes one at a time; you can do the other afterwards.</p>
+    <div class="gu-fe"><button class="gu-pick ${G.front === 'popper' ? 'on' : ''}" data-f="popper"><b>PinUP Popper</b><span>Its menu shows a picture or video on each of its screens (backglass, FullDMD, wheel, loading ...). When a table has none of its own, Popper shows a default, and that counts as missing.</span></button>
+    <button class="gu-pick ${G.front === 'vpx' ? 'on' : ''}" data-f="vpx"><b>VPX 10.9's own front end</b><span>Its table selector shows the files in each table's <code>medias</code> folder. A window without one stays empty.</span></button></div>
+    ${noPop ? '<p class="warn small">PinUP Popper was not found: set its folder under Setup to check its menu.</p>' : ''}
+    <div class="gu-rec"><b>Recommended:</b> let VPX draw every monitor while a table plays (its B2S backglass, a PuP pack, the table's own screen or MediaLoop), and do not keep Popper's own screens on during play. VPX then owns each screen, MediaLoop lets you choose the files per table, and nothing sits over a VPX window. Step 3 checks that every monitor has something from VPX.</div>
+    <p><button class="primary" id="gu-start" ${G.front && !G.data.running ? '' : 'disabled'}>Start with ${G.front ? esc(GU_FRONT[G.front]) : 'the menu'}</button>
+    <button id="gu-again">Check again</button> <span class="small muted" id="gu-busy"></span></p>
+    <p class="small muted">Checked ${esc(G.data.when || 'not yet')}. Popper's and VPX's files are only read until you press a fix button.</p>`;
+  $('gu-body').querySelectorAll('.gu-pick').forEach(b => b.onclick = () => { G.front = b.dataset.f; store.setItem('fitter-guide-front', G.front); guDraw(); });
+  $('gu-start').onclick = () => guEnter('menu');
+  $('gu-again').onclick = () => guard(() => loadGuide(true));
+  guBusy();
+}
+function guBusy() {
+  if (!$('gu-busy')) return;
+  $('gu-busy').textContent = G.data.running ? `Checking ${G.data.n} of ${G.data.total || '?'} ${G.data.table ? '(' + G.data.table + ')' : ''} ...` : G.data.error ? 'The check stopped: ' + G.data.error : '';
+  if ($('gu-again')) $('gu-again').disabled = G.data.running;
+}
+function guItem(r, g, i) {
+  const fix = g.fix || {}, label = guFixLabel(fix);
+  const state = g.state === 'default' ? '<span class="tag gu-default">Default media</span>' : '<span class="tag gu-none">Missing</span>';
+  return `<div class="gu-item ${g.fine ? 'fine' : ''}"><span class="tag kind-medias">${esc(g.label)}</span>${state}
+    ${label && !g.fine ? `<button class="small ${fix.action === 'copy' ? 'primary ' : ''}gu-fix" data-i="${i}">${esc(label)}</button>` : ''}
+    <button class="small gu-fine" data-i="${i}" data-f="${g.fine ? '' : '1'}">${g.fine ? 'Stop ignoring' : 'Ignore'}</button><span class="at-text">${esc(g.text)}</span></div>`;
+}
+function guDrawStage() {
+  const stage = G.stage, rows = G.queue.map(guRow).filter(Boolean);
+  const intro = stage === 'menu' ? (G.front === 'popper' ? "PinUP Popper's menu: what each of its screens shows while you choose and load a table. Popper's default media counts as missing."
+    : "VPX 10.9's table selector: the files from each table's medias folder that it shows while you choose a table.")
+    : 'While a table plays, VPX draws every monitor. A window nothing draws, or that shows only the plain DMD, is missing.';
+  const copies = (G.data.rows).flatMap(r => guOpen(r, stage).filter(g => g.fix && g.fix.action === 'copy').map(g => ({table: r.table, fix: g.fix})));
+  const skipped = G.front === 'popper' && stage === 'menu' ? G.data.rows.filter(r => !r.known).length : 0;
+  let body;
+  if (!rows.length) body = `<p class="gu-done">\u2713 Nothing to fix here${stage === 'menu' ? ' for ' + esc(GU_FRONT[G.front]) : ''}.</p>`;
+  else {
+    G.pos = Math.min(Math.max(G.pos, 0), rows.length - 1);
+    const r = rows[G.pos], gaps = guGaps(r, stage), open = gaps.filter(g => !g.fine).length;
+    const advice = stage === 'play' && G.front === 'popper' && r.advice.length ? `<p class="warn small">Popper also keeps its ${esc(r.advice.join(' and '))} screen${r.advice.length > 1 ? 's' : ''} on while this table runs. Turn that off in Popper so VPX draws ${r.advice.length > 1 ? 'them' : 'it'}.</p>` : '';
+    body = `<div class="gu-nav"><button id="gu-prev" ${G.pos ? '' : 'disabled'}>\u2190 Back</button>
+      <select id="gu-jump">${rows.map((x, i) => `<option value="${i}" ${i === G.pos ? 'selected' : ''}>${i + 1}. ${esc(x.table)} (${guOpen(x, stage).length})</option>`).join('')}</select>
+      <b>Table ${G.pos + 1} of ${rows.length}</b><button id="gu-skip" ${G.pos < rows.length - 1 ? '' : 'disabled'}>Skip</button>
+      <button class="${open ? '' : 'primary'}" id="gu-next" ${G.pos < rows.length - 1 ? '' : 'disabled'}>Next \u2192</button></div>
+      <div class="gu-table"><h3>${esc(r.table)}</h3>${gaps.map((g, i) => guItem(r, g, i)).join('')}
+      ${open ? '' : '<div class="gu-done">\u2713 Nothing left for this table.</div>'}${advice}</div>
+      ${G.pos === rows.length - 1 ? `<p><button class="primary" id="gu-finish">${stage === 'menu' ? 'Go to Playing' : 'Finish'} \u2192</button></p>` : ''}`;
+  }
+  $('gu-body').innerHTML = `<h3 style="margin:10px 0 2px">${GU_STAGE[stage] === 'Menu' ? 'Menu: selecting and loading a table' : 'Playing a table'} <span class="small muted">${esc(GU_FRONT[G.front])}</span></h3>
+    <div class="small muted">${esc(intro)}${skipped ? ` ${skipped} table(s) Popper does not list are left out.` : ''}</div>
+    <div class="row"><button id="gu-all" class="primary" ${copies.length ? '' : 'disabled'}>Copy everything that can be copied (${copies.length})</button>
+    <button id="gu-next-stage">${stage === 'menu' ? 'Skip to Playing' : 'Skip to Done'}</button><span class="small muted" id="gu-busy2"></span></div>${body}`;
+  const root = $('gu-body'), r = rows[G.pos];
+  if ($('gu-prev')) $('gu-prev').onclick = () => { G.pos--; guDraw(); };
+  if ($('gu-next')) $('gu-next').onclick = () => { G.pos++; guDraw(); };
+  if ($('gu-skip')) $('gu-skip').onclick = () => { G.pos++; guDraw(); };
+  if ($('gu-jump')) $('gu-jump').onchange = () => { G.pos = Number($('gu-jump').value); guDraw(); };
+  if ($('gu-finish')) $('gu-finish').onclick = () => guEnter(stage === 'menu' ? 'play' : 'done');
+  $('gu-next-stage').onclick = () => guEnter(stage === 'menu' ? 'play' : 'done');
+  $('gu-all').onclick = () => guCopyAll(copies);
+  root.querySelectorAll('.gu-fix').forEach(b => b.onclick = () => guFix(r.table, guGaps(r, stage)[Number(b.dataset.i)]));
+  root.querySelectorAll('.gu-fine').forEach(b => b.onclick = () => guard(async () => {
+    const x = await api('/api/guide-fine', {table: r.table, id: guGaps(r, stage)[Number(b.dataset.i)].id, fine: !!b.dataset.f}); guMerge(x.rows); guDraw(); }));
+}
+async function guCopyAll(items) {
+  const n = {};
+  items.forEach(x => { const k = `${x.fix.to === 'popper' ? 'into Popper' : 'into medias'}: ${x.fix.type}`; n[k] = (n[k] || 0) + 1; });
+  const tables = new Set(items.map(x => x.table)).size;
+  if (!items.length || !confirm(`Copy for ${tables} table(s)?\n${Object.entries(n).map(([k, v]) => `${k} ${v}`).join('\n')}\nNothing is overwritten. Each table's Undo last change takes its copy back.`)) return;
+  $('gu-busy2').textContent = 'Copying ...';
+  try {
+    const r = await api('/api/guide-fix', {items}); guMerge(r.rows); banner(r.message, 'ok');
+    r.touched.forEach(t => { mgOne(t); }); if (r.touched.length <= 15) for (const t of r.touched) await atOne(t); else AT_DIRTY = true;
+    guDraw();
+  } finally { if ($('gu-busy2')) $('gu-busy2').textContent = ''; }
+}
+function guFix(table, g) {
+  const f = g.fix;
+  if (f.action === 'copy') return guard(() => guCopyAllQuiet([{table, fix: f}]));
+  if (f.action === 'media-editor') return openMediaEditor(table, 'guide');
+  if (f.action === 'editor') return guard(async () => { showTab('table'); await pickTable(table); });
+  if (f.action === 'medialoop-setup') return guard(async () => {
+    if (confirm('Switch MediaLoop on in VPinballX.ini and rank it above Nixie? The file is backed up first.')) { await mediaLoop('/api/medialoop-setup'); await loadGuide(true); }
+  });
+}
+async function guCopyAllQuiet(items) {  // one copy, from its own button: no confirm
+  const r = await api('/api/guide-fix', {items}); guMerge(r.rows); banner(r.message, 'ok');
+  r.touched.forEach(t => mgOne(t)); for (const t of r.touched) await atOne(t);
+  guDraw();
+}
+function guDrawDone() {
+  const sum = st => {
+    const rows = G.data.rows, open = rows.flatMap(r => guOpen(r, st).map(g => ({r, g})));
+    return {tables: new Set(open.map(x => x.r.table)).size, copy: open.filter(x => x.g.fix.action === 'copy').length, need: open.filter(x => x.g.fix.action === 'media-editor'),
+            other: open.filter(x => !['copy', 'media-editor'].includes(x.g.fix.action)).length, ignored: rows.flatMap(r => guGaps(r, st).filter(g => g.fine)).length};
+  };
+  const m = sum('menu'), p = sum('play'), kept = G.front === 'popper' ? G.data.rows.filter(r => r.advice.length) : [];
+  const line = (name, x) => x.tables || x.ignored ? `<li><b>${name}</b>: ${x.tables ? `${x.tables} table(s) still have gaps: ` + [x.copy ? `${x.copy} can be fixed with a copy` : '', x.need.length ? `${x.need.length} need a file` : '', x.other ? `${x.other} need MediaLoop or the Editor` : ''].filter(Boolean).join(', ') : 'no gaps left'}${x.ignored ? `, ${x.ignored} ignored` : ''}.</li>` : `<li><b>${name}</b>: <span class="ok">\u2713 nothing left.</span></li>`;
+  const todo = [...m.need.map(x => ({...x, st: 'Menu'})), ...p.need.map(x => ({...x, st: 'Playing'}))];
+  $('gu-body').innerHTML = `<h3 style="margin:10px 0 2px">Done with ${esc(GU_FRONT[G.front])}</h3><ul>${line('Menu', m)}${line('Playing', p)}</ul>
+    ${kept.length ? `<p class="warn small">Popper keeps screens on during play for ${kept.length} table(s) (${esc(kept.slice(0, 12).map(r => r.table).join(', '))}${kept.length > 12 ? ', ...' : ''}). Turn that off in Popper so VPX draws them.</p>` : ''}
+    ${todo.length ? `<h3 style="margin:14px 0 4px">Files still needed</h3><div class="small muted">Nothing on either side has these. Add a file, or copy another type in with the Media Editor.</div>
+    <table class="gu-todo"><tbody>${todo.map((x, i) => `<tr><td>${esc(x.r.table)}</td><td>${x.st}</td><td>${esc(x.g.label)}</td><td><button class="small gu-open" data-t="${esc(x.r.table)}">Open in Media Editor</button></td></tr>`).join('')}</tbody></table>
+    <p><button id="gu-copylist">Copy this list</button></p>` : ''}
+    <p><button id="gu-other" class="primary">Now do ${esc(GU_FRONT[G.front === 'popper' ? 'vpx' : 'popper'])}</button> <button id="gu-restart">Start over</button></p>`;
+  $('gu-body').querySelectorAll('.gu-open').forEach(b => b.onclick = () => openMediaEditor(b.dataset.t, 'guide'));
+  if ($('gu-copylist')) $('gu-copylist').onclick = () => guard(async () => {
+    await navigator.clipboard.writeText(todo.map(x => `${x.r.table}\t${x.st}\t${x.g.label}`).join('\n')); banner('The list is copied.', 'ok'); });
+  $('gu-other').onclick = () => { G.front = G.front === 'popper' ? 'vpx' : 'popper'; store.setItem('fitter-guide-front', G.front); guEnter('menu'); };
+  $('gu-restart').onclick = () => { G.stage = 'front'; guDraw(); };
+}
+async function loadGuide(start) {
+  const r = await api('/api/guide', {start: !!start}); const keep = G.data && !start ? G.data.rows : null;
+  G.data = r;
+  if (!r.running && !r.rows.length && !r.when && !start) return loadGuide(true);  // never checked: check now
+  if (G.stage !== 'front' && G.stage !== 'done' && !r.running) { G.queue = G.queue.length ? G.queue : guRows(G.stage).map(x => x.table); }
+  guDraw(); guBusy();
+  clearTimeout(GU_TIMER);
+  if (r.running) GU_TIMER = setTimeout(() => guard(() => loadGuide(false)), 700);
+}
+async function guBack() {  // back on the tab after the Editor or the Media Editor: the table being worked on is checked again
+  const t = G.data && G.queue[G.pos];
+  if (t && (G.stage === 'menu' || G.stage === 'play') && guRow(t)) { try { const x = await api('/api/guide-one', {table: t}); guMerge(x.rows); } catch (e) { /* next time */ } }
+  guDraw();
+}
 // bulk: what one side has and the other lacks, in the rows and types shown, copied by the default pairs (nothing is overwritten)
 function mgBulk(to) {
   const items = [], count = {};
@@ -2163,7 +2444,7 @@ async function loadMediaEditor() {
 }
 function drawMediaEditorHead() {
   $('me-table').classList.toggle('empty', !SWT); $('me-table').value = SWT || '';
-  $('me-none').style.visibility = SWT ? '' : 'hidden'; $('me-back').style.display = ME_FROM === 'media' ? '' : 'none';
+  $('me-none').style.visibility = SWT ? '' : 'hidden'; $('me-back').style.display = ME_FROM ? '' : 'none'; $('me-back').textContent = '\u2190 ' + (ME_FROM === 'guide' ? 'Guide' : 'Media');
   $('me-undo').disabled = !(ME && ME.undo); $('me-launch').disabled = !SWT; $('me-refresh').disabled = !SWT;
 }
 async function pickMediaEditorTable(t) {
@@ -2182,9 +2463,9 @@ $('me-none').onclick = () => { SWT = ''; SW = null; ME = null; ME_FROM = ''; sto
 $('me-refresh').onclick = () => guard(loadMediaEditor);
 $('me-undo').onclick = () => guard(async () => { const r = await api('/api/screens-undo', {table: SWT}); banner(r.message, 'ok'); await loadMediaEditor(); mgOne(SWT); atOne(SWT); });
 $('me-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
-$('me-back').onclick = () => { ME_FROM = ''; showTab('media'); setTimeout(() => window.scrollTo(0, ME_SCROLL), 50); };
+$('me-back').onclick = () => { const to = ME_FROM === 'guide' ? 'guide' : 'media'; ME_FROM = ''; showTab(to); setTimeout(() => window.scrollTo(0, ME_SCROLL), 50); };
 // Inspect first (what needs fixing anywhere), then the Editor (everything about one table, and where it is changed)
-const TABS = {all: ['tab-all'], table: ['tab-pick', 'tab-table'], media: ['tab-media'], mediaedit: ['tab-mpick', 'tab-mediaedit'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
+const TABS = {all: ['tab-all'], guide: ['tab-guide'], table: ['tab-pick', 'tab-table'], media: ['tab-media'], mediaedit: ['tab-mpick', 'tab-mediaedit'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
 let CUR_TAB = '';
 function showTab(t) {
   if (!TABS[t]) t = 'dmd';
@@ -2194,6 +2475,7 @@ function showTab(t) {
   if (t === 'table') { drawEditorHead(); loadScreens(); }
   if (t === 'all') { loadAll(AT_DIRTY); AT_DIRTY = false; }
   if (t === 'media') guard(() => loadMediaGrid(false));
+  if (t === 'guide') guard(async () => { if (G.data) await guBack(); await loadGuide(false); });
   if (t === 'mediaedit') guard(startMediaEditor);
   if (t === 'setup') loadChanges();
 }
@@ -2209,7 +2491,7 @@ function drawEditorHead() {
 $('ed-undo').onclick = () => guard(async () => { await screensFor('/api/screens-undo', {table: SWT}); await loadLoop(); });
 $('ed-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
 Object.keys(TABS).forEach(k => $('bar-' + k).onclick = () => showTab(k));
-showTab(['all', 'table', 'media', 'mediaedit', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
+showTab(['all', 'guide', 'table', 'media', 'mediaedit', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
 $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));
 $('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
 $('sw-undo').onclick = () => guard(() => screensFor('/api/screens-undo', {table: SWT}));
