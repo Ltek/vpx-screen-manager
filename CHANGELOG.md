@@ -1,5 +1,14 @@
 # Changelog
 
+## v2027.01.01.62
+
+- **A table's own DMD screen comes first, over a PuP pack.** On a table with its own ScoreView `.nix` (a VPMU game's
+  LCD), Health no longer offers to put the PuP pack first on the DMD screen. It finds a PuP pack or the B2S drawing
+  there instead of the table's own screen, and **Fix** gives Nixie the highest priority for that table
+  (`Priority.Nixie = 50` or more; it can be undone). Batman 66 SLE's screen was squeezed into the DMD slot of its
+  PuP pack, made for the older table's 128x32 DMD, because the migration had set `Priority.PUP = 40` for it. The
+  backglass and topper are left to the pack.
+
 ## v2027.01.01.61
 
 - **Health no longer flags `Style: Auto` or `Style: Colorized` on a DMD in a `.nix`** ("VPX drops the whole file").

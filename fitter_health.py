@@ -170,6 +170,20 @@ def check_table(tables: Path, folder: Path, root: str = "") -> list[dict[str, An
         if settings.get(window.casefold(), {}).get((window + "Output").casefold()) != "1":
             continue
         have = _content(folder, window, media, on)
+        own = core.own_scoreview(folder) if window == "ScoreView" else ""
+        if own:
+            # the table's own screen (a VPMU game's LCD, from its .nix, drawn by Nixie) is what the DMD screen is for:
+            # a PuP pack's FullDMD (often one made for the 128x32 DMD of an older version of the table, with the DMD in
+            # a slot; Priority.PUP = 40 from the migration) or the B2S must not draw over it. MediaLoop 2027.01.01.9
+            # leaves such a window to the .nix by itself
+            table_pup = bool(screens.read_ini(inis[0]).get("scoreview", {}).get("priority.pup"))
+            rivals = [k for k in ("pup", "b2s") if (k in have or (k == "pup" and table_pup))
+                      and _rank(settings, window, k) >= _rank(settings, window, "nixie")]
+            if rivals:
+                who = " and ".join(SHOWN[k] for k in rivals)
+                add("priority", f"{who[0].upper()}{who[1:]} draws on the DMD screen instead of the table's own screen "
+                    f"({own}).", "nixie:ScoreView", (window,))
+            continue
         if "pup" in have:
             above = [k for k in have if k != "pup" and _rank(settings, window, k) > _rank(settings, window, "pup")]
             # a PuP screen with nothing to show: whatever draws over it is what you want to see
@@ -401,6 +415,15 @@ def fix(tables: Path, folder: Path, what: str, root: str = "") -> str:
             screens.edit_ini(ini, {"Backglass": {key: str(max(40, _rank(settings, "Backglass", "pup") + 5))}}, {}, stamp)
         name = "B2S backglass" if what.startswith("b2s") else "backglass video"
         label, said = f"{name[0].upper()}{name[1:]} put first", f"the {name} is shown (started from VPX's own table list, VPX may not follow this)."
+    elif what == "nixie:ScoreView":
+        app_path = screens.global_ini(tables, root)
+        if app_path is None:
+            raise ValueError("VPinballX.ini was not found.")
+        settings = screens.merged(screens.read_ini(app_path), screens.read_ini(inis[0]))
+        top = max(_rank(settings, "ScoreView", k) for k in DEFAULTS if k != "nixie")
+        for ini in inis:
+            screens.edit_ini(ini, {"ScoreView": {"Priority.Nixie": str(max(50, top + 5))}}, {}, stamp)
+        label, said = "Table's own screen put first", "its own screen (.nix) fills the DMD screen."
     else:
         m = re.fullmatch(r"pup:(Backglass|ScoreView|Topper)", what)
         app_path = screens.global_ini(tables, root)
@@ -458,6 +481,28 @@ def self_test() -> None:
         assert not check_lcd(tables, folder) and "Size: [1280, 720]" in (folder / "T.nix").read_text()
         ini_file.undo(folder)
         assert (folder / "T.nix").read_text() == wrong
+        # Batman 66 SLE: its own screen (.nix) and a PuP pack with a FullDMD screen, Priority.PUP = 40 from the
+        # migration: the pack must not be "put first" on the DMD screen, the table's own screen must
+        (folder / "T.nix").write_text("- ScoreView\n\tWidth: 1360\n\tHeight: 768\n", encoding="utf-8")
+        (pack / "screens.pup").write_text("ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\n"
+                                          "2,BackGlass,loop,a.mp4,1,ForceBack,0,\n5,FullDMD,loop,a.mp4,1,ForceBack,0,\n", encoding="utf-8")
+        keep_ini, keep_app = (folder / "T.ini").read_bytes(), (pref / "VPinballX.ini").read_bytes()
+        (pref / "VPinballX.ini").write_bytes(keep_app + b"[ScoreView]\nScoreViewOutput = 1\nPriority.Nixie = 30\nPriority.PUP = 45\n")
+        (folder / "T.ini").write_bytes(keep_ini + b"\r\n; Prioritize PuP-Pack videos on ScoreView\r\n[ScoreView]\r\nPriority.PUP = 40\r\n")
+        items = [i for i in check(tables) if "ScoreView" in i["windows"]]
+        assert not [i for i in items if i["fix"] == "pup:ScoreView"], items  # never "put the PuP pack first" there
+        mine = [i for i in items if i["fix"] == "nixie:ScoreView"]
+        assert len(mine) == 1 and "own screen (T.nix)" in mine[0]["text"] and "PuP pack" in mine[0]["text"], items
+        fix(tables, folder, "nixie:ScoreView")
+        assert b"Priority.Nixie = 50" in (folder / "T.ini").read_bytes(), (folder / "T.ini").read_bytes()
+        assert not [i for i in check(tables) if i["fix"] == "nixie:ScoreView"]
+        ini_file.undo(folder)
+        assert b"Priority.Nixie" not in (folder / "T.ini").read_bytes()
+        (folder / "T.ini").write_bytes(keep_ini)
+        (pref / "VPinballX.ini").write_bytes(keep_app)
+        (pack / "screens.pup").write_text("ScreenNum,ScreenDes,PlayList,PlayFile,Loopit,Active,Priority,CustomPos\n"
+                                          "2,BackGlass,loop,a.mp4,1,ForceBack,0,\n", encoding="utf-8")
+        (folder / "T.nix").unlink()
         # a DMD position that Apply wrote before the table had its own screen: found, taken out, and undone
         (folder / "T.nix").write_text("- ScoreView\n\tWidth: 1280\n\tHeight: 720\n", encoding="utf-8")
         before = (folder / "T.ini").read_bytes()

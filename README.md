@@ -194,6 +194,7 @@ needs VPX 10.9 build 7447 or newer.
 | A FullDMD that a table puts on the backglass or playfield screen (a swap is left alone) | Puts it back on your FullDMD screen |
 | A DMD window smaller than its screen, which puts the DMD in the wrong place | Makes it the whole screen |
 | Another plugin drawing over a PuP pack | Puts the PuP pack first |
+| A PuP pack or the B2S drawing over a table's own DMD screen (its `.nix`, a VPMU game's LCD) | Puts the table's own screen first |
 | Two plugins with the same priority | Choose in VPX (F12) |
 | A PuP screen that is on but has nothing to show | Shows the B2S backglass instead, when the pack hides it; else add the files |
 | A `.nix` layout VPX will not load | Repairs the safe cases |
