@@ -77,7 +77,7 @@ def medialoop_items(tables: Path, folder: Path, root: str, popper: media.Popper 
         if pop:
             add("review", "popper", f"The {name} window: {shown}; Popper has {pop[0]['label'].replace('Popper ', '')}"
                                     f"{' (+' + str(len(pop) - 1) + ')' if len(pop) > 1 else ''} for MediaLoop to play "
-                                    "(pick it in the Editor, or copy it into medias).")
+                                    "(pick it in the Editor).")
     return out
 
 

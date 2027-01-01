@@ -123,7 +123,7 @@ anew. After a change in the Editor, that table's row is checked again.
   MediaLoop could fill a screen).
 - **Search** by table name.
 - Each table is one row with its status and a short summary. Open it (**▸**) for the details:
-  - each problem or review item, tagged with its kind, with its buttons before the text: **Show** and **Fix** for the
+  - each problem or review item, tagged with its kind (a problem also says Problem), with its buttons before the text: **Show** and **Fix** for the
     screen checks, and **Copy to Medias** for media Popper has
   - **Ignore** on a review item you are happy with: it no longer counts, and the table can be Healthy.
     **Stop ignoring** takes it back

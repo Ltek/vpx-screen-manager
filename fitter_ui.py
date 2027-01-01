@@ -88,7 +88,8 @@ class State:
         self.tables: dict[str, Any] = {"running": False, "n": 0, "total": 0, "table": "", "rows": [], "when": "", "error": ""}
         try:
             saved = json.loads((core.HERE / TABLES_STATUS).read_text(encoding="utf-8"))
-            if isinstance(saved, dict) and isinstance(saved.get("rows"), list):
+            # a check saved by another version may word its items differently: check again instead
+            if isinstance(saved, dict) and isinstance(saved.get("rows"), list) and saved.get("version") == VERSION:
                 self.tables.update(rows=saved["rows"], when=str(saved.get("when") or ""))
         except (OSError, ValueError):
             pass
@@ -474,7 +475,7 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
 
         def save() -> None:
             try:
-                (core.HERE / TABLES_STATUS).write_text(json.dumps({"rows": st.tables["rows"], "when": st.tables["when"]}), encoding="utf-8")
+                (core.HERE / TABLES_STATUS).write_text(json.dumps({"rows": st.tables["rows"], "when": st.tables["when"], "version": VERSION}), encoding="utf-8")
             except OSError:
                 pass
 
@@ -1648,8 +1649,8 @@ function drawAll() {
     const what = r.status === 'healthy' ? 'All is fine.' : r.summary;
     let detail = '';
     if (open) {
-      // the status and kind chips, then what can be done, then what it is about
-      const line = (i, k) => `<div class="at-item ${i.fine ? 'fine' : ''}">${chip(i.level === 'problem' ? 'problem' : 'review')} <span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>
+      // a Problem chip (a review item is plain: the row says Review), the kind, what can be done, then what it is about
+      const line = (i, k) => `<div class="at-item ${i.fine ? 'fine' : ''}">${i.level === 'problem' ? chip('problem') : ''}<span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>
         ${i.kind === 'screens' ? `<button class="small at-show" data-t="${esc(r.table)}" data-k="${k}">Show</button>${i.fix ? ` <button class="small at-hfix" data-t="${esc(r.table)}" data-k="${k}">Fix</button>` : ''}` : ''}
         ${i.copy ? `<button class="small at-copy" data-t="${esc(r.table)}" data-c="${esc(i.copy)}">Copy to Medias</button>` : ''}
         ${i.level === 'review' ? `<button class="small at-fine" data-t="${esc(r.table)}" data-id="${esc(i.id)}" data-f="${i.fine ? '' : '1'}">${i.fine ? 'Stop ignoring' : 'Ignore'}</button>` : ''}

@@ -1,5 +1,13 @@
 # Changelog
 
+## v2027.01.01.67
+
+- **Inspect items**: only a problem carries a status chip. A review item shows just its kind, since its row already
+  says Review. The MediaLoop suggestion no longer says "or copy it into medias" (the Medias item has **Copy to
+  Medias**).
+- **The saved check is redone after an update**: a check saved by another version is not shown, so item text from an
+  older build (such as "(Copy brings it over)") no longer stays until **Check again**.
+
 ## v2027.01.01.66
 
 - **Tabs renamed**: All Tables is **Inspect** and Table is **Editor**.
