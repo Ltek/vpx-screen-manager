@@ -1,5 +1,21 @@
 # Changelog
 
+## v2027.01.01.64
+
+- **Screens and the new Editor.** Screens only shows what a table does (the layout, What Shows Where & When, Last run,
+  and which tables use MediaLoop); the new **Editor** tab holds everything that changes the chosen table: the Screen
+  Swapper, MediaLoop's settings and the Medias Checker, with one **Undo last change** and **Launch** at the top. The
+  table picker is on both, and **Edit this table** goes from Screens to the Editor. **Screen Defaults**, which change
+  every table, are under Setup now.
+- **MediaLoop: which tables use it**, on Screens: **Check all tables** lists the tables and windows where MediaLoop
+  plays (its default, or the table's own choice), and the windows where it could fill a screen that is blank now or
+  shows only the plain DMD, from the table's `medias` or Popper's media. A window the table's B2S, PuP pack or own
+  screen draws, or a monitor you do not have, is not suggested. **Edit** opens the table in the Editor at its MediaLoop
+  settings.
+- **MediaLoop on or off per window**: a tick in each window's heading (off writes `<Window> = none` for that table).
+  A window with nothing in `medias` but something in Popper says so, and how to use it.
+- Undo after a MediaLoop save was greyed out until the table was picked again.
+
 ## v2027.01.01.63
 
 - **MediaLoop: what plays on each window**, a new card on Screens for the chosen table. For each window (Backglass,

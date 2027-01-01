@@ -467,6 +467,11 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             message = loop.apply(tables, folder, want, a.vpx_root)
         popper = media.Popper(media.find_popper(tables, getattr(a, "popper_dir", "") or ""))
         return {"message": message, "loop": loop.read(tables, folder, a.vpx_root, popper)}
+    if path == "/api/loop-overview":  # every table: where MediaLoop plays, and where it could
+        tables = Path(a.tables)
+        if not tables.is_dir():
+            raise ValueError("Set the Tables folder first.")
+        return loop.overview(tables, a.vpx_root, media.Popper(media.find_popper(tables, getattr(a, "popper_dir", "") or "")))
     if path == "/api/loop-preview":  # the files a pattern gives, in MediaLoop's order, before it is saved
         tables = Path(a.tables)
         name = str(body.get("table") or "")
@@ -756,6 +761,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <button id="stop-btn" title="Stop the app (it also stops by itself a few minutes after you close this page)">Stop</button></header>
 <nav id="bar">
 <button class="stepbtn" id="bar-screens"><span class="t">Screens</span><span class="n">what each screen shows</span></button>
+<button class="stepbtn" id="bar-editor"><span class="t">Editor</span><span class="n">change one table</span></button>
 <button class="stepbtn" id="bar-dmd"><span class="t">DMD Position</span><span class="n">put the DMD in its box</span></button>
 <button class="stepbtn" id="bar-health"><span class="t">Health</span><span class="n" id="hl-sum">problems with your tables</span></button>
 <button class="stepbtn" id="bar-setup"><span class="t">Setup</span><span class="n" id="cfg-sum">folders, MediaLoop</span></button>
@@ -776,10 +782,34 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div class="small muted">A scan changes nothing: it measures each table's FullDMD media and shows what it would do. <strong>Scan New</strong> measures only new or changed tables (the first time, all of them); <strong>Scan All</strong> measures every table again; <strong>Show Scanned</strong> only shows the tables measured before, without measuring. Tables this app fixed (still at the position it wrote) are under <em>Fixed</em>.</div>
 </div>
 </div>
-<div id="tab-screens" style="display:none">
-<div class="card"><p style="margin:0">Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span> <button id="sw-refresh" title="Read the table's files again: after you change them, or after playing it">Refresh table info</button> <button id="sw-health">Check health</button> <button id="sw-none">No table</button></p>
- <div class="small muted">Choose a table to see and change what its screens show, and to check its media.</div></div>
+<div id="tab-pick" style="display:none">
+<div class="card"><p style="margin:0">Table <span class="pick"><input type="text" id="sw-table" placeholder="Type to search, or click to list"></span> <button id="sw-refresh" title="Read the table's files again: after you change them, or after playing it">Refresh table info</button> <button id="sw-health">Check health</button> <button id="sw-none">No table</button> <button class="primary" id="sw-edit" style="display:none">Edit this table</button></p>
+ <div class="small muted">Choose a table: <b>Screens</b> shows what it does, <b>Editor</b> changes it.</div></div>
 <div class="card" id="th-box" style="display:none"><h2>Health</h2><div id="th-list"></div></div>
+</div>
+<div id="tab-screens" style="display:none">
+<div id="sv-sw"></div>
+<div class="card" id="vw-box" style="display:none"><h2>What Shows Where &amp; When</h2>
+ <label class="ck small"><input type="checkbox" id="vw-prio"> Show priorities</label>
+ <div style="overflow-x:auto"><table id="vw-table"></table></div>
+ <p class="small muted" style="margin-bottom:0"><span class="tag blank">Blank</span> nothing to show. <span class="tag default">Default media</span> Popper's stand-in for a table with no file of its own. <span class="tag other">Name</span> something other than the column's usual. A VPX menu theme can change the VPX menu row.</p>
+</div>
+<div class="card" id="lr-box" style="display:none"><h2>Last run</h2> <span class="small muted">what VPX did the last time it ran this table (vpinball.log); press Refresh table info after playing</span><div id="lr-body"></div></div>
+<div class="card" id="lo-box"><h2>MediaLoop: which tables use it</h2> <div class="small muted">The tables where VPX MediaLoop plays media on a window, and the tables where it could fill a screen that is blank now (or shows only the plain DMD) from media the table or PinUP Popper has. A window the table's B2S backglass, PuP pack or own screen draws is not suggested. <b>Edit</b> opens the table in the Editor.</div>
+ <div class="row"><button id="lo-all">Check all tables</button><span id="lo-busy" class="small muted"></span></div>
+ <p class="small" id="lo-note"></p>
+ <div id="lo-grids" style="display:none">
+  <h3 style="font-size:14px;margin:10px 0 4px">Using MediaLoop <span class="small muted" id="lo-n-use"></span></h3>
+  <table><thead><tr><th>Table</th><th>Window</th><th>Plays</th><th></th></tr></thead><tbody id="lo-use"></tbody></table>
+  <h3 style="font-size:14px;margin:14px 0 4px">Suggested for MediaLoop <span class="small muted" id="lo-n-rec"></span></h3>
+  <table><thead><tr><th>Table</th><th>Window</th><th>Why</th><th>Media found</th><th></th></tr></thead><tbody id="lo-rec"></tbody></table>
+ </div>
+</div>
+</div>
+<div id="tab-editor" style="display:none">
+<div class="card" id="ed-head"><p style="margin:0"><b id="ed-table">Choose a table above</b> <button id="ed-undo">Undo last change</button> <button id="ed-launch">Launch</button> <span class="small muted" id="ed-undo-what"></span></p>
+ <div class="small muted">Everything here changes only the chosen table: its .ini and its medias folder, backed up first. Close VPX first.</div></div>
+<div id="ed-sw">
 <div class="card" id="sw-box"><h2>Screen Layout &amp; Swapper</h2> <div class="small muted" id="sw-caption">Your screens, left to right</div>
  <label class="ck small"><input type="checkbox" id="pp-show"> Show PinUP Popper screens</label>
  <div id="pp-legend" class="small"></div>
@@ -788,12 +818,8 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div class="small" id="sw-off"></div>
  <p class="small" id="sw-state" style="margin:6px 0 0"></p>
  <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use screen defaults</button> <button id="sw-undo">Undo last change</button> <button id="sw-launch">Launch</button></p>
- <p class="small muted" style="margin-bottom:0">Choose under a screen what it shows; picking what another screen shows swaps the two. Saving changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
+ <p class="small muted" id="sw-howto" style="margin-bottom:0">Choose under a screen what it shows; picking what another screen shows swaps the two. Saving changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
 </div>
-<div class="card" id="vw-box" style="display:none"><h2>What Shows Where &amp; When</h2>
- <label class="ck small"><input type="checkbox" id="vw-prio"> Show priorities</label>
- <div style="overflow-x:auto"><table id="vw-table"></table></div>
- <p class="small muted" style="margin-bottom:0"><span class="tag blank">Blank</span> nothing to show. <span class="tag default">Default media</span> Popper's stand-in for a table with no file of its own. <span class="tag other">Name</span> something other than the column's usual. A VPX menu theme can change the VPX menu row.</p>
 </div>
 <div class="card" id="lp-box" style="display:none"><h2>MediaLoop: what plays on each window</h2>
  <div class="small muted">For this table only: the videos and pictures VPX MediaLoop plays on each window, how long each one plays, and
@@ -805,17 +831,11 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
   <b>R4-10</b> a random time between 4 and 10 seconds · <b>L3</b> a video 3 times · <b>O</b> before any of them: once, only the first time round (O, O5, OE, OR3-6).</div></details>
  <p><button class="primary" id="lp-save">Save for this table</button> <button id="lp-undo">Undo last change</button> <span id="lp-busy" class="small muted"></span></p>
 </div>
-<div class="card" id="lr-box" style="display:none"><h2>Last run</h2> <span class="small muted">what VPX did the last time it ran this table (vpinball.log); press Refresh table info after playing</span><div id="lr-body"></div></div>
-<div class="card" id="mc-box"><h2>Medias Checker</h2> <div class="small muted">Is everything in the table's <b>medias</b> folder that VPX and MediaLoop show? What is missing but Popper has can be copied in. Popper's files are not changed, nothing is overwritten, and <b>Undo</b> is under Setup.</div>
+<div class="card" id="mc-box"><h2>Medias Checker</h2> <div class="small muted">Is everything in the table's <b>medias</b> folder that VPX and MediaLoop show? What is missing but Popper has can be copied in. Popper's files are not changed, nothing is overwritten, and <b>Undo last change</b> (at the top) or Setup's Changes takes a copy back.</div>
  <p class="small" id="mc-popper"></p>
  <div class="row"><button id="mc-all">Check all tables</button><button class="primary" id="mc-copy" style="display:none">Copy all missing</button><span id="mc-busy" class="small muted"></span></div>
  <table id="mc-table" style="display:none"><thead id="mc-head"></thead><tbody id="mc-rows"></tbody></table>
 </div>
-<details class="card" id="nm-box"><summary><h2 style="display:inline">Screen Defaults</h2> <span class="small muted">what each screen shows for tables without screens of their own</span></summary>
- <div class="small muted">What each screen shows for every table without screens of its own (VPinballX.ini, backed up first). Close VPX first.</div>
- <div id="nm-screens"></div>
- <p><button class="primary" id="nm-save">Save screen defaults</button> <button id="nm-undo">Undo last change</button></p>
-</details>
 </div>
 <div id="tab-health" style="display:none">
 <div class="card"><h2>Health</h2> <div class="small muted">What would make a table's screens show the wrong thing. A fix changes only that table's .ini, and <b>Undo</b> is under Setup. Close VPX first.</div>
@@ -825,6 +845,11 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 </div>
 <div id="tab-setup" style="display:none">
+<details class="card" id="nm-box"><summary><h2 style="display:inline">Screen Defaults</h2> <span class="small muted">what each screen shows for tables without screens of their own</span></summary>
+ <div class="small muted">What each screen shows for every table without screens of its own (VPinballX.ini, backed up first). Close VPX first.</div>
+ <div id="nm-screens"></div>
+ <p><button class="primary" id="nm-save">Save screen defaults</button> <button id="nm-undo">Undo last change</button></p>
+</details>
 <div class="card" id="cfg-box"><h2>App config</h2> <div class="small muted">Folders and screen settings are found by the app; there is normally no need to change them.</div>
  <div class="grid">
   <label>10.9 Tables folder <input type="text" id="s-tables"><span id="ok-tables" class="small"></span></label>
@@ -1356,14 +1381,15 @@ function drawScreens() {
   const what = SW ? WANT : SW_ALL.normal;
   const onIt = id => Object.keys(what).find(w => what[w] === id) || '';
   const list = (map, id) => Object.keys(map).filter(w => map[w] === id).map(nameOf).join(', ') || 'Nothing';
-  $('sw-caption').textContent = SW ? `Your screens, left to right, for ${SW.table}` : 'Your screens, left to right, by default. Choose a table above to change what they show for it.';
+  $('sw-caption').textContent = SW ? `Your screens, left to right, for ${SW.table}` + (CUR_TAB === 'editor' ? '' : ' (change them in the Editor)')
+    : 'Your screens, left to right, by default. Choose a table above to see what they show for it.';
   const pops = popperGroups();
   popperLegend(pops);
   $('sw-map').innerHTML = src.screens.map((s, i) => {
     const w = s.playfield ? '' : onIt(s.id), inside = SW ? (SW.embedded || []).filter(x => !what[x]) : [];
     const shows = s.playfield ? ['Playfield', ...inside.map(x => nameOf(x) + ' (inside)')].join(' + ') : w ? nameOf(w) : 'Nothing';
     let under = '';
-    if (SW && !s.playfield) {
+    if (SW && !s.playfield && CUR_TAB === 'editor') {
       const mode = Object.keys(SW.now).filter(x => SW.now[x] === s.id).map(x => SW.modes[x]).join(', ');
       under = `<select class="sw-win" data-i="${i}"><option value="">Nothing</option>${SW.windows.map(x => `<option value="${x.id}" ${w === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
         ${list(SW.now, s.id) !== list(what, s.id) ? `<div class="small muted">Saved now: <b>${esc(list(SW.now, s.id))}</b>${mode ? ` (${esc(mode)})` : ''}</div>` : ''}`;
@@ -1381,8 +1407,10 @@ function drawScreens() {
     if (now) { WANT[now] = id; if (was && from) WANT[was] = from; }   // taking what another screen shows swaps the two
     drawScreens();
   });
-  $('sw-buttons').style.display = SW ? '' : 'none';
+  $('sw-buttons').style.display = SW && CUR_TAB === 'editor' ? '' : 'none';
+  $('sw-howto').style.display = CUR_TAB === 'editor' ? '' : 'none';
   $('sw-undo').disabled = !(SW && SW.undo); $('sw-undo').title = SW && SW.undo ? 'Undo: ' + SW.undo : 'Nothing to undo';
+  drawEditorHead();
 }
 async function screensFor(path, body) {
   const r = await api(path, body); SW = r.state; WANT = {}; SW_ALL = SW_ALL || SW;
@@ -1425,7 +1453,7 @@ async function loadLoop() {
 function setLoop(l) {
   LP = l; LPW = {};
   for (const [w, x] of Object.entries(l.windows))
-    LPW[w] = {mode: x.mode, pattern: x.mode === 'pattern' ? x.spec : '', files: x.files.map(f => Object.assign({}, f)), shuffle: x.order === 'shuffle',
+    LPW[w] = {mode: x.mode, back: x.mode === 'none' ? 'default' : x.mode, pattern: x.mode === 'pattern' ? x.spec : '', files: x.files.map(f => Object.assign({}, f)), shuffle: x.order === 'shuffle',
               fade: x.fade || '', fit: x.fit === 'contain' ? 'contain' : 'stretch', cover: !!x.raised};
   drawLoop();
 }
@@ -1446,9 +1474,13 @@ function drawLoop() {
     const info = LP.windows[w], x = LPW[w], rivals = info.rivals || [];
     const top = rivals[0];
     let who;
-    if (x.mode === 'none') who = 'MediaLoop plays nothing here.';
+    if (x.mode === 'none') who = '<span class="muted">MediaLoop is off on this window for this table: whatever else the table has shows here.</span>';
     else if (info.left_to_nix && x.mode === 'default') who = `The table's own screen (${esc(info.own_nix)}) keeps this window. Pick files here to play them instead.`;
-    else if (!x.files.length) who = '<span class="warn">No video or picture is found for this: nothing would play.</span>';
+    else if (!x.files.length) {
+      const pop = (LP.choices || []).filter(c => c.from === 'popper' && c.label.toLowerCase().includes(w === 'ScoreView' ? 'fulldmd' : w.toLowerCase()));
+      who = pop.length ? `<span class="warn">Nothing for this in the table's medias folder.</span> Popper has ${esc(pop[0].label.replace(/^Popper /, ''))}${pop.length > 1 ? ` (+${pop.length - 1})` : ''}: choose <b>These files, in this order</b> and add it, or copy it in with the Medias Checker below.`
+        : '<span class="warn">No video or picture is found for this: nothing would play.</span>';
+    }
     else if (top && top.priority >= info.priority && !x.cover) who = `<span class="warn">${esc(top.what[0].toUpperCase() + top.what.slice(1))} (${top.priority}) draws this window, so this does not show.</span> Tick below to show it instead.`;
     else who = '<span class="ok">MediaLoop draws this window.</span>';
     const stayAt = x.files.findIndex(f => /^o?s$/i.test(String(f.seconds || '').replace(/\s+/g, '')));
@@ -1458,14 +1490,13 @@ function drawLoop() {
       <td>${list ? `<button class="lp-up" data-w="${w}" data-i="${i}" ${i ? '' : 'disabled'}>▲</button><button class="lp-down" data-w="${w}" data-i="${i}" ${i < x.files.length - 1 ? '' : 'disabled'}>▼</button><button class="lp-del" data-w="${w}" data-i="${i}">✕</button>` : ''}</td></tr>`).join('');
     const add = list ? `<div class="row"><select class="lp-add" data-w="${w}"><option value="">Add a file ...</option>${(LP.choices || []).map(c => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('')}</select>
       <input type="text" class="lp-path" data-w="${w}" placeholder="or a full path" style="min-width:260px"><button class="lp-addpath" data-w="${w}">Add</button></div>` : '';
-    return `<div class="lpw"><h3>${w === 'ScoreView' ? 'ScoreView (DMD / FullDMD)' : w} window${screenOf(w)}</h3>
+    return `<div class="lpw"><h3><label class="ck" style="display:inline-flex;font-size:14px"><input type="checkbox" class="lp-on" data-w="${w}" ${x.mode === 'none' ? '' : 'checked'}> MediaLoop on the ${w === 'ScoreView' ? 'ScoreView (DMD / FullDMD)' : w} window</label>${screenOf(w)}</h3>
       <div class="small">${who}</div>
-      <div class="row"><select class="lp-mode" data-w="${w}">
+      ${x.mode === 'none' ? '' : `<div class="row"><select class="lp-mode" data-w="${w}">
         <option value="default" ${x.mode === 'default' ? 'selected' : ''}>MediaLoop's default: ${esc(lpDefault(w))}</option>
         <option value="pattern" ${x.mode === 'pattern' ? 'selected' : ''}>Every file matching a pattern</option>
-        <option value="list" ${x.mode === 'list' ? 'selected' : ''}>These files, in this order</option>
-        <option value="none" ${x.mode === 'none' ? 'selected' : ''}>Nothing</option></select>
-        ${x.mode === 'pattern' ? `<input type="text" class="lp-pattern" data-w="${w}" value="${esc(x.pattern)}" placeholder="medias\\(ScoreView)*" style="min-width:260px">` : ''}</div>
+        <option value="list" ${x.mode === 'list' ? 'selected' : ''}>These files, in this order</option></select>
+        ${x.mode === 'pattern' ? `<input type="text" class="lp-pattern" data-w="${w}" value="${esc(x.pattern)}" placeholder="medias\\(ScoreView)*" style="min-width:260px">` : ''}</div>`}
       ${x.mode === 'none' ? '' : `${x.files.length ? `<table><thead><tr><th>#</th><th>File${x.shuffle ? ' (shuffled each round; once files first)' : ''}</th><th>Run time</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : ''}${add}
       <div class="row small"><label class="ck"><input type="checkbox" class="lp-shuffle" data-w="${w}" ${x.shuffle ? 'checked' : ''}> Shuffle</label>
         <label class="ck">Fade <input type="number" class="lp-fade" data-w="${w}" min="0" max="10" step="0.1" value="${esc(x.fade)}" style="width:70px"> s</label>
@@ -1474,6 +1505,12 @@ function drawLoop() {
       <div class="small warn lp-stay" data-w="${w}" style="${stayAt >= 0 && stayAt < x.files.length - 1 ? '' : 'display:none'}">A file set to S stays until the table ends: the ones after it never play.</div>`}</div>`;
   }).join('');
   const W = el => LPW[el.dataset.w];
+  $('lp-windows').querySelectorAll('.lp-on').forEach(el => el.onchange = () => guard(async () => {
+    const x = W(el);
+    if (!el.checked) { if (x.mode !== 'none') x.back = x.mode; x.mode = 'none'; drawLoop(); return; }
+    x.mode = x.back || 'default';
+    if (x.mode === 'list') drawLoop(); else await lpFiles(el.dataset.w);
+  }));
   $('lp-windows').querySelectorAll('.lp-mode').forEach(el => el.onchange = () => guard(async () => {
     const x = W(el), was = x.mode; x.mode = el.value;
     if (x.mode === 'pattern' && !x.pattern) x.pattern = lpDefault(el.dataset.w).replace(' *', '*');
@@ -1510,9 +1547,38 @@ $('lp-save').onclick = () => guard(async () => {
     want[w] = {mode: x.mode, pattern: x.pattern, files: x.mode === 'list' ? x.files.map(f => f.value) : [], seconds: x.files.map(f => f.seconds || ''),
                shuffle: x.shuffle, fade: x.fade, fit: x.fit, cover: x.cover};
   $('lp-busy').textContent = 'Saving ...';
-  try { const r = await api('/api/loop-apply', {table: SWT, want}); setLoop(r.loop); banner(r.message, 'ok'); await loadViews(); } finally { $('lp-busy').textContent = ''; }
+  try {
+    const r = await api('/api/loop-apply', {table: SWT, want}); setLoop(r.loop);
+    await screensFor('/api/screens', {table: SWT}); banner(r.message, 'ok');  // what shows where, and Undo, as saved
+  } finally { $('lp-busy').textContent = ''; }
 });
 $('lp-undo').onclick = () => guard(async () => { await screensFor('/api/screens-undo', {table: SWT}); await loadLoop(); });
+
+// ---------- MediaLoop: which tables use it, and which could
+const loWin = w => w === 'ScoreView' ? 'ScoreView (DMD / FullDMD)' : w;
+async function pickTable(t) {  // as picking it at the top: the table's screens, media and MediaLoop settings
+  SWT = t; hideTableHealth(); MC_ALL = false; store.setItem('fitter-swap-table', t); $('sw-table').value = t;
+  await screensFor('/api/screens', {table: t}); loadMedia(); await loadLoop();
+}
+function drawOverview(r) {
+  $('lo-grids').style.display = '';
+  $('lo-note').innerHTML = r.enabled ? '' : '<span class="warn">MediaLoop is not switched on in VPinballX.ini: it plays nothing until it is (Setup).</span>';
+  const edit = t => `<button class="lo-edit" data-t="${esc(t)}">Edit</button>`;
+  const rows = (list, cells) => list.flatMap(x => x.windows.map((w, i) => `<tr>${i ? '<td></td>' : `<td>${esc(x.table)}</td>`}${cells(w)}<td>${i ? '' : edit(x.table)}</td></tr>`)).join('');
+  $('lo-n-use').textContent = `${r.using.length} table(s)`;
+  $('lo-use').innerHTML = rows(r.using, w => `<td>${loWin(w.window)}</td><td>${esc(w.first)}${w.files > 1 ? ` <span class="muted">+${w.files - 1}</span>` : ''} <span class="muted small">(${w.how}${w.raised ? ', over the table\'s own' : ''})</span></td>`)
+    || '<tr><td colspan="4" class="muted">No table uses MediaLoop yet.</td></tr>';
+  $('lo-n-rec').textContent = `${r.recommend.length} table(s)`;
+  $('lo-rec').innerHTML = rows(r.recommend, w => `<td>${loWin(w.window)}</td><td>${esc(w.why)}</td><td>${esc(w.from)}: ${esc(w.first)}${w.files > 1 ? ` <span class="muted">+${w.files - 1}</span>` : ''}</td>`)
+    || '<tr><td colspan="5" class="ok">Nothing to suggest: every screen shows something.</td></tr>';
+  $('lo-grids').querySelectorAll('.lo-edit').forEach(b => b.onclick = () => guard(async () => {
+    showTab('editor'); await pickTable(b.dataset.t); $('lp-box').scrollIntoView({behavior: 'smooth', block: 'start'});
+  }));
+}
+$('lo-all').onclick = () => guard(async () => {
+  $('lo-busy').textContent = 'Checking ...';
+  try { drawOverview(await api('/api/loop-overview', {})); } finally { $('lo-busy').textContent = ''; }
+});
 let MC = null, MC_ALL = false;
 const mcItems = () => (MC ? MC.tables : []).map(t => ({table: t.table, types: t.items.filter(i => i.copy).map(i => i.type)})).filter(x => x.types.length);
 function drawMedia() {
@@ -1655,15 +1721,32 @@ const loadChanges = () => guard(async () => {
 });
 $('nm-box').addEventListener('toggle', () => store.setItem('fitter-open-nm', $('nm-box').open ? '1' : ''));
 if (store.getItem('fitter-open-nm')) $('nm-box').open = true;
-const TABS = {screens: ['tab-screens'], dmd: ['tab-dmd', 'tab-dmd-results'], health: ['tab-health'], setup: ['tab-setup']};
+// Screens shows what a table does; the Editor changes it. The table picker is on both, and the screen drawing moves
+// between them: read-only on Screens, with what each monitor shows to choose in the Editor
+const TABS = {screens: ['tab-pick', 'tab-screens'], editor: ['tab-pick', 'tab-editor'], dmd: ['tab-dmd', 'tab-dmd-results'], health: ['tab-health'], setup: ['tab-setup']};
+let CUR_TAB = '';
 function showTab(t) {
   if (!TABS[t]) t = 'dmd';
-  store.setItem('fitter-tab', t);
-  Object.entries(TABS).forEach(([k, ids]) => { ids.forEach(id => $(id).style.display = k === t ? '' : 'none'); $('bar-' + k).className = 'stepbtn' + (k === t ? ' on' : ''); });
-  if (t === 'screens') loadScreens();
+  store.setItem('fitter-tab', t); CUR_TAB = t;
+  const shown = new Set(TABS[t]);
+  Object.entries(TABS).forEach(([k, ids]) => { ids.forEach(id => $(id).style.display = shown.has(id) ? '' : 'none'); $('bar-' + k).className = 'stepbtn' + (k === t ? ' on' : ''); });
+  if (t === 'editor') $('ed-sw').appendChild($('sw-box'));
+  if (t === 'screens') $('sv-sw').appendChild($('sw-box'));
+  if (t === 'screens' || t === 'editor') { drawEditorHead(); loadScreens(); }
   if (t === 'health') loadHealth();
   if (t === 'setup') loadChanges();
 }
+
+function drawEditorHead() {
+  $('sw-edit').style.display = SWT && CUR_TAB === 'screens' ? '' : 'none';
+  $('ed-table').textContent = SWT ? SWT : 'Choose a table above';
+  $('ed-undo').disabled = !(SW && SW.undo); $('ed-launch').disabled = !SWT;
+  $('ed-undo-what').textContent = SW && SW.undo ? 'Last change: ' + SW.undo : '';
+  ['sw-undo', 'sw-launch', 'lp-undo'].forEach(id => $(id).style.display = 'none');  // one Undo and Launch, at the top
+}
+$('sw-edit').onclick = () => showTab('editor');
+$('ed-undo').onclick = () => guard(async () => { await screensFor('/api/screens-undo', {table: SWT}); await loadLoop(); loadMedia(); });
+$('ed-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
 Object.keys(TABS).forEach(k => $('bar-' + k).onclick = () => showTab(k));
 showTab(store.getItem('fitter-tab') || 'dmd');
 $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));

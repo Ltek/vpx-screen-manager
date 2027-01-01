@@ -91,9 +91,10 @@ def _settings(tables: Path, folder: Path, root: str) -> dict[str, dict[str, str]
     return screens.merged(screens.read_ini(app_path) if app_path else {}, screens.read_ini(_ini(folder)))
 
 
-def _rivals(tables: Path, folder: Path, window: str, settings: dict[str, dict[str, str]]) -> list[tuple[str, int]]:
+def _rivals(tables: Path, folder: Path, window: str, settings: dict[str, dict[str, str]],
+            found: dict[str, list[str]] | None = None) -> list[tuple[str, int]]:
     """``[(what, priority)]`` that would draw this window if MediaLoop did not win it, highest first."""
-    have = [k for k in health._content(folder, window, core.window_media(folder), True) if k in RIVALS]
+    have = [k for k in health._content(folder, window, found if found is not None else core.window_media(folder), True) if k in RIVALS]
     return sorted(((health.DRAWS[k], health._rank(settings, window, k)) for k in have), key=lambda x: -x[1])
 
 
@@ -111,6 +112,63 @@ def choices(folder: Path, popper: media.Popper | None) -> list[dict[str, str]]:
                 if f.suffix.casefold() in VIDEOS | PICTURES:
                     out.append({"value": str(f), "label": f"Popper {sub}: {f.name}", "from": "popper"})
     return out
+
+
+POPPER_KIND = {"Backglass": "Backglass", "ScoreView": "ScoreView", "Topper": "Topper"}  # fitter_media's types
+
+
+def overview(tables: Path, root: str = "", popper: media.Popper | None = None) -> dict[str, Any]:
+    """Every table: the windows MediaLoop draws (``using``), and the windows where it would fill a screen that is blank
+    now, or shows only the plain DMD, from media the table or Popper has (``recommend``). A window another renderer
+    draws (a B2S backglass, a PuP pack, the table's own screen) is not recommended: that was chosen. Switched-off
+    windows (a topper that is not there) are left out."""
+    app_path = screens.global_ini(tables, root)
+    app = screens.read_ini(app_path) if app_path else {}
+    on_global = app.get(SECTION.casefold(), {}).get("enable") == "1"
+    using: list[dict[str, Any]] = []
+    recommend: list[dict[str, Any]] = []
+    for folder in [p for p in core.table_folders(tables, []) if any(p.glob("*.vpx"))]:
+        try:
+            ini = _ini(folder)
+            own = ini_file.parse(ini.read_bytes()) if ini.is_file() else {}
+            settings = screens.merged(app, screens.read_ini(ini))
+        except (OSError, ValueError):
+            continue
+        sec = own.get(SECTION.casefold(), {})
+        off_here = sec.get("enable", ("", "", ""))[2].casefold() in ("0", "false")
+        found = core.window_media(folder, deep=False)
+        nix = core.own_scoreview(folder)
+        pfiles = popper.files(next(iter(sorted(folder.glob("*.vpx")))).stem, folder.name) if popper is not None else {}
+        uses, could = [], []
+        for window in WINDOWS:
+            if settings.get(window.casefold(), {}).get(f"{window}Output".casefold()) != "1":
+                continue
+            mine = sec.get(window.casefold())
+            spec = mine[2] if mine else (settings.get(SECTION.casefold(), {}).get(window.casefold()) or default_spec(window))
+            files = [] if spec.casefold() in ("", "none", "off") else resolve(spec, folder)
+            rivals = _rivals(tables, folder, window, settings, found)
+            rank = health._rank(settings, window, "medialoop")
+            left = bool(window == "ScoreView" and nix and not mine)
+            how = "your choice" if mine else "default"
+            if files and not left and on_global and not off_here and all(rank > r for _, r in rivals):
+                uses.append({"window": window, "files": len(files), "first": files[0].name, "how": how,
+                             "raised": bool(own.get(window.casefold(), {}).get("priority.medialoop"))})
+                continue
+            if left or rivals or (mine and spec.casefold() in ("none", "off")):
+                continue  # something the table brings draws it, or MediaLoop was told to play nothing there
+            sub, pop = media.popper_pick(pfiles, POPPER_KIND[window])
+            if files:
+                why = "MediaLoop is switched off" if not on_global or off_here else "MediaLoop's priority is too low here"
+                could.append({"window": window, "why": why, "from": "medias", "files": len(files), "first": files[0].name})
+            elif pop:
+                shown = "only the plain DMD is shown there" if window == "ScoreView" else "nothing is shown there"
+                could.append({"window": window, "why": f"{shown}; Popper has {len(pop)} file(s) for it",
+                              "from": f"Popper {sub}", "files": len(pop), "first": pop[0].name})
+        if uses:
+            using.append({"table": folder.name, "windows": uses})
+        if could:
+            recommend.append({"table": folder.name, "windows": could})
+    return {"enabled": on_global, "using": using, "recommend": recommend}
 
 
 def read(tables: Path, folder: Path, root: str = "", popper: media.Popper | None = None) -> dict[str, Any]:
@@ -282,6 +340,27 @@ def self_test() -> None:
             except ValueError:
                 pass
         assert (folder / "Black Knight.ini").read_bytes() == before
+        # the overview: Black Knight uses MediaLoop on the ScoreView (its own list) and the Backglass; a plain table
+        # with a FullDMD video in Popper only is recommended; one whose B2S draws the backglass is not
+        (pref / "VPinballX.ini").write_text((pref / "VPinballX.ini").read_text() + "[Topper]\nTopperOutput = 0\n", encoding="utf-8")
+        plain = tables / "Plain"
+        plain.mkdir()
+        (plain / "Plain.vpx").write_bytes(b"x")
+        pinup = Path(td) / "PinUPSystem"
+        (pinup / "POPMedia" / "Visual Pinball X" / "FullDMD").mkdir(parents=True)
+        (pinup / "POPMedia" / "Visual Pinball X" / "FullDMD" / "Plain.mp4").write_bytes(b"x")
+        apply(tables, folder, {"ScoreView": {"mode": "list", "files": ["medias\\(ScoreView) b.mp4"]}})
+        ov = overview(tables, "", media.Popper(pinup))
+        use = {u["table"]: {w["window"]: w for w in u["windows"]} for u in ov["using"]}
+        rec = {r["table"]: {w["window"]: w for w in r["windows"]} for r in ov["recommend"]}
+        assert set(use["Black Knight"]) == {"ScoreView", "Backglass"}, use
+        assert use["Black Knight"]["ScoreView"]["how"] == "your choice" and use["Black Knight"]["Backglass"]["raised"], use
+        assert "Plain" not in use and rec["Plain"]["ScoreView"]["from"] == "Popper fulldmd", rec
+        assert "Backglass" not in rec.get("Plain", {}) and "Topper" not in rec.get("Plain", {}), rec  # nothing for them
+        (plain / "Plain.directb2s").write_bytes(b"<DirectB2SData></DirectB2SData>")
+        (pinup / "POPMedia" / "Visual Pinball X" / "Backglass").mkdir()
+        (pinup / "POPMedia" / "Visual Pinball X" / "Backglass" / "Plain.mp4").write_bytes(b"x")
+        assert "Backglass" not in {w["window"] for r in overview(tables, "", media.Popper(pinup))["recommend"] if r["table"] == "Plain" for w in r["windows"]}
         # back to MediaLoop's default: the keys go
         apply(tables, folder, {"Backglass": {"mode": "default"}, "ScoreView": {"mode": "none"}})
         text = (folder / "Black Knight.ini").read_text(encoding="utf-8")
