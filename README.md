@@ -27,6 +27,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 - 🔀 **Screen Layout & Swapper**: set your screen defaults, or put the FullDMD on the backglass monitor (or the other way round) for one table
 - 🕹️ **PinUP Popper screens** drawn inside your monitors, with the ones Popper keeps on during play
 - 👀 **What Shows Where & When**: what each screen shows in the PinUP Popper menu, in VPX's table selector and while the table runs, with blank and default screens marked
+- 🎞️ **MediaLoop per table**: pick the videos and pictures VPX MediaLoop plays on each window, give each one a run time (seconds, to its end, stay, random, loop, once), shuffle, crossfade, and show it instead of the table's B2S or PuP pack only where you say so
 - 📜 **Last run**: which monitor each window really opened on and which files were missing, read from VPX's log
 - 🗂️ **Medias Checker**: finds what a table's `medias` folder is missing and copies it from PinUP Popper, for one table or all of them
 - 🎯 **DMD position found for you**: scans your tables and measures each one's own FullDMD video or picture, whatever its shape
@@ -85,6 +86,12 @@ The screenshots show a made-up vPin.
       <a href="screenshots/health.png"><img src="screenshots/health.png" width="100%" alt="Health: problems found, with Fix"></a><br><sub>Health: problems found, with Fix</sub>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="screenshots/medialoop.png"><img src="screenshots/medialoop.png" width="100%" alt="MediaLoop: what plays on each window, with run times"></a><br><sub>MediaLoop: what plays on each window, with a run time for each file (made-up media)</sub>
+    </td>
+    <td width="50%" valign="top"></td>
+  </tr>
 </table>
 
 ---
@@ -123,6 +130,20 @@ Choose a table at the top to see and change what its screens show, and to check 
     the screen **Blank**. A theme chosen there can change this.
   - **Table running**: what draws each screen, and the Popper screens kept on during play. Hover one for the window
     size. **Show priorities** adds which plugin priority wins and what it beats.
+- **MediaLoop: what plays on each window**: for the chosen table, what [VPX MediaLoop](https://github.com/Ltek/vpx-medialoop)
+  plays on the Backglass, ScoreView and Topper windows (the monitor each is on is shown, so a swap is easy to follow):
+  - MediaLoop's default (`medias\(Backglass) *` and so on), every file matching a pattern such as `medias\(ScoreView)*`,
+    files you pick and put in order (from the table's `medias` folder, Popper's media for the game, or any path), or
+    nothing
+  - a **run time** for each file, in play order: seconds, **E** (a video to its end), **S** (stays until the table ends),
+    **R4-10** (a random time), **L3** (a video 3 times), **O** before any of them (once, the first time round); empty is
+    the default. A value MediaLoop would not read is marked red and not saved
+  - **Shuffle**, **Fade** (a crossfade, in seconds) and **Fit** (stretch, or keep the shape)
+  - **Show this instead of** the B2S backglass, the PuP pack or the table's own screen, when one of those would draw
+    the window: it gives MediaLoop the higher priority there, for this table only. Without it MediaLoop only shows
+    where nothing else does
+
+  **Save for this table** writes the table's `.ini` (backed up first); **Undo last change** takes it back.
 - **Last run**: the monitor each window opened on the last time VPX ran the table, what MediaLoop reports, PuP files
   not found and plugin errors, from `vpinball.log`.
 - **Refresh table info**, next to the table picker, reads the table's files again.

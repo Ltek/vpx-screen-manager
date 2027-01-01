@@ -1292,6 +1292,9 @@ def self_test() -> None:
     import fitter_health
 
     fitter_health.self_test()
+    import fitter_loop
+
+    fitter_loop.self_test()
     import fitter_lastrun
     import fitter_popper
 

@@ -30,6 +30,7 @@ from urllib.parse import unquote, urlparse
 import fitter_health as health
 import fitter_ini as ini_file
 import fitter_lastrun as lastrun
+import fitter_loop as loop
 import fitter_media as media
 import fitter_popper as popper_app
 import fitter_views
@@ -454,6 +455,27 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         app_path = screens.global_ini(tables, a.vpx_root)
         log = app_path.parent / "vpinball.log" if app_path else None
         return {"log": str(log or ""), "run": lastrun.last_run(lastrun.read_log(log), str(body.get("table") or "")) if log else None}
+    if path in ("/api/loop", "/api/loop-apply"):  # what MediaLoop plays on each window of one table, and how
+        tables = Path(a.tables)
+        name = str(body.get("table") or "")
+        folder = tables / name
+        if not name or folder.parent != tables or not folder.is_dir():
+            raise ValueError("Choose a table.")
+        message = ""
+        if path == "/api/loop-apply":
+            want = body.get("want") if isinstance(body.get("want"), dict) else {}
+            message = loop.apply(tables, folder, want, a.vpx_root)
+        popper = media.Popper(media.find_popper(tables, getattr(a, "popper_dir", "") or ""))
+        return {"message": message, "loop": loop.read(tables, folder, a.vpx_root, popper)}
+    if path == "/api/loop-preview":  # the files a pattern gives, in MediaLoop's order, before it is saved
+        tables = Path(a.tables)
+        name = str(body.get("table") or "")
+        folder = tables / name
+        if not name or folder.parent != tables or not folder.is_dir():
+            raise ValueError("Choose a table.")
+        files = loop.resolve(str(body.get("pattern") or ""), folder)[:500]
+        return {"files": [{"value": loop.written(f, folder), "name": f.name, "kind": "video" if f.suffix.casefold() in loop.VIDEOS else "picture"}
+                          for f in files]}
     if path in ("/api/media", "/api/media-copy"):
         tables = Path(a.tables)
         if not tables.is_dir():
@@ -681,6 +703,8 @@ header button{background:#252f40;border-radius:6px;padding:4px 10px;font-size:13
 .scr{border:2px solid var(--accent);border-radius:6px;background:#0f131a;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px;min-width:0;overflow:hidden}
 .scr.none{border-color:var(--border);border-style:dashed}
 .swrow{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--border)}.swrow select{max-width:320px}
+.lpw{padding:10px 0;border-bottom:1px solid var(--border)}.lpw h3{font-size:14px;margin:0 0 4px}.lpw table td{padding:3px 6px}
+.lpw input.lp-sec{width:120px}.lpw input.lp-sec.bad{border-color:var(--err)}.lpw .lp-after td{opacity:.45}.lpw select.lp-add{max-width:520px}
 main{padding:14px 18px;max-width:1400px;margin:0 auto}
 .card{background:var(--card2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px;margin:0 0 14px}
 .card h2{font-size:15px;margin:0 0 8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 16px}
@@ -770,6 +794,16 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <label class="ck small"><input type="checkbox" id="vw-prio"> Show priorities</label>
  <div style="overflow-x:auto"><table id="vw-table"></table></div>
  <p class="small muted" style="margin-bottom:0"><span class="tag blank">Blank</span> nothing to show. <span class="tag default">Default media</span> Popper's stand-in for a table with no file of its own. <span class="tag other">Name</span> something other than the column's usual. A VPX menu theme can change the VPX menu row.</p>
+</div>
+<div class="card" id="lp-box" style="display:none"><h2>MediaLoop: what plays on each window</h2>
+ <div class="small muted">For this table only: the videos and pictures VPX MediaLoop plays on each window, how long each one plays, and
+ whether it should show instead of the table's B2S backglass or PuP pack. Saved in the table's .ini (backed up first; <b>Undo last change</b> takes it back). Close VPX first.</div>
+ <p class="small" id="lp-off"></p>
+ <div id="lp-windows"></div>
+ <details class="small"><summary>Run times</summary><div class="muted" style="margin:6px 0">One per file, in the order they play. <b>7</b> seconds (a shorter video loops, a longer one is cut) ·
+  empty: the default (a video to its end, a picture its picture time) · <b>E</b> a video to its end · <b>S</b> stays until the table ends (nothing after it plays) ·
+  <b>R4-10</b> a random time between 4 and 10 seconds · <b>L3</b> a video 3 times · <b>O</b> before any of them: once, only the first time round (O, O5, OE, OR3-6).</div></details>
+ <p><button class="primary" id="lp-save">Save for this table</button> <button id="lp-undo">Undo last change</button> <span id="lp-busy" class="small muted"></span></p>
 </div>
 <div class="card" id="lr-box" style="display:none"><h2>Last run</h2> <span class="small muted">what VPX did the last time it ran this table (vpinball.log); press Refresh table info after playing</span><div id="lr-body"></div></div>
 <div class="card" id="mc-box"><h2>Medias Checker</h2> <div class="small muted">Is everything in the table's <b>medias</b> folder that VPX and MediaLoop show? What is missing but Popper has can be copied in. Popper's files are not changed, nothing is overwritten, and <b>Undo</b> is under Setup.</div>
@@ -1372,6 +1406,113 @@ function setNormal(state) { SW_ALL = state; NW = {}; (state.windows || []).forEa
 const saveNormal = (path, body) => guard(async () => { const r = await api(path, body); setNormal(r.state); banner(r.message, 'ok'); if (SWT && SW) await screensFor('/api/screens', {table: SWT}); else drawScreens(); });
 $('nm-save').onclick = () => { if (confirm('Save these as your screen defaults? VPinballX.ini is backed up first.')) saveNormal('/api/normal-apply', {want: NW}); };
 $('nm-undo').onclick = () => saveNormal('/api/normal-undo', {});
+
+// ---------- MediaLoop: what plays on each window of the table
+let LP = null, LPW = {};
+const LP_TIME = /^o?(|0|e|s|l[1-9]\d*|r\d+(\.\d+)?-\d+(\.\d+)?|\d+(\.\d+)?)$/;
+function lpBad(v) {
+  const s = String(v || '').replace(/\s+/g, '').toLowerCase();
+  if (!LP_TIME.test(s)) return true;
+  const r = s.replace(/^o/, '');
+  if (r.startsWith('r')) { const [lo, hi] = r.slice(1).split('-').map(Number); return !(lo > 0 && hi >= lo); }
+  return /^\d/.test(r) && r !== '0' && !(Number(r) > 0);
+}
+const lpDefault = w => `medias\\(${w}) *`;
+async function loadLoop() {
+  if (!SWT) { LP = null; $('lp-box').style.display = 'none'; return; }
+  const r = await api('/api/loop', {table: SWT}); setLoop(r.loop);
+}
+function setLoop(l) {
+  LP = l; LPW = {};
+  for (const [w, x] of Object.entries(l.windows))
+    LPW[w] = {mode: x.mode, pattern: x.mode === 'pattern' ? x.spec : '', files: x.files.map(f => Object.assign({}, f)), shuffle: x.order === 'shuffle',
+              fade: x.fade || '', fit: x.fit === 'contain' ? 'contain' : 'stretch', cover: !!x.raised};
+  drawLoop();
+}
+async function lpFiles(w) {  // the files a pattern (or MediaLoop's default) gives, keeping the run times typed so far
+  const x = LPW[w], pattern = x.mode === 'default' ? lpDefault(w) : x.pattern;
+  if (x.mode !== 'default' && x.mode !== 'pattern') return;
+  const r = await api('/api/loop-preview', {table: SWT, pattern});
+  const old = x.files.map(f => f.seconds);
+  x.files = r.files.map((f, i) => Object.assign(f, {seconds: old[i] || ''}));
+  drawLoop();
+}
+function drawLoop() {
+  if (!LP) { $('lp-box').style.display = 'none'; return; }
+  $('lp-box').style.display = '';
+  $('lp-off').innerHTML = LP.enabled ? '' : '<span class="warn">MediaLoop is not switched on (VPinballX.ini, or this table\'s .ini has Enable = 0): nothing here plays until it is. Setup has the button that switches it on.</span>';
+  const screenOf = w => SW && SW.now && SW.now[w] ? ` <span class="small muted">on ${esc(shortName(SW.now[w]))}</span>` : '';
+  $('lp-windows').innerHTML = ['Backglass', 'ScoreView', 'Topper'].map(w => {
+    const info = LP.windows[w], x = LPW[w], rivals = info.rivals || [];
+    const top = rivals[0];
+    let who;
+    if (x.mode === 'none') who = 'MediaLoop plays nothing here.';
+    else if (info.left_to_nix && x.mode === 'default') who = `The table's own screen (${esc(info.own_nix)}) keeps this window. Pick files here to play them instead.`;
+    else if (!x.files.length) who = '<span class="warn">No video or picture is found for this: nothing would play.</span>';
+    else if (top && top.priority >= info.priority && !x.cover) who = `<span class="warn">${esc(top.what[0].toUpperCase() + top.what.slice(1))} (${top.priority}) draws this window, so this does not show.</span> Tick below to show it instead.`;
+    else who = '<span class="ok">MediaLoop draws this window.</span>';
+    const stayAt = x.files.findIndex(f => /^o?s$/i.test(String(f.seconds || '').replace(/\s+/g, '')));
+    const list = x.mode === 'list';
+    const rows = x.files.map((f, i) => `<tr class="${stayAt >= 0 && i > stayAt ? 'lp-after' : ''}" data-w="${w}" data-i="${i}"><td class="muted">${i + 1}</td><td>${esc(f.name || f.value)} <span class="muted small">${f.kind || ''}</span></td>
+      <td><input type="text" class="lp-sec ${lpBad(f.seconds) ? 'bad' : ''}" data-w="${w}" data-i="${i}" value="${esc(f.seconds || '')}" placeholder="${f.kind === 'video' ? 'to its end' : 'picture time'}"></td>
+      <td>${list ? `<button class="lp-up" data-w="${w}" data-i="${i}" ${i ? '' : 'disabled'}>▲</button><button class="lp-down" data-w="${w}" data-i="${i}" ${i < x.files.length - 1 ? '' : 'disabled'}>▼</button><button class="lp-del" data-w="${w}" data-i="${i}">✕</button>` : ''}</td></tr>`).join('');
+    const add = list ? `<div class="row"><select class="lp-add" data-w="${w}"><option value="">Add a file ...</option>${(LP.choices || []).map(c => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('')}</select>
+      <input type="text" class="lp-path" data-w="${w}" placeholder="or a full path" style="min-width:260px"><button class="lp-addpath" data-w="${w}">Add</button></div>` : '';
+    return `<div class="lpw"><h3>${w === 'ScoreView' ? 'ScoreView (DMD / FullDMD)' : w} window${screenOf(w)}</h3>
+      <div class="small">${who}</div>
+      <div class="row"><select class="lp-mode" data-w="${w}">
+        <option value="default" ${x.mode === 'default' ? 'selected' : ''}>MediaLoop's default: ${esc(lpDefault(w))}</option>
+        <option value="pattern" ${x.mode === 'pattern' ? 'selected' : ''}>Every file matching a pattern</option>
+        <option value="list" ${x.mode === 'list' ? 'selected' : ''}>These files, in this order</option>
+        <option value="none" ${x.mode === 'none' ? 'selected' : ''}>Nothing</option></select>
+        ${x.mode === 'pattern' ? `<input type="text" class="lp-pattern" data-w="${w}" value="${esc(x.pattern)}" placeholder="medias\\(ScoreView)*" style="min-width:260px">` : ''}</div>
+      ${x.mode === 'none' ? '' : `${x.files.length ? `<table><thead><tr><th>#</th><th>File${x.shuffle ? ' (shuffled each round; once files first)' : ''}</th><th>Run time</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : ''}${add}
+      <div class="row small"><label class="ck"><input type="checkbox" class="lp-shuffle" data-w="${w}" ${x.shuffle ? 'checked' : ''}> Shuffle</label>
+        <label class="ck">Fade <input type="number" class="lp-fade" data-w="${w}" min="0" max="10" step="0.1" value="${esc(x.fade)}" style="width:70px"> s</label>
+        <label class="ck">Fit <select class="lp-fit" data-w="${w}"><option value="stretch" ${x.fit !== 'contain' ? 'selected' : ''}>Stretch to the window</option><option value="contain" ${x.fit === 'contain' ? 'selected' : ''}>Keep its shape</option></select></label></div>
+      ${top && !(info.own_nix && x.mode === 'default') ? `<label class="ck small"><input type="checkbox" class="lp-cover" data-w="${w}" ${x.cover ? 'checked' : ''}> Show this instead of ${esc(info.own_nix && top.what.includes('.nix') ? `the table's own screen (${info.own_nix})` : top.what)} (MediaLoop's priority here goes to ${top.priority + 1} for this table)</label>` : ''}
+      <div class="small warn lp-stay" data-w="${w}" style="${stayAt >= 0 && stayAt < x.files.length - 1 ? '' : 'display:none'}">A file set to S stays until the table ends: the ones after it never play.</div>`}</div>`;
+  }).join('');
+  const W = el => LPW[el.dataset.w];
+  $('lp-windows').querySelectorAll('.lp-mode').forEach(el => el.onchange = () => guard(async () => {
+    const x = W(el), was = x.mode; x.mode = el.value;
+    if (x.mode === 'pattern' && !x.pattern) x.pattern = lpDefault(el.dataset.w).replace(' *', '*');
+    if (x.mode === 'list' && was !== 'list') { drawLoop(); return; }  // the files found so far become the list
+    if (x.mode === 'none') { drawLoop(); return; }
+    await lpFiles(el.dataset.w);
+  }));
+  let timer = null;
+  $('lp-windows').querySelectorAll('.lp-pattern').forEach(el => el.oninput = () => { W(el).pattern = el.value; clearTimeout(timer); timer = setTimeout(() => guard(() => lpFiles(el.dataset.w)), 400); });
+  // a run time changes only its own row and the S note: redrawing the list would take away the field being clicked next
+  $('lp-windows').querySelectorAll('.lp-sec').forEach(el => el.oninput = () => {
+    const x = W(el); x.files[Number(el.dataset.i)].seconds = el.value; el.classList.toggle('bad', lpBad(el.value));
+    const stayAt = x.files.findIndex(f => /^o?s$/i.test(String(f.seconds || '').replace(/\s+/g, '')));
+    $('lp-windows').querySelectorAll(`tr[data-w="${el.dataset.w}"]`).forEach(tr => tr.classList.toggle('lp-after', stayAt >= 0 && Number(tr.dataset.i) > stayAt));
+    const note = $('lp-windows').querySelector(`.lp-stay[data-w="${el.dataset.w}"]`);
+    if (note) note.style.display = stayAt >= 0 && stayAt < x.files.length - 1 ? '' : 'none';
+  });
+  $('lp-windows').querySelectorAll('.lp-shuffle').forEach(el => el.onchange = () => { W(el).shuffle = el.checked; drawLoop(); });
+  $('lp-windows').querySelectorAll('.lp-fade').forEach(el => el.oninput = () => { W(el).fade = el.value; });
+  $('lp-windows').querySelectorAll('.lp-fit').forEach(el => el.onchange = () => { W(el).fit = el.value; });
+  $('lp-windows').querySelectorAll('.lp-cover').forEach(el => el.onchange = () => { W(el).cover = el.checked; drawLoop(); });
+  const move = (el, d) => { const f = W(el).files, i = Number(el.dataset.i); [f[i], f[i + d]] = [f[i + d], f[i]]; drawLoop(); };
+  $('lp-windows').querySelectorAll('.lp-up').forEach(el => el.onclick = () => move(el, -1));
+  $('lp-windows').querySelectorAll('.lp-down').forEach(el => el.onclick = () => move(el, 1));
+  $('lp-windows').querySelectorAll('.lp-del').forEach(el => el.onclick = () => { W(el).files.splice(Number(el.dataset.i), 1); drawLoop(); });
+  const kindOf = v => /\.(mp4|mkv|webm|avi|mov|mpg|mpeg|m4v|f4v|wmv|flv)$/i.test(v) ? 'video' : 'picture';
+  const addFile = (el, v) => { if (!v) return; W(el).files.push({value: v, name: v.split(/[\\/]/).pop(), kind: kindOf(v), seconds: ''}); drawLoop(); };
+  $('lp-windows').querySelectorAll('.lp-add').forEach(el => el.onchange = () => addFile(el, el.value));
+  $('lp-windows').querySelectorAll('.lp-addpath').forEach(el => el.onclick = () => addFile(el, $('lp-windows').querySelector(`.lp-path[data-w="${el.dataset.w}"]`).value.trim()));
+}
+$('lp-save').onclick = () => guard(async () => {
+  const want = {};
+  for (const [w, x] of Object.entries(LPW))
+    want[w] = {mode: x.mode, pattern: x.pattern, files: x.mode === 'list' ? x.files.map(f => f.value) : [], seconds: x.files.map(f => f.seconds || ''),
+               shuffle: x.shuffle, fade: x.fade, fit: x.fit, cover: x.cover};
+  $('lp-busy').textContent = 'Saving ...';
+  try { const r = await api('/api/loop-apply', {table: SWT, want}); setLoop(r.loop); banner(r.message, 'ok'); await loadViews(); } finally { $('lp-busy').textContent = ''; }
+});
+$('lp-undo').onclick = () => guard(async () => { await screensFor('/api/screens-undo', {table: SWT}); await loadLoop(); });
 let MC = null, MC_ALL = false;
 const mcItems = () => (MC ? MC.tables : []).map(t => ({table: t.table, types: t.items.filter(i => i.copy).map(i => i.type)})).filter(x => x.types.length);
 function drawMedia() {
@@ -1431,11 +1572,11 @@ $('sw-health').onclick = () => guard(async () => {
   $('sw-health').disabled = true;
   try { await checkTable(); } finally { $('sw-health').disabled = false; }
 });
-$('sw-none').onclick = () => { hideTableHealth(); SWT = ''; SW = null; MC = null; MC_ALL = false; PP = null; $('lr-box').style.display = 'none'; $('vw-box').style.display = 'none'; store.setItem('fitter-swap-table', ''); $('sw-table').value = ''; drawScreens(); drawMedia(); loadScreens(); };
+$('sw-none').onclick = () => { hideTableHealth(); SWT = ''; SW = null; MC = null; MC_ALL = false; PP = null; $('lr-box').style.display = 'none'; $('vw-box').style.display = 'none'; LP = null; $('lp-box').style.display = 'none'; store.setItem('fitter-swap-table', ''); $('sw-table').value = ''; drawScreens(); drawMedia(); loadScreens(); };
 const loadScreens = () => guard(async () => {
   const r = await api('/api/screens', {}); setNormal(r.state);
-  picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; hideTableHealth(); MC_ALL = false; store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); loadMedia(); }));
-  if (SWT && r.tables.includes(SWT)) { await screensFor('/api/screens', {table: SWT}); loadMedia(); } else { drawScreens(); await loadPopper(); await loadViews(); await loadLastRun(); }
+  picker($('sw-table'), r.tables.map(t => ({v:t, t:t})), SWT, t => guard(async () => { SWT = t; hideTableHealth(); MC_ALL = false; store.setItem('fitter-swap-table', t); await screensFor('/api/screens', {table: t}); loadMedia(); guard(loadLoop); }));
+  if (SWT && r.tables.includes(SWT)) { await screensFor('/api/screens', {table: SWT}); loadMedia(); guard(loadLoop); } else { drawScreens(); await loadPopper(); await loadViews(); await loadLastRun(); }
 });
 let HL = [], HK = {}, HF = store.getItem('fitter-health') || '';
 const hlShown = () => HL.filter(x => !HF || x.kind === HF);

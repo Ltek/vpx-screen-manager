@@ -1,5 +1,15 @@
 # Changelog
 
+## v2027.01.01.63
+
+- **MediaLoop: what plays on each window**, a new card on Screens for the chosen table. For each window (Backglass,
+  ScoreView, Topper, with the monitor it is on): MediaLoop's default, a pattern (`medias\(ScoreView)*`), files you
+  pick and order (the table's `medias`, Popper's media for the game, or a path), or nothing; a run time per file
+  (seconds, E, S, R4-10, L3, O, as VPX MediaLoop 2027.01.01.10 reads them; a value it would not read is refused);
+  Shuffle, Fade and Fit. **Show this instead of** the B2S backglass, PuP pack or the table's own screen raises
+  MediaLoop's priority on that window for that table only (one above what would win). Saved in the table's `.ini`
+  with a backup, and **Undo last change** takes it back.
+
 ## v2027.01.01.62
 
 - **A table's own DMD screen comes first, over a PuP pack.** On a table with its own ScoreView `.nix` (a VPMU game's
