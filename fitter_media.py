@@ -417,6 +417,44 @@ def sources(folder: Path, popper: Popper, cache: Path = b2s.CACHE) -> dict[str, 
     return out
 
 
+def copy_to_popper(folder: Path, popper: Popper, types: list[str]) -> list[str]:
+    """Copy the table's ``medias`` files into Popper for the types Popper has none of (a Backglass with only a ``.directb2s`` gives that
+    picture).  Named after the table's name in Popper's database; nothing is overwritten.  Recorded for Undo."""
+    stem = _stem(folder)
+    found = popper.files(stem, folder.name)
+    made: list[Path] = []
+    reason = ""
+    for kind, _, _ in TYPES:
+        if kind not in types or popper_pick(found, kind)[1]:
+            continue
+        files = medias_files(folder, kind)
+        if not files and kind == "Backglass":
+            pic = b2s.backglass_picture(folder)
+            files = [pic] if pic is not None else []
+        if not files:
+            continue
+        info = popper_target(folder, popper, kind)
+        if not info["ok"]:
+            reason = info["reason"]
+            continue
+        prefix = f"({kind}) {stem}".casefold()
+        for n, source in enumerate(files):
+            extra = source.stem[len(prefix):] if source.stem.casefold().startswith(prefix) else ("" if n == 0 else f"({n + 1})")
+            dest = info["dir"] / f"{info['game']}{extra}{source.suffix}"
+            if dest.exists():
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            part = dest.with_name(dest.name + ".part")
+            shutil.copyfile(source, part)
+            os.replace(part, dest)
+            made.append(dest)
+    if made:
+        ini_file.record(folder, f"Media copied to Popper ({len(made)} file(s))", {}, made=made)
+    elif reason:
+        raise ValueError(reason)
+    return [p.name for p in made]
+
+
 def self_test() -> None:
     import tempfile
 
@@ -506,6 +544,26 @@ def _matrix_test() -> None:
         assert [c["key"] for c in columns()][:3] == ["Playfield", "Backglass", "ScoreView"] and columns()[-1]["key"] == SYSTEM
         (media / "System" / "Attack from Mars.png").unlink()
         assert SYSTEM not in {c["key"] for c in matrix(folder, Popper(find_popper(tables)))["cells"]}  # Popper reads the folders once
+        # bulk into Popper: what Popper lacks, named after the game; a Backglass with only a B2S gives its picture
+        (folder / "medias" / "(Topper) AFM.png").write_bytes(b"topper")
+        (folder / "medias" / "(Topper) AFM(2).png").write_bytes(b"topper2")
+        got = copy_to_popper(folder, Popper(find_popper(tables)), ["Topper", "Wheel", "Backglass", "Audio"])
+        assert sorted(got) == ["Attack from Mars(2).png", "Attack from Mars.png"], got  # Wheel, Backglass and Audio already have a file there
+        assert (media / "Topper" / "Attack from Mars(2).png").read_bytes() == b"topper2"
+        assert copy_to_popper(folder, Popper(find_popper(tables)), ["Topper"]) == []  # nothing is overwritten
+        ini_file.undo(folder)
+        assert not (media / "Topper").exists() or not list((media / "Topper").iterdir())
+        try:
+            copy_to_popper(other, popper, ["Wheel"])
+        except ValueError:
+            raise AssertionError("no files, no error expected")
+        (other / "medias" / "(Wheel) Unlisted.png").write_bytes(b"w")
+        try:
+            copy_to_popper(other, popper, ["Wheel"])
+            raise AssertionError("an unlisted table was copied into")
+        except ValueError as exc:
+            assert "does not list" in str(exc)
+        (other / "medias" / "(Wheel) Unlisted.png").unlink()
         # a table Popper does not list, and no Popper at all
         assert not popper_target(other, popper, "Wheel")["ok"] and "does not list" in popper_target(other, popper, "Wheel")["reason"]
         assert not popper_target(folder, Popper(None), "Wheel")["ok"]

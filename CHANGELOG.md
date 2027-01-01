@@ -1,5 +1,16 @@
 # Changelog
 
+## v2027.01.01.73
+
+- **Media tab, bulk copy**: **To Popper** and **To 10.9** copy every one-sided type in the rows and columns shown (the
+  default pairs; Popper's Menu is the ScoreView). A confirm lists how many of each type first. Nothing is overwritten,
+  a table Popper does not list is skipped, and a Backglass that is only a `.directb2s` is copied out as its picture.
+  Each table's **Undo last change** takes its copy back.
+- **Inspect, Medias**: every media type is compared between 10.9 and Popper, one line per type that only one side has
+  (**Copy to 10.9** or **Copy to Popper**, each with **Ignore**), and one line for the types neither side has
+  (**Open in Media Editor**; ignoring it hides it until the set of missing types changes). A table Popper's database
+  does not list only gets the lines about what Popper has. **Copy to Medias** is now **Copy to 10.9**.
+
 ## v2027.01.01.72
 
 - **Media Editor tab**: one table's media, a block for each type with two panels side by side, **VPX 10.9** (its

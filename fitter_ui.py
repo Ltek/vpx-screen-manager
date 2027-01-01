@@ -586,6 +586,42 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             return {"message": f"Opened {where}"}
         out.update(media.detail(folder, popper))
         return out
+    if path == "/api/media-bulk":  # copy what one side lacks, for several tables: {items: [{table, types}], to: "vpx" | "popper"}
+        tables = Path(a.tables)
+        if not tables.is_dir():
+            raise ValueError("Set the Tables folder first.")
+        pinup = media.find_popper(tables, getattr(a, "popper_dir", "") or "")
+        to = str(body.get("to") or "")
+        if to not in ("vpx", "popper"):
+            raise ValueError("Choose where to copy to.")
+        popper = media.Popper(pinup)
+        made, touched, skipped = 0, [], []
+        for item in list(body.get("items") or [])[:2000]:
+            folder = tables / str(item.get("table") or "")
+            if folder.parent != tables or not folder.is_dir():
+                raise ValueError("Choose a table.")
+            types = [str(t) for t in item.get("types") or []]
+            try:
+                names = media.copy(folder, popper, types) if to == "vpx" else media.copy_to_popper(folder, popper, types)
+            except ValueError as exc:
+                skipped.append(f"{folder.name}: {exc}")
+                continue
+            if names:
+                made += len(names)
+                touched.append(folder.name)
+        if touched:
+            got = media.grid([tables / n for n in touched], media.Popper(pinup))
+            with st.lock:
+                st.media["rows"] = sorted([r for r in st.media["rows"] if r["table"] not in touched] + got, key=lambda r: r["table"].casefold())
+            try:
+                (core.HERE / MEDIA_STATUS).write_text(json.dumps({"rows": st.media["rows"], "when": st.media["when"], "version": VERSION}), encoding="utf-8")
+            except OSError:
+                pass
+        where = "into Popper" if to == "popper" else "into medias"
+        message = (f"Copied {made} file(s) {where} for {len(touched)} table(s)." if made else "Nothing to copy.") \
+            + (f" Skipped {len(skipped)}: {skipped[0]}" if skipped else "")
+        with st.lock:
+            return {**st.media, "popper": str(pinup or ""), "columns": media.columns(), "message": message, "touched": touched}
     if path in ("/api/media-grid", "/api/media-grid-one"):  # the Media tab: every table's media on both sides
         tables = Path(a.tables)
         if not tables.is_dir():
@@ -1023,6 +1059,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div class="row pills" id="mg-status"></div>
  <div class="row pills" id="mg-types"></div>
  <div class="row"><input type="text" id="mg-search" placeholder="Search tables" style="min-width:240px"><button id="mg-again">Check again</button><span id="mg-busy" class="small muted"></span></div>
+ <div class="row"><span class="small muted">Copy every one-sided type shown:</span><button class="primary" id="mg-to-popper">To Popper</button><button class="primary" id="mg-to-vpx">To 10.9</button><span class="small muted" id="mg-bulk-note"></span></div>
  <div class="mg-wrap"><table id="mg-table"><thead id="mg-head"></thead><tbody id="mg-rows"></tbody></table></div>
 </div>
 </div>
@@ -1824,7 +1861,8 @@ function drawAll() {
       // a Problem chip (a review item is plain: the row says Review), the kind, what can be done, then what it is about
       const line = (i, k) => `<div class="at-item ${i.fine ? 'fine' : ''}">${i.level === 'problem' ? chip('problem') : ''}<span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>
         ${i.kind === 'screens' ? `<button class="small at-show" data-t="${esc(r.table)}" data-k="${k}">Show</button>${i.fix ? ` <button class="small at-hfix" data-t="${esc(r.table)}" data-k="${k}">Fix</button>` : ''}` : ''}
-        ${i.copy ? `<button class="small at-copy" data-t="${esc(r.table)}" data-c="${esc(i.copy)}">Copy to Medias</button>` : ''}
+        ${i.copy ? `<button class="small at-copy" data-t="${esc(r.table)}" data-c="${esc(i.copy)}" data-to="${esc(i.copy_to || 'vpx')}">Copy to ${i.copy_to === 'popper' ? 'Popper' : '10.9'}</button>` : ''}
+        ${i.editor ? `<button class="small at-meditor" data-t="${esc(r.table)}">Open in Media Editor</button>` : ''}
         ${i.level === 'review' ? `<button class="small at-fine" data-t="${esc(r.table)}" data-id="${esc(i.id)}" data-f="${i.fine ? '' : '1'}">${i.fine ? 'Stop ignoring' : 'Ignore'}</button>` : ''}
         <span class="at-text">${esc(i.text)}</span></div>`;
       detail = `<tr class="at-detail"><td></td><td colspan="4">${items.map((i, k) => line(i, r.items.indexOf(i))).join('') || '<div class="ok small">Nothing to fix or look at.</div>'}
@@ -1840,7 +1878,8 @@ function drawAll() {
   $('at-rows').querySelectorAll('.at-show').forEach(b => b.onclick = () => showProblem(row(b.dataset.t).items[Number(b.dataset.k)]));
   $('at-rows').querySelectorAll('.at-hfix').forEach(b => b.onclick = () => fixHealth([row(b.dataset.t).items[Number(b.dataset.k)]]));
   $('at-rows').querySelectorAll('.at-copy').forEach(b => b.onclick = () => guard(async () => {
-    const r = await api('/api/media-copy', {items: [{table: b.dataset.t, types: [b.dataset.c]}], table: b.dataset.t}); banner(r.message, 'ok'); await atOne(b.dataset.t); }));
+    const r = await api('/api/media-bulk', {items: [{table: b.dataset.t, types: [b.dataset.c]}], to: b.dataset.to}); banner(r.message, 'ok'); MG = r; await atOne(b.dataset.t); }));
+  $('at-rows').querySelectorAll('.at-meditor').forEach(b => b.onclick = () => openMediaEditor(b.dataset.t, ''));
   $('at-rows').querySelectorAll('.at-fine').forEach(b => b.onclick = () => guard(async () => {
     AT = Object.assign({rows: [], kinds: {}}, await api('/api/tables-fine', {table: b.dataset.t, id: b.dataset.id, fine: !!b.dataset.f})); drawAll(); }));
   $('at-rows').querySelectorAll('.at-views').forEach(t => guard(async () => { const r = await api('/api/views', {table: t.dataset.t}); t.innerHTML = viewsHtml(r, false); }));
@@ -2023,6 +2062,7 @@ function drawMediaGrid() {
     + show.map(c => { const x = r.cells.find(y => y.key === c.key); return x ? mgCell(x) : '<td></td>'; }).join('')
     + `<td><button class="mg-edit" data-t="${esc(r.table)}">Edit</button></td></tr>`).join('')
     || `<tr><td colspan="${show.length + 2}" class="muted">${rows.length ? 'No table matches the filters.' : 'Not checked yet.'}</td></tr>`;
+  drawBulk();
   $('mg-rows').querySelectorAll('.mg-edit').forEach(b => b.onclick = () => openMediaEditor(b.dataset.t, 'media'));
 }
 async function loadMediaGrid(start) {
@@ -2038,6 +2078,36 @@ async function mgOne(t) {  // a table's media changed: its row is checked again
   if (!t || !MG) return;
   try { MG = Object.assign({}, MG, await api('/api/media-grid-one', {table: t})); if (CUR_TAB === 'media') drawMediaGrid(); } catch (e) { /* checked again next time */ }
 }
+// bulk: what one side has and the other lacks, in the rows and types shown, copied by the default pairs (nothing is overwritten)
+function mgBulk(to) {
+  const items = [], count = {};
+  for (const r of mgShown()) {
+    const types = mgCells(r).filter(c => c.vpx && c.state === 'one').filter(c => {
+      const mine = c.vpx_files.length > 0 || c.b2s, theirs = c.popper_files.length > 0;
+      return to === 'popper' ? mine && !theirs && r.known : theirs && !mine;
+    }).map(c => c.key);
+    if (types.length) { items.push({table: r.table, types}); types.forEach(t => count[t] = (count[t] || 0) + 1); }
+  }
+  return {items, count};
+}
+function drawBulk() {
+  for (const to of ['popper', 'vpx']) {
+    const n = mgBulk(to).items.reduce((a, x) => a + x.types.length, 0), b = $(to === 'popper' ? 'mg-to-popper' : 'mg-to-vpx');
+    b.disabled = !n || !MG || MG.running || (to === 'popper' && !MG.popper); b.textContent = (to === 'popper' ? 'To Popper' : 'To 10.9') + (n ? ` (${n})` : '');
+  }
+}
+async function mgCopyAll(to) {
+  const {items, count} = mgBulk(to), types = Object.entries(count).map(([t, n]) => `${t} ${n}`).join(', ');
+  if (!items.length || !confirm(`Copy into ${to === 'popper' ? 'Popper' : 'the tables\' medias folders'} for ${items.length} table(s)?\n${types}\nNothing is overwritten. Each table's Undo last change takes its copy back.`)) return;
+  $('mg-busy').textContent = 'Copying ...';
+  try {
+    const r = await api('/api/media-bulk', {items, to}); banner(r.message, 'ok'); MG = r; drawMediaGrid();
+    if (r.touched.length <= 15) for (const t of r.touched) await atOne(t); else { AT_DIRTY = true; if (CUR_TAB === 'all') loadAll(true); }
+  } finally { $('mg-busy').textContent = MG && MG.when ? `Checked ${MG.when}` : ''; }
+}
+$('mg-to-popper').onclick = () => guard(() => mgCopyAll('popper'));
+$('mg-to-vpx').onclick = () => guard(() => mgCopyAll('vpx'));
+let AT_DIRTY = false;
 $('mg-again').onclick = () => guard(() => loadMediaGrid(true));
 $('mg-search').oninput = () => drawMediaGrid();
 // ---------- Media Editor: one table, a panel for each front end, preview and copy
@@ -2178,7 +2248,7 @@ function showTab(t) {
   const shown = new Set(TABS[t]);
   Object.entries(TABS).forEach(([k, ids]) => { ids.forEach(id => $(id).style.display = shown.has(id) ? '' : 'none'); $('bar-' + k).className = 'stepbtn' + (k === t ? ' on' : ''); });
   if (t === 'table') { drawEditorHead(); loadScreens(); }
-  if (t === 'all') loadAll();
+  if (t === 'all') { loadAll(AT_DIRTY); AT_DIRTY = false; }
   if (t === 'media') guard(() => loadMediaGrid(false));
   if (t === 'mediaedit') guard(startMediaEditor);
   if (t === 'setup') loadChanges();

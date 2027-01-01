@@ -82,14 +82,31 @@ def medialoop_items(tables: Path, folder: Path, root: str, popper: media.Popper 
 
 
 def medias_items(folder: Path, popper: media.Popper | None, topper_on: bool) -> list[dict[str, Any]]:
-    if popper is None:
+    """Every media type, 10.9 against Popper: a Review line for each that one side has and the other lacks (with the copy that fixes
+    it), and one line for the types neither has."""
+    if popper is None or popper.root is None:
         return []
-    out = []
-    for i in media.check_table(folder, popper, topper_on)["items"]:
-        if i["needed"] and i["copy"]:
-            out.append({"kind": "medias", "level": "review", "id": f"medias:{i['type']}", "type": i["type"],
-                        "text": f"No {i['type']} file; Popper has {i['popper']}.",
-                        "copy": i["type"]})
+    m = media.matrix(folder, popper, [v for v, _ in media.PAIRS])
+    out: list[dict[str, Any]] = []
+    neither: list[str] = []
+
+    def more(names: list[str]) -> str:
+        return names[0] + (f" (+{len(names) - 1} more)" if len(names) > 1 else "")
+
+    for c in m["cells"]:
+        mine = c["vpx_files"] or (["the table's .directb2s"] if c["b2s"] else [])
+        theirs = c["popper_files"]
+        if theirs and not mine:
+            out.append({"kind": "medias", "level": "review", "id": f"medias:{c['key']}:vpx", "type": c["key"],
+                        "text": f"{c['key']}: 10.9 has none; Popper has {c['popper_folder']}\\{more(theirs)}.", "copy": c["key"], "copy_to": "vpx"})
+        elif mine and not theirs and m["known"]:  # a table Popper does not list has no Popper media to compare with
+            out.append({"kind": "medias", "level": "review", "id": f"medias:{c['key']}:popper", "type": c["key"],
+                        "text": f"{c['key']}: Popper has none; 10.9 has {more(mine)}.", "copy": c["key"], "copy_to": "popper"})
+        elif not mine and not theirs:
+            neither.append(c["key"])
+    if neither and m["known"]:
+        out.append({"kind": "medias", "level": "review", "id": _id("medias", "none", "|".join(neither)), "type": "",
+                    "text": f"Missing on both sides: {', '.join(neither)}.", "editor": True})
     return out
 
 
@@ -175,11 +192,34 @@ def self_test() -> None:
         rows = {r["table"]: r for r in check(tables, str(root), pinup, {})}
         assert rows["Fine"]["status"] == "healthy", rows["Fine"]
         plain = rows["Plain"]
-        assert plain["status"] == "review" and {i["id"] for i in plain["items"]} >= {"medialoop:ScoreView:popper", "medias:ScoreView"}, plain
+        assert plain["status"] == "review" and {i["id"] for i in plain["items"]} >= {"medialoop:ScoreView:popper", "medias:ScoreView:vpx"}, plain
+        assert [i for i in plain["items"] if i["id"] == "medias:ScoreView:vpx"][0]["copy_to"] == "vpx", plain
+        assert not [i for i in plain["items"] if i["id"].startswith("medias:none:")], plain  # not in Popper's database: nothing to compare with
         assert not [i for i in plain["items"] if i.get("window") == "Backglass"], plain  # its B2S draws the backglass
         cov = rows["Covered"]
         codes = {i["id"] for i in cov["items"] if i["level"] == "problem"}
         assert {"medialoop:Backglass:covered", "medialoop:Backglass:time"} <= codes and cov["status"] == "problem", cov
+        # a table Popper lists: every type compared, one line for each that only one side has, one for what neither has
+        import sqlite3
+
+        con = sqlite3.connect(pinup / "PUPDatabase.db")
+        con.execute("CREATE TABLE Emulators (EMUID INTEGER, EmuName TEXT, DirMedia TEXT)")
+        con.execute("CREATE TABLE Games (GameFileName TEXT, GameName TEXT, EMUID INTEGER)")
+        con.execute("INSERT INTO Emulators VALUES (1, 'Visual Pinball X 10.9', ?)", (str(pinup / "POPMedia" / "Visual Pinball X"),))
+        con.execute("INSERT INTO Games VALUES ('Listed\\\\Listed.vpx', 'Listed Game', 1)")
+        con.commit()
+        con.close()
+        table("Listed", medias=("(Wheel) Listed.png", "(Playfield) Listed.mp4"))
+        (pinup / "POPMedia" / "Visual Pinball X" / "Menu").mkdir(parents=True, exist_ok=True)
+        (pinup / "POPMedia" / "Visual Pinball X" / "Menu" / "Listed Game.mp4").write_bytes(b"x")
+        (pinup / "POPMedia" / "Visual Pinball X" / "PlayField").mkdir(parents=True, exist_ok=True)
+        (pinup / "POPMedia" / "Visual Pinball X" / "PlayField" / "Listed Game.mp4").write_bytes(b"x")
+        listed = {i["id"]: i for i in check(tables, str(root), pinup, {}, only="Listed")[0]["items"] if i["kind"] == "medias"}
+        assert listed["medias:ScoreView:vpx"]["copy_to"] == "vpx" and listed["medias:ScoreView:vpx"]["text"].startswith("ScoreView: 10.9 has none; Popper has Menu"), listed
+        assert listed["medias:Wheel:popper"]["copy_to"] == "popper" and "Popper has none; 10.9 has (Wheel) Listed.png" in listed["medias:Wheel:popper"]["text"], listed
+        assert "medias:Playfield:vpx" not in listed and "medias:Playfield:popper" not in listed, listed  # both sides have it
+        none = [i for i in listed.values() if i["id"].startswith("medias:none:")]
+        assert len(none) == 1 and none[0]["editor"] and "Topper" in none[0]["text"] and "Wheel" not in none[0]["text"], listed
         # marked fine: the review items no longer count, and the row is healthy
         marks = {"Plain": [i["id"] for i in plain["items"]]}
         again = check(tables, str(root), pinup, marks, only="Plain")
