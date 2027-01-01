@@ -1,5 +1,12 @@
 # Changelog
 
+## v2027.01.01.61
+
+- **Health no longer flags `Style: Auto` or `Style: Colorized` on a DMD in a `.nix`** ("VPX drops the whole file").
+  VPX 10.9 reads both since build 7447 (commit ed18c2d4d, 2026-12-19); Wasteland Clowns' `.nix` loads fine. A Screen
+  still takes only `LCD` or `CRT`. (The wizard's `.nix` check, shared with this app, from VPX Migration Wizard
+  2027.01.01.109.)
+
 ## v2027.01.01.60
 
 - **A table that shows its own ScoreView screen gets no DMD position.** A table whose `.nix` (named like the table)
