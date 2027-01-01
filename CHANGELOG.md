@@ -1,5 +1,13 @@
 # Changelog
 
+## v2027.01.01.71
+
+- **Media preview, groundwork**: the app can now show a table's media file in the page. Only a picture, video or sound
+  file under the Tables folder, Popper's media folders or the app's own picture folders is served (the path is checked,
+  `..` and links that lead elsewhere are refused, and the page's token is required). A video can seek, and a video the
+  browser cannot play (for example flv or avi) can be shown as a still frame, which needs ffmpeg. Nothing on the page
+  changes yet.
+
 ## v2027.01.01.70
 
 - **Media tab**: one row per table, one cell per media type, showing what each front end has. In a cell the first mark

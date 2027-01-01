@@ -38,6 +38,7 @@ import fitter_views
 import fitter_medialoop as ml
 import fitter_screens as screens
 import fitter_selfupdate as upd
+import fitter_serve as mserve
 import vpx_screen_manager as core
 from fitter_version import VERSION
 
@@ -307,6 +308,19 @@ def export_zip(st: State, names: list[str] | None = None) -> tuple[str, bytes]:
     return f"dmd-fitter-results-{datetime.now().strftime('%Y%m%d-%H%M')}.zip", buf.getvalue()
 
 
+POSTER_DIR = "media-poster"  # in the preview folder: still frames of videos the browser cannot play
+
+
+def media_roots(st: State) -> list[Path]:
+    """Where a preview may come from: the Tables folder, Popper's media folders, and the app's own picture folders."""
+    tables = Path(st.a.tables)
+    pop = media.Popper(media.find_popper(tables, getattr(st.a, "popper_dir", "") or ""))
+    roots = [tables, core.HERE / "dmd-fitter-preview" / POSTER_DIR, media.b2s.CACHE] + pop.dirs
+    if pop.root is not None:
+        roots.append(pop.root / "POPMedia")
+    return [r for r in roots if r.is_dir()]
+
+
 def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
     """Every POST action; returns the JSON answer.  Raises ValueError for a message the page shows."""
 
@@ -527,6 +541,14 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             threading.Thread(target=work, daemon=True).start()
         with st.lock:
             return {**st.tables, "kinds": alltables.KINDS}
+    if path == "/api/media-poster":  # a still frame of a video the browser cannot play
+        src = mserve.resolve(str(body.get("path") or ""), media_roots(st))
+        if mserve.kind(src) == "image":
+            return {"path": str(src)}
+        if mserve.kind(src) == "audio":
+            raise ValueError("A sound file has no picture.")
+        ff = core.find_ffmpeg(a.ffmpeg, Path(a.tables)) if Path(a.tables).is_dir() else core.find_ffmpeg(a.ffmpeg)
+        return {"path": str(mserve.poster(src, ff, core.HERE / "dmd-fitter-preview" / POSTER_DIR))}
     if path in ("/api/media-grid", "/api/media-grid-one"):  # the Media tab: every table's media on both sides
         tables = Path(a.tables)
         if not tables.is_dir():
@@ -739,6 +761,42 @@ def make_handler(st: State, page: str) -> type[BaseHTTPRequestHandler]:
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
+                return
+            if u.path == "/media":  # a media file for a preview, with Range so a video can seek
+                from urllib.parse import parse_qs
+
+                q = parse_qs(u.query)
+                if not secrets.compare_digest((q.get("t") or [""])[0], st.token):
+                    self._send(403, b"bad token", "text/plain")
+                    return
+                try:
+                    f = mserve.resolve((q.get("p") or [""])[0], media_roots(st))
+                except ValueError:
+                    self._send(404, b"not found", "text/plain")
+                    return
+                size = f.stat().st_size
+                rng = mserve.parse_range(self.headers.get("Range", ""), size)
+                if rng == "bad":
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                first, last = rng if isinstance(rng, tuple) else (0, size - 1)
+                self.send_response(206 if isinstance(rng, tuple) else 200)
+                self.send_header("Content-Type", mserve.TYPES.get(f.suffix.casefold(), "application/octet-stream"))
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Length", str(max(0, last - first + 1)))
+                if isinstance(rng, tuple):
+                    self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                try:
+                    for data in mserve.chunks(f, first, last):
+                        self.wfile.write(data)
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    pass  # the page stopped the video or moved on
                 return
             if u.path.startswith("/preview/"):
                 name = unquote(u.path[len("/preview/"):])
@@ -2167,6 +2225,32 @@ def self_test() -> None:
                         raise AssertionError("served " + bad)
                     except urllib.error.HTTPError as exc:
                         assert exc.code == 404
+                # /media: a file under the Tables folder, whole or by Range; nothing else, and not without the token
+                wheel = t / "Cirqus Voltaire (Bally 1997)" / "medias" / "(Wheel) C.png"
+                wheel.write_bytes(b"0123456789")
+                base = f"http://127.0.0.1:{port}/media?t={st.token}&p="
+                got = urllib.request.urlopen(base + urllib.request.quote(str(wheel)))  # noqa: S310
+                assert got.read() == b"0123456789" and got.headers["Content-Type"] == "image/png" and got.headers["Accept-Ranges"] == "bytes"
+                part = urllib.request.urlopen(urllib.request.Request(base + urllib.request.quote(str(wheel)), headers={"Range": "bytes=2-5"}))  # noqa: S310
+                assert part.status == 206 and part.read() == b"2345" and part.headers["Content-Range"] == "bytes 2-5/10"
+                for url, code in ((base + urllib.request.quote(str(t / "Cirqus Voltaire (Bally 1997)" / "Cirqus Voltaire (Bally 1997).vpx")), 404),
+                                  (base + urllib.request.quote(str(t / ".." / "x.png")), 404), (base.replace(st.token, "wrong") + urllib.request.quote(str(wheel)), 403)):
+                    try:
+                        urllib.request.urlopen(url)  # noqa: S310
+                        raise AssertionError("served " + url)
+                    except urllib.error.HTTPError as exc:
+                        assert exc.code == code, (url, exc.code)
+                try:
+                    urllib.request.urlopen(urllib.request.Request(base + urllib.request.quote(str(wheel)), headers={"Range": "bytes=50-"}))  # noqa: S310
+                    raise AssertionError("an impossible range was served")
+                except urllib.error.HTTPError as exc:
+                    assert exc.code == 416
+                assert handle(st, "/api/media-poster", {"path": str(wheel)})["path"] == str(wheel.resolve())
+                try:
+                    handle(st, "/api/media-poster", {"path": str(t.parent / "nothere.png")})
+                    raise AssertionError("a poster for a file outside the folders")
+                except ValueError:
+                    pass
                 req = urllib.request.Request(f"http://127.0.0.1:{port}/api/state", data=b"{}", method="POST")
                 try:
                     urllib.request.urlopen(req)  # noqa: S310
