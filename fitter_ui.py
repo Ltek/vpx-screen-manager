@@ -549,6 +549,43 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("A sound file has no picture.")
         ff = core.find_ffmpeg(a.ffmpeg, Path(a.tables)) if Path(a.tables).is_dir() else core.find_ffmpeg(a.ffmpeg)
         return {"path": str(mserve.poster(src, ff, core.HERE / "dmd-fitter-preview" / POSTER_DIR))}
+    if path in ("/api/media-table", "/api/media-plan", "/api/media-copy2", "/api/media-open"):  # the Media Editor: one table, both sides
+        tables = Path(a.tables)
+        name = str(body.get("table") or "")
+        folder = tables / name
+        if not name or folder.parent != tables or not folder.is_dir():
+            raise ValueError("Choose a table.")
+        pinup = media.find_popper(tables, getattr(a, "popper_dir", "") or "")
+        popper = media.Popper(pinup)
+        out: dict[str, Any] = {"message": ""}
+        if path == "/api/media-plan":  # what each copy would do, before it is done
+            known = media.sources(folder, popper)
+            plans = {}
+            for item in list(body.get("items") or [])[:200]:
+                src = known.get(str(item.get("file") or ""))
+                plan = media.plan_copy(folder, popper, src, str(item.get("to_side") or ""), str(item.get("to_key") or "")) if src else \
+                    {"ok": False, "error": "Choose a file.", "dest": None, "old": None}
+                plans[str(item.get("id") or "")] = {"ok": plan["ok"], "error": plan["error"], "dest": plan["dest"].name if plan["dest"] else "",
+                                                    "exists": plan["old"] is not None}
+            return {"plans": plans}
+        if path == "/api/media-copy2":
+            src = media.sources(folder, popper).get(str(body.get("file") or ""))
+            if src is None:
+                raise ValueError("Choose a file.")
+            dest = media.copy_one(folder, popper, src, str(body.get("to_side") or ""), str(body.get("to_key") or ""), bool(body.get("replace")))
+            out["message"] = f"Copied to {dest.parent.name}\\{dest.name}."
+            popper = media.Popper(pinup)  # Popper's folders are read once: read them again after the copy
+        elif path == "/api/media-open":
+            side, key = str(body.get("side") or ""), str(body.get("key") or "")
+            where = Path(media.detail(folder, popper)["medias_dir"]) if side == "vpx" else media.popper_target(folder, popper, key)["dir"]
+            if where is None or not where.is_dir():
+                raise ValueError("That folder does not exist yet.")
+            if os.name != "nt":
+                raise ValueError(f"Open folder works on Windows only. The folder is {where}")
+            os.startfile(str(where))  # type: ignore[attr-defined]  # noqa: S606
+            return {"message": f"Opened {where}"}
+        out.update(media.detail(folder, popper))
+        return out
     if path in ("/api/media-grid", "/api/media-grid-one"):  # the Media tab: every table's media on both sides
         tables = Path(a.tables)
         if not tables.is_dir():
@@ -887,6 +924,12 @@ button.clear{padding:4px 9px;margin-left:4px;border-radius:50%;line-height:1}
 .tag.kind-screens{background:#1f4f8f;color:#fff;border-color:#1f4f8f}.tag.kind-medialoop{background:#6e40c9;color:#fff;border-color:#6e40c9}.tag.kind-medias{background:#0e7a6e;color:#fff;border-color:#0e7a6e}
 .at-item{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.at-item button.small{padding:2px 10px;font-size:12.5px}.at-text{flex:1;min-width:280px}
 .at-row td{vertical-align:middle}.at-detail td{background:#151b25}.at-item{padding:3px 0}.at-item.fine{opacity:.55}.at-views{border-collapse:collapse;margin:4px 0}.at-views th,.at-views td{position:static;border:1px solid var(--border);padding:4px 6px;text-align:left;vertical-align:top;font-size:12px}
+.me-panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}.me-panel{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--card2);min-width:0}
+.me-ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.me-file{display:flex;gap:8px;align-items:center;padding:2px 6px;border-radius:5px;cursor:pointer}
+.me-file.sel{background:#1f4f8f}.me-file .nm{flex:1;min-width:0;overflow-wrap:anywhere}.me-view{margin-top:8px}.me-view img,.me-view video{max-width:100%;max-height:280px;display:block;background:#000;border-radius:4px}
+.me-view audio{width:100%}.me-foot{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.me-foot select{max-width:230px}.me-plan{flex-basis:100%;font-size:12.5px}
+.me-empty{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}.me-block h2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(max-width:900px){.me-panels{grid-template-columns:1fr}}
 .mg-wrap{overflow-x:auto}#mg-table{border-collapse:collapse;width:100%}#mg-table th,#mg-table td{position:static;border:1px solid var(--border);padding:4px 6px;text-align:center;font-size:12.5px}
 #mg-table th:first-child,#mg-table td:first-child{text-align:left}#mg-table th small{display:block;color:var(--muted);font-weight:400}#mg-table td.mg-name{white-space:nowrap}
 .mg-c{white-space:nowrap;letter-spacing:2px}.mg-c.mg-both{background:rgba(86,211,100,.20)}.mg-c.mg-one{background:rgba(240,193,75,.24)}.mg-c.mg-none{background:rgba(255,107,107,.22)}
@@ -946,6 +989,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <button class="stepbtn" id="bar-all"><span class="t">Inspect</span><span class="n" id="at-sum">what needs fixing or a look</span></button>
 <button class="stepbtn" id="bar-table"><span class="t">Editor</span><span class="n">one table: screens, media, MediaLoop</span></button>
 <button class="stepbtn" id="bar-media"><span class="t">Media</span><span class="n" id="mg-sum">what each table has, on both sides</span></button>
+<button class="stepbtn" id="bar-mediaedit"><span class="t">Media Editor</span><span class="n">one table: preview, copy between 10.9 and Popper</span></button>
 <button class="stepbtn" id="bar-dmd"><span class="t">DMD Position</span><span class="n">put the DMD in its box</span></button>
 <button class="stepbtn" id="bar-setup"><span class="t">Setup</span><span class="n" id="cfg-sum">folders, MediaLoop</span></button>
 </nav>
@@ -982,6 +1026,11 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div class="mg-wrap"><table id="mg-table"><thead id="mg-head"></thead><tbody id="mg-rows"></tbody></table></div>
 </div>
 </div>
+<div id="tab-mpick" style="display:none">
+<div class="card"><p style="margin:0"><button id="me-back" style="display:none">← Media</button> Table <span class="pick"><input type="text" id="me-table" placeholder="Select Table"></span><button id="me-none" class="clear" title="No table" aria-label="No table">✕</button> <button id="me-refresh" title="Read the table's files and Popper's again">Refresh table info</button> <button id="me-undo">Undo last change</button> <button id="me-launch">Launch</button> <span class="small muted" id="me-undo-what"></span></p>
+ <div class="small muted">One table's media on both front ends. Click a file to see it. <b>Copy</b> puts the file selected on one side into the other, as any type; nothing is overwritten unless you tick <b>Replace</b>, and then the old file is kept. <b>Undo last change</b> takes a copy back on either side. Popper's files are named after the table's name in Popper's database.</div></div>
+</div>
+<div id="tab-mediaedit" style="display:none"><div id="me-blocks"></div></div>
 <div id="tab-pick" style="display:none">
 <div class="card"><p style="margin:0">Table <span class="pick"><input type="text" id="sw-table" placeholder="Select Table"></span><button id="sw-none" class="clear" title="No table" aria-label="No table">✕</button> <span id="ed-healthy" class="tag at-healthy" style="display:none" title="Health check: no problems found">Healthy</span> <button id="sw-refresh" title="Read the table's files again: after you change them, or after playing it">Refresh table info</button> <button id="sw-health">Check health</button> <button id="ed-undo">Undo last change</button> <button id="ed-launch">Launch</button> <span class="small muted" id="ed-undo-what"></span></p>
  <div class="small muted">Everything about one table: what its screens show, its health, MediaLoop and media. Pick one here, or with <b>Edit</b> on Inspect. A change goes only into the chosen table's .ini and medias folder, backed up first. Close VPX first.</div></div>
@@ -1974,7 +2023,7 @@ function drawMediaGrid() {
     + show.map(c => { const x = r.cells.find(y => y.key === c.key); return x ? mgCell(x) : '<td></td>'; }).join('')
     + `<td><button class="mg-edit" data-t="${esc(r.table)}">Edit</button></td></tr>`).join('')
     || `<tr><td colspan="${show.length + 2}" class="muted">${rows.length ? 'No table matches the filters.' : 'Not checked yet.'}</td></tr>`;
-  $('mg-rows').querySelectorAll('.mg-edit').forEach(b => b.onclick = () => guard(async () => { showTab('table'); await pickTable(b.dataset.t); }));
+  $('mg-rows').querySelectorAll('.mg-edit').forEach(b => b.onclick = () => openMediaEditor(b.dataset.t, 'media'));
 }
 async function loadMediaGrid(start) {
   const r = await api('/api/media-grid', {start: !!start}); MG = r;
@@ -1991,8 +2040,137 @@ async function mgOne(t) {  // a table's media changed: its row is checked again
 }
 $('mg-again').onclick = () => guard(() => loadMediaGrid(true));
 $('mg-search').oninput = () => drawMediaGrid();
+// ---------- Media Editor: one table, a panel for each front end, preview and copy
+let ME = null, ME_TABLES = null, ME_FROM = '', ME_SCROLL = 0, ME_BUSY = false;
+const ME_SEL = {}, ME_OPEN = {}, ME_AS = {}, ME_REPL = {};  // the selected file per panel, the file shown big, the "as" choice, the Replace tick
+const ME_PLAYS = {image: ['.png', '.apng', '.jpg', '.jpeg', '.gif', '.webp', '.bmp'], video: ['.mp4', '.m4v', '.webm', '.mov'], audio: ['.mp3', '.ogg', '.wav', '.flac', '.m4a']};
+const meUrl = p => '/media?t=' + encodeURIComponent(TOKEN) + '&p=' + encodeURIComponent(p);
+const meSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
+const meExt = f => { const m = /\.[^.\\/]+$/.exec(f.path || ''); return m ? m[0].toLowerCase() : ''; };
+const meSel = (b, side) => { const files = side === 'vpx' ? b.vpx_files : b.popper_files; return files.find(f => f.path === ME_SEL[b.key + ':' + side]) || files[0] || null; };
+const meState = {both: ['healthy', 'on both sides'], one: ['review', 'one side only'], none: ['problem', 'none on either side']};
+function meAsOptions(b, destSide) {
+  const opts = destSide === 'vpx' ? ME.vpx_types.map(t => ({key: t, label: '(' + t + ')'})) : ME.popper_types;
+  const pair = destSide === 'vpx' ? b.vpx : b.key;  // the type this column pairs with ('' for a Popper-only folder: the user chooses)
+  const cur = ME_AS[b.key + ':' + destSide] || (opts.some(o => o.key === pair) ? pair : '');
+  return {opts, cur};
+}
+function mePanel(b, side) {
+  const here = side === 'vpx', other = here ? 'popper' : 'vpx', files = here ? b.vpx_files : b.popper_files, sel = meSel(b, side), otherSel = meSel(b, other);
+  const head = here ? `<b>VPX 10.9</b> <span class="muted small">${b.vpx ? '(' + esc(b.vpx) + ')' : 'no 10.9 type for this folder'}</span>`
+    : `<b>Popper</b> <span class="muted small">${esc(b.popper_folder)}</span>`;
+  const rows = files.map(f => `<div class="me-file ${sel && sel.path === f.path ? 'sel' : ''}" data-p="${esc(f.path)}" data-b="${esc(b.key)}" data-s="${side}"><span class="nm">${esc(f.name)}</span><span class="muted small">${meSize(f.size)}</span></div>`).join('')
+    || `<div class="muted small">${here && b.note ? esc(b.note) : 'none'}</div>`;
+  const open = ME_OPEN[b.key + ':' + side];
+  const view = open && files.some(f => f.path === open) ? `<div class="me-view" data-p="${esc(open)}" data-b="${esc(b.key)}" data-s="${side}"></div>` : '';
+  const a = meAsOptions(b, side);
+  const foot = `<div class="me-foot" data-b="${esc(b.key)}" data-s="${side}">${otherSel ? `Copy ${esc(otherSel.name)} here as:
+    <select class="me-as" data-b="${esc(b.key)}" data-s="${side}">${a.cur ? '' : '<option value="">Choose a type</option>'}${a.opts.map(o => `<option value="${esc(o.key)}" ${o.key === a.cur ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
+    <label class="ck small me-rw" style="display:none"><input type="checkbox" class="me-repl" data-b="${esc(b.key)}" data-s="${side}"> Replace</label>
+    <button class="primary me-do" data-b="${esc(b.key)}" data-s="${side}" disabled>Copy</button><span class="me-plan small muted"></span>`
+    : `<span class="muted small">Nothing on the ${here ? 'Popper' : '10.9'} side to copy here.</span>`}</div>`;
+  const nothere = !here && !b.target.ok ? `<div class="warn small">${esc(b.target.reason)}</div>` : '';
+  return `<div class="me-panel" data-side="${side}"><div class="me-ph">${head} <button class="small me-folder" data-b="${esc(b.key)}" data-s="${side}">Open folder</button></div>${rows}${view}${nothere}${foot}</div>`;
+}
+function drawEditor() {
+  if (!ME) { $('me-blocks').innerHTML = ''; return; }
+  $('me-undo').disabled = !ME.undo; $('me-launch').disabled = !SWT;
+  $('me-undo-what').textContent = ME.undo ? 'Last change: ' + ME.undo : '';
+  $('me-blocks').innerHTML = `<div class="small muted" style="margin:0 0 8px">${ME.known ? `Popper calls this table <b>${esc(ME.game)}</b>.` : '<span class="warn">Popper has no entry for this table\'s .vpx, so nothing can be copied into Popper for it.</span>'}</div>`
+    + ME.blocks.map(b => {
+      const [cls, label0] = meState[b.state], label = !b.vpx && b.state === 'both' ? 'has files' : label0, title = b.vpx ? `${esc(b.key)} <span class="small muted">10.9 (${esc(b.vpx)}) \u2194 Popper ${esc(b.popper)}</span>` : `${esc(b.key)} <span class="small muted">Popper only</span>`;
+      if (b.state === 'none') return `<div class="me-empty"><b>${title}</b> <span class="tag at-problem">${label}</span></div>`;
+      return `<div class="card me-block" data-k="${esc(b.key)}"><h2>${title} <span class="tag at-${cls}">${label}</span></h2><div class="me-panels">${mePanel(b, 'vpx')}${mePanel(b, 'popper')}</div></div>`;
+    }).join('');
+  const root = $('me-blocks');
+  root.querySelectorAll('.me-file').forEach(d => d.onclick = () => {
+    const k = d.dataset.b + ':' + d.dataset.s; ME_SEL[k] = d.dataset.p; ME_OPEN[k] = d.dataset.p; drawEditor(); });
+  root.querySelectorAll('.me-as').forEach(sel => sel.onchange = () => { ME_AS[sel.dataset.b + ':' + sel.dataset.s] = sel.value; mePlan([[sel.dataset.b, sel.dataset.s]]); });
+  root.querySelectorAll('.me-repl').forEach(c => c.onchange = () => { ME_REPL[c.dataset.b + ':' + c.dataset.s] = c.checked; mePlan([[c.dataset.b, c.dataset.s]]); });
+  root.querySelectorAll('.me-do').forEach(btn => btn.onclick = () => meCopy(btn.dataset.b, btn.dataset.s));
+  root.querySelectorAll('.me-folder').forEach(btn => btn.onclick = () => guard(async () => { const r = await api('/api/media-open', {table: SWT, side: btn.dataset.s, key: btn.dataset.b}); banner(r.message, 'ok'); }));
+  root.querySelectorAll('.me-view').forEach(v => meShow(v));
+  mePlan(ME.blocks.filter(b => b.state !== 'none').flatMap(b => ['vpx', 'popper'].map(s => [b.key, s])));
+}
+function meShow(v) {  // the file shown big: a picture, a video or a sound the browser plays; a still frame of one it cannot
+  const b = ME.blocks.find(x => x.key === v.dataset.b), f = (v.dataset.s === 'vpx' ? b.vpx_files : b.popper_files).find(x => x.path === v.dataset.p);
+  if (!f) return;
+  const ext = meExt(f), plays = (ME_PLAYS[f.kind] || []).includes(ext);
+  const still = async why => {
+    v.innerHTML = '<span class="muted small">Making a picture ...</span>';
+    try { const r = await api('/api/media-poster', {path: f.path}); v.innerHTML = `<img alt="" src="${meUrl(r.path)}"><div class="muted small">A still frame: ${esc(why)}</div>`; }
+    catch (e) { v.innerHTML = `<div class="warn small">${esc(why)} ${esc(e.message)}</div>`; }
+  };
+  if (f.kind === 'image' && plays) v.innerHTML = `<img alt="${esc(f.name)}" src="${meUrl(f.path)}">`;
+  else if (f.kind === 'audio' && plays) v.innerHTML = `<audio controls src="${meUrl(f.path)}"></audio>`;
+  else if (f.kind === 'video' && plays) {
+    v.innerHTML = `<video controls muted loop autoplay playsinline src="${meUrl(f.path)}"></video>`;
+    v.querySelector('video').onerror = () => still('this browser cannot play the video.');
+  } else if (f.kind === 'audio') v.innerHTML = '<div class="warn small">This browser cannot play this sound file.</div>';
+  else still(`this browser cannot show a ${ext || 'file'} file.`);
+}
+async function mePlan(pairs) {  // what each panel's Copy would do: its target name, and whether it would replace a file
+  const items = [];
+  for (const [k, s] of pairs) {
+    const b = ME.blocks.find(x => x.key === k), other = s === 'vpx' ? 'popper' : 'vpx', f = b && meSel(b, other), as = b ? meAsOptions(b, s).cur : '';
+    const foot = $('me-blocks').querySelector(`.me-foot[data-b="${CSS.escape(k)}"][data-s="${s}"]`);
+    if (!foot || !f) continue;
+    if (!as) { foot.querySelector('.me-plan').textContent = 'Choose a type to copy it as.'; continue; }
+    items.push({id: k + ':' + s, file: f.path, to_side: s, to_key: as});
+  }
+  if (!items.length) return;
+  const table = SWT, r = await api('/api/media-plan', {table, items});
+  if (table !== SWT) return;
+  for (const it of items) {
+    const [k, s] = [it.id.slice(0, it.id.lastIndexOf(':')), it.id.slice(it.id.lastIndexOf(':') + 1)], p = r.plans[it.id];
+    const foot = $('me-blocks').querySelector(`.me-foot[data-b="${CSS.escape(k)}"][data-s="${s}"]`);
+    if (!foot || !p) continue;
+    const repl = !!ME_REPL[it.id], btn = foot.querySelector('.me-do'), rw = foot.querySelector('.me-rw'), note = foot.querySelector('.me-plan');
+    rw.style.display = p.ok && p.exists ? '' : 'none'; foot.querySelector('.me-repl').checked = repl && p.exists;
+    btn.disabled = !p.ok || (p.exists && !repl); btn.textContent = p.exists && repl ? 'Replace' : 'Copy';
+    note.className = 'me-plan small ' + (p.ok ? (p.exists && !repl ? 'warn' : 'muted') : 'warn');
+    note.textContent = !p.ok ? p.error : p.exists ? (repl ? `Replaces ${p.dest}; the old file is kept and Undo puts it back.` : `${p.dest} is already there: tick Replace to swap it.`) : `Will be saved as ${p.dest}.`;
+  }
+}
+async function meCopy(k, s) {
+  if (ME_BUSY) return;
+  const b = ME.blocks.find(x => x.key === k), other = s === 'vpx' ? 'popper' : 'vpx', f = meSel(b, other), as = meAsOptions(b, s).cur;
+  ME_BUSY = true;
+  try {
+    const r = await api('/api/media-copy2', {table: SWT, file: f.path, to_side: s, to_key: as, replace: !!ME_REPL[k + ':' + s]});
+    banner(r.message, 'ok'); delete ME_REPL[k + ':' + s]; ME = r; drawEditor(); mgOne(SWT); atOne(SWT);
+  } catch (e) { banner(e.message, 'err'); } finally { ME_BUSY = false; }
+}
+async function loadMediaEditor() {
+  if (!SWT) { ME = null; drawEditor(); return; }
+  const table = SWT; ME = null; drawEditor(); $('me-blocks').innerHTML = '<div class="muted">Reading the table ...</div>';
+  const r = await api('/api/media-table', {table}); if (table !== SWT) return;
+  ME = r; drawEditor();
+}
+function drawMediaEditorHead() {
+  $('me-table').classList.toggle('empty', !SWT); $('me-table').value = SWT || '';
+  $('me-none').style.visibility = SWT ? '' : 'hidden'; $('me-back').style.display = ME_FROM === 'media' ? '' : 'none';
+  $('me-undo').disabled = !(ME && ME.undo); $('me-launch').disabled = !SWT; $('me-refresh').disabled = !SWT;
+}
+async function pickMediaEditorTable(t) {
+  SWT = t; ME_FROM = ''; hideTableHealth(); MC_ALL = false; store.setItem('fitter-swap-table', t); drawMediaEditorHead(); await loadMediaEditor();
+}
+async function openMediaEditor(t, from) {  // from a row of the Media tab: the back button brings the tab back as it was
+  ME_SCROLL = window.scrollY; SWT = t; store.setItem('fitter-swap-table', t); showTab('mediaedit'); ME_FROM = from || ''; drawMediaEditorHead();
+}
+async function startMediaEditor() {
+  if (!ME_TABLES) { const r = await api('/api/screens', {}); ME_TABLES = r.tables; }
+  picker($('me-table'), ME_TABLES.map(t => ({v: t, t: t})), SWT, t => guard(() => pickMediaEditorTable(t)));
+  drawMediaEditorHead();
+  if (SWT && (!ME || ME.table !== SWT)) await loadMediaEditor();
+}
+$('me-none').onclick = () => { SWT = ''; SW = null; ME = null; ME_FROM = ''; store.setItem('fitter-swap-table', ''); drawMediaEditorHead(); drawEditor(); $('me-blocks').innerHTML = ''; };
+$('me-refresh').onclick = () => guard(loadMediaEditor);
+$('me-undo').onclick = () => guard(async () => { const r = await api('/api/screens-undo', {table: SWT}); banner(r.message, 'ok'); await loadMediaEditor(); mgOne(SWT); atOne(SWT); });
+$('me-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
+$('me-back').onclick = () => { ME_FROM = ''; showTab('media'); setTimeout(() => window.scrollTo(0, ME_SCROLL), 50); };
 // Inspect first (what needs fixing anywhere), then the Editor (everything about one table, and where it is changed)
-const TABS = {all: ['tab-all'], table: ['tab-pick', 'tab-table'], media: ['tab-media'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
+const TABS = {all: ['tab-all'], table: ['tab-pick', 'tab-table'], media: ['tab-media'], mediaedit: ['tab-mpick', 'tab-mediaedit'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
 let CUR_TAB = '';
 function showTab(t) {
   if (!TABS[t]) t = 'dmd';
@@ -2002,6 +2180,7 @@ function showTab(t) {
   if (t === 'table') { drawEditorHead(); loadScreens(); }
   if (t === 'all') loadAll();
   if (t === 'media') guard(() => loadMediaGrid(false));
+  if (t === 'mediaedit') guard(startMediaEditor);
   if (t === 'setup') loadChanges();
 }
 
@@ -2016,7 +2195,7 @@ function drawEditorHead() {
 $('ed-undo').onclick = () => guard(async () => { await screensFor('/api/screens-undo', {table: SWT}); await loadLoop(); loadMedia(); });
 $('ed-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
 Object.keys(TABS).forEach(k => $('bar-' + k).onclick = () => showTab(k));
-showTab(['all', 'table', 'media', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
+showTab(['all', 'table', 'media', 'mediaedit', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
 $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));
 $('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
 $('sw-undo').onclick = () => guard(() => screensFor('/api/screens-undo', {table: SWT}));

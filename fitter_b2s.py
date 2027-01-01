@@ -45,11 +45,23 @@ _BG_ORDER = ("backglassonimage", "backglassimage", "backglassoffimage")  # the l
 _MAGIC = ((bytes([0x89]) + b"PNG", ".png"), (bytes([0xFF, 0xD8, 0xFF]), ".jpg"), (b"GIF8", ".gif"), (b"BM", ".bmp"))
 
 
+_MADE: dict[tuple[str, int, int, str], Path | None] = {}  # (file, size, time, cache) -> the picture taken out of it
+
+
 def backglass_picture(folder: Path, cache: Path = CACHE) -> Path | None:
     """The backglass picture inside the table's ``.directb2s`` as a file (lit picture first), or None."""
     b2s = file(folder)
     if b2s is None:
         return None
+    st = b2s.stat()
+    key = (str(b2s), st.st_size, st.st_mtime_ns, str(cache))
+    if key in _MADE and (_MADE[key] is None or _MADE[key].is_file()):
+        return _MADE[key]
+    _MADE[key] = _backglass_picture(folder, b2s, cache)
+    return _MADE[key]
+
+
+def _backglass_picture(folder: Path, b2s: Path, cache: Path) -> Path | None:
     found: dict[str, bytes] = {}
     for m in _BG.finditer(b2s.read_bytes()):
         found.setdefault(m.group(1).decode("ascii").casefold(), m.group(2))

@@ -292,6 +292,8 @@ def popper_target(folder: Path, popper: Popper, key: str) -> dict[str, Any]:
     """Where a copy into one Popper column goes: ``{ok, reason, dir, game}``.  The file is named after the game's name in
     Popper's database, so a table Popper does not list cannot be a target."""
     stem = _stem(folder)
+    if key not in {v for v, _ in PAIRS} | set(POPPER_ONLY) | {SYSTEM}:
+        return {"ok": False, "reason": f"{key} is not a Popper media folder.", "dir": None, "game": ""}
     if popper.root is None:
         return {"ok": False, "reason": "PinUP Popper was not found: set its folder under Setup.", "dir": None, "game": ""}
     games = popper.games.get(stem.casefold(), [])
@@ -307,46 +309,57 @@ def popper_target(folder: Path, popper: Popper, key: str) -> dict[str, Any]:
             "dir": _child(root, pop) or root / pop, "game": name}
 
 
+def plan_copy(folder: Path, popper: Popper, source: Path, to_side: str, to_key: str) -> dict[str, Any]:
+    """What ``copy_one`` would do: ``{ok, error, dest, old}``.  ``old`` is the file already there under that name (Replace would swap it)."""
+    def no(why: str) -> dict[str, Any]:
+        return {"ok": False, "error": why, "dest": None, "old": None}
+
+    if not source.is_file():
+        return no("That file is not there any more.")
+    if to_side not in ("vpx", "popper"):
+        return no("Choose where to copy to.")
+    if source.suffix.casefold() not in extensions_for(to_key):
+        return no(f"A {source.suffix.casefold() or 'file without an extension'} file cannot be {to_key} media "
+                  f"({'sound' if to_key.startswith('Audio') else 'pictures and videos'} only).")
+    stem = _stem(folder)
+    if to_side == "vpx":
+        if to_key not in {v for v, _ in PAIRS}:
+            return no(f"{to_key} has no 10.9 type: it exists only in Popper.")
+        if not any(folder.glob("*.vpx")):
+            return no(f"No .vpx file in {folder.name}.")
+        target = _child(folder, "medias") or folder / "medias"
+        dest = target / f"({to_key}) {stem}{source.suffix}"
+    else:
+        info = popper_target(folder, popper, to_key)
+        if not info["ok"]:
+            return no(info["reason"])
+        dest = info["dir"] / f"{info['game']}{source.suffix}"
+    old = next((f for f in _files(dest.parent) if f.name.casefold() == dest.name.casefold()), None)
+    if old is not None and source.resolve() == old.resolve():
+        return no("That file is already there.")
+    return {"ok": True, "error": "", "dest": dest, "old": old}
+
+
 def copy_one(folder: Path, popper: Popper, source: Path, to_side: str, to_key: str, replace: bool = False) -> Path:
     """Copy one file into a column (``to_side`` is ``vpx`` or ``popper``, ``to_key`` a column key).  Written through ``.part``.
 
     Nothing is overwritten unless ``replace``; then the old file is kept in the table's backup folder first.  The copy is
     recorded so the table's Undo takes it back, whichever side it went to.
     """
-    if not source.is_file():
-        raise ValueError("That file is not there any more.")
-    if to_side not in ("vpx", "popper"):
-        raise ValueError("Choose where to copy to.")
-    if source.suffix.casefold() not in extensions_for(to_key):
-        raise ValueError(f"A {source.suffix.casefold() or 'file without an extension'} file cannot be {to_key} media "
-                         f"({'sound' if to_key.startswith('Audio') else 'pictures and videos'} only).")
-    stem = _stem(folder)
-    if to_side == "vpx":
-        if to_key not in {v for v, _ in PAIRS}:
-            raise ValueError(f"{to_key} has no 10.9 type: it exists only in Popper.")
-        if not any(folder.glob("*.vpx")):
-            raise ValueError(f"No .vpx file in {folder.name}.")
-        target = _child(folder, "medias") or folder / "medias"
-        dest = target / f"({to_key}) {stem}{source.suffix}"
-    else:
-        info = popper_target(folder, popper, to_key)
-        if not info["ok"]:
-            raise ValueError(info["reason"])
-        target, dest = info["dir"], info["dir"] / f"{info['game']}{source.suffix}"
-    if dest.exists() and dest.resolve() == source.resolve():
-        raise ValueError("That file is already there.")
-    old = next((f for f in _files(target) if f.name.casefold() == dest.name.casefold()), None)
+    plan = plan_copy(folder, popper, source, to_side, to_key)
+    if not plan["ok"]:
+        raise ValueError(plan["error"])
+    dest, old = plan["dest"], plan["old"]
     if old is not None and not replace:
-        raise ValueError(f"{old.name} is already in {target.name}: choose Replace to swap it (the old one is kept).")
+        raise ValueError(f"{old.name} is already in {dest.parent.name}: choose Replace to swap it (the old one is kept).")
     swapped: list[tuple[Path, Path]] = []
     if old is not None:
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        keep = folder / ini_file.BACKUP_DIR / f"media-{stamp}" / f"{to_side}__{old.name}"
+        keep = folder / ini_file.BACKUP_DIR / f"media-{datetime.now().strftime('%Y%m%d-%H%M%S')}" / f"{to_side}__{old.name}"
         keep.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(old, keep)
         swapped.append((old, keep))
         dest = old
-    target.mkdir(parents=True, exist_ok=True)
+    dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(dest.name + ".part")
     try:
         shutil.copyfile(source, part)
@@ -354,10 +367,54 @@ def copy_one(folder: Path, popper: Popper, source: Path, to_side: str, to_key: s
     finally:
         if part.exists():
             part.unlink()
-    where = "medias" if to_side == "vpx" else f"Popper {target.name}"
+    where = "medias" if to_side == "vpx" else f"Popper {dest.parent.name}"
     ini_file.record(folder, f"Media copied: {source.name} to {where}" + (" (replaced)" if swapped else ""), {},
                     made=[] if swapped else [dest], replaced=swapped)
     return dest
+
+
+def _info(path: Path, origin: str, name: str = "") -> dict[str, Any]:
+    try:
+        size = path.stat().st_size
+    except OSError:
+        size = 0
+    ext = path.suffix.casefold()
+    return {"name": name or path.name, "path": str(path), "size": size, "from": origin,
+            "kind": "image" if ext in IMAGES else "video" if ext in VIDEOS else "audio" if ext in AUDIO else ""}
+
+
+def detail(folder: Path, popper: Popper, cache: Path = b2s.CACHE) -> dict[str, Any]:
+    """One table for the Media Editor: ``matrix`` plus, per column, the files with their paths and sizes, and where a copy to Popper goes."""
+    m = matrix(folder, popper)
+    found = popper.files(m["stem"], folder.name)
+    blocks = []
+    for cell in m["cells"]:
+        vpx_files = [_info(f, "vpx") for f in medias_files(folder, cell["vpx"])] if cell["vpx"] else []
+        note = ""
+        if cell["b2s"]:
+            pic = b2s.backglass_picture(folder, cache)
+            if pic is not None:
+                vpx_files.append(_info(pic, "b2s", f"{m['stem']}.directb2s (its backglass picture)"))
+            else:
+                note = "The table's .directb2s has no backglass picture that can be read."
+        pair = cell["vpx"]
+        files = popper_pick(found, pair)[1] if pair else _named(found.get(cell["key"].casefold(), []), cell["key"])
+        target = popper_target(folder, popper, cell["key"])
+        blocks.append({**cell, "vpx_files": vpx_files, "popper_files": [_info(f, "popper") for f in files], "note": note,
+                       "target": {"ok": target["ok"], "reason": target["reason"]}})
+    history = ini_file.history(folder)
+    return {"table": folder.name, "stem": m["stem"], "game": m["game"], "known": m["known"], "blocks": blocks,
+            "medias_dir": str(_child(folder, "medias") or folder / "medias"), "undo": history[-1].get("what", "") if history else "",
+            "vpx_types": [v for v, _ in PAIRS], "popper_types": [{"key": v, "label": p} for v, p in PAIRS] + [{"key": k, "label": k} for k in POPPER_ONLY]}
+
+
+def sources(folder: Path, popper: Popper, cache: Path = b2s.CACHE) -> dict[str, Path]:
+    """Every file the Media Editor offers as a source for this table, by its path as text (and which side it is on)."""
+    out: dict[str, Path] = {}
+    for block in detail(folder, popper, cache)["blocks"]:
+        for f in block["vpx_files"] + block["popper_files"]:
+            out[f["path"]] = Path(f["path"])
+    return out
 
 
 def self_test() -> None:
@@ -452,10 +509,20 @@ def _matrix_test() -> None:
         # a table Popper does not list, and no Popper at all
         assert not popper_target(other, popper, "Wheel")["ok"] and "does not list" in popper_target(other, popper, "Wheel")["reason"]
         assert not popper_target(folder, Popper(None), "Wheel")["ok"]
+        assert not popper_target(folder, popper, "..\\..\\evil")["ok"] and not popper_target(folder, popper, "")["ok"]
         t = popper_target(folder, popper, "ScoreView")
         assert t["ok"] and t["dir"] == media / "Menu" and t["game"] == "Attack from Mars", t
         assert popper_target(folder, popper, "DMD")["dir"] == media / "DMD"
         assert [f.name for f in popper_files(folder, popper, "DMD")] == ["Attack from Mars.png"]
+        d = detail(folder, popper, Path(td) / "cache")
+        blocks = {b["key"]: b for b in d["blocks"]}
+        assert d["game"] == "Attack from Mars" and blocks["Wheel"]["vpx_files"][0]["name"] == "(Wheel) AFM.png" and blocks["Wheel"]["vpx_files"][0]["size"] == 10
+        assert blocks["Backglass"]["popper_files"][0]["kind"] == "video" and blocks["Wheel"]["target"]["ok"] and not blocks["Wheel"]["note"]
+        assert str(media / "Wheel" / "Attack from Mars.png") in sources(folder, popper, Path(td) / "cache")
+        assert detail(other, popper, Path(td) / "cache")["blocks"][0]["target"]["ok"] is False
+        plan = plan_copy(folder, popper, folder / "medias" / "(Wheel) AFM.png", "popper", "Wheel")
+        assert plan["ok"] and plan["old"] == media / "Wheel" / "Attack from Mars.png" and plan["dest"] == plan["old"], plan
+        assert plan_copy(folder, popper, media / "Wheel" / "Attack from Mars.png", "popper", "Wheel")["error"] == "That file is already there."
         # copy: 10.9 to Popper (a folder that does not exist yet), Popper to 10.9, and the rules
         made = copy_one(folder, popper, folder / "medias" / "(Loading) AFM.mp4", "popper", "Loading")
         assert made == media / "Loading" / "Attack from Mars.mp4" and made.read_bytes() == b"mine loading"

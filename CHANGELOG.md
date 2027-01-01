@@ -1,5 +1,21 @@
 # Changelog
 
+## v2027.01.01.72
+
+- **Media Editor tab**: one table's media, a block for each type with two panels side by side, **VPX 10.9** (its
+  `medias` files, and the `.directb2s` backglass picture) and **Popper** (its POPMedia files for the table).
+  - Click a file to see it: pictures, videos (muted, looping, with controls) and sounds play in the page. A file the
+    browser cannot play (for example flv) is shown as a still frame made with ffmpeg.
+  - **Copy** puts the file selected on one side into the other, as any type (the **as** list defaults to the matching
+    type; a Popper-only folder such as DMD asks you to choose). The line under it says the name the file will get.
+    Nothing is overwritten: when the name is taken, **Replace** appears, and the old file is kept first.
+  - Popper's files are named after the table's name in Popper's database; a table Popper does not list cannot be copied
+    into, and the panel says so.
+  - **Undo last change** (beside the table picker) takes a copy back on either side, a replaced file included.
+  - **Open folder** opens that side's folder in Explorer (Windows).
+  - The picker is shared with the Editor: a table picked in one is the table in the other. **Edit** on a Media row
+    opens this tab, and **\u2190 Media** brings back the Media tab with its filters and scroll as they were.
+
 ## v2027.01.01.71
 
 - **Media preview, groundwork**: the app can now show a table's media file in the page. Only a picture, video or sound
