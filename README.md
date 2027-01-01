@@ -198,6 +198,7 @@ needs VPX 10.9 build 7447 or newer.
 | A PuP screen that is on but has nothing to show | Shows the B2S backglass instead, when the pack hides it; else add the files |
 | A `.nix` layout VPX will not load | Repairs the safe cases |
 | A VPMU game with no DMD because its `.nix` is for another screen size | Writes a matching one |
+| A DMD position on the FullDMD video for a table that shows its own screen (its `.nix`) | Takes it out |
 | Popper starting VPX with other settings, or keeping a screen on over a VPX window | Change it in Popper |
 | Backglass art with no place for the DMD | Apply it under DMD Position |
 

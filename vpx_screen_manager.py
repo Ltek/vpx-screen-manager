@@ -316,6 +316,20 @@ def dmd_inis(folder: Path) -> list[Path]:
     return out
 
 
+def own_scoreview(folder: Path) -> str:
+    """The table's own ``.nix`` with a ScoreView layout (a VPMU game's LCD, for one), named like its ``.vpx``; "" when
+    it has none. VPX MediaLoop (2027.01.01.9 and later) leaves the ScoreView to it, so there is no DMD to place."""
+    for vpx in sorted(folder.glob("*.vpx")):
+        nix = vpx.with_suffix(".nix")
+        try:
+            lines = nix.read_text(encoding="utf-8", errors="replace").splitlines() if nix.is_file() else []
+        except OSError:
+            lines = []
+        if any(re.match(r"\s*-\s*scoreview\b", line, re.I) for line in lines):
+            return nix.name
+    return ""
+
+
 def read_ini_dmd(folder: Path) -> tuple[Path, str] | None:
     for ini in dmd_inis(folder):
         if ini.is_file():
@@ -797,7 +811,8 @@ def plan(tables: Path, a: argparse.Namespace, ffmpeg: str, prev_dir: Path | None
         if progress is not None:
             progress(n, len(folders), folder.name)
         ts = _table_entry(tset.get(folder.name))
-        media, src = (None, {"label": "", "source": "", "auto": "", "sources": [], "files": [], "file": ""}) if ts["no_dmd"] else choose_media(folder, ts)
+        own = own_scoreview(folder)
+        media, src = (None, {"label": "", "source": "", "auto": "", "sources": [], "files": [], "file": ""}) if ts["no_dmd"] or own else choose_media(folder, ts)
         row: dict[str, Any] = {"adj": list(ts["adj"]), "manual": ts["manual"], "pick": ts["method"], "use": ts["use"], "table": folder.name, "folder": str(folder),
                                "media": src["label"], "media_path": str(media) if media else "", "source": src["source"], "source_auto": src["auto"],
                                "source_pick": ts["source"], "sources": src["sources"], "files": src["files"], "file": src["file"], "no_dmd": ts["no_dmd"],
@@ -825,6 +840,11 @@ def plan(tables: Path, a: argparse.Namespace, ffmpeg: str, prev_dir: Path | None
         row["popper"], row["popper_from"] = popper_rect(folder, dd or {}, origin)
         if ts["no_dmd"]:
             row["note"] = "marked: this table has no FullDMD / DMD screen to place"
+            rows.append(row)
+            continue
+        if own:
+            row["own_screen"] = own
+            row["note"] = f"shows its own screen ({own}): MediaLoop leaves the ScoreView to it, so there is no DMD to place"
             rows.append(row)
             continue
         if media is None:
@@ -1457,6 +1477,15 @@ def self_test() -> None:
             assert rows5["Framed"]["no_dmd"] and not rows5["Framed"]["do"] and "marked" in rows5["Framed"]["note"], rows5["Framed"]
             assert load_table_settings(t / "settings.json")["Framed"]["no_dmd"] is True
             del a.table_settings["Framed"]
+            # a table with its own ScoreView screen (a VPMU game's .nix, Batman 66 SLE's): never measured, nothing placed
+            (f1 / "Framed.nix").write_text("- ScoreView\r\n\tWidth: 1360\r\n\tHeight: 768\r\n\tFit: Contain\r\n")
+            calls.clear()
+            rows6 = {r["table"]: r for r in plan(t, a, "ffmpeg", t / "prev", use_cache=False)}
+            assert not [c for c in calls if "Framed" in c], calls
+            assert rows6["Framed"]["own_screen"] == "Framed.nix" and not rows6["Framed"]["do"] and "own screen" in rows6["Framed"]["note"], rows6["Framed"]
+            (f1 / "Framed.nix").write_text("- Backglass\r\n\tWidth: 1280\r\n")  # a .nix for another window: measured as before
+            assert own_scoreview(f1) == ""
+            (f1 / "Framed.nix").unlink()
             # a Fixed table whose media did not change since it was applied: not measured by Scan New, even without the cache
             (t / "cache.json").unlink()
             apply([dict(rr, do=True) for rr in plan(t, a, "ffmpeg", t / "prev") if rr["table"] == "Framed"], "T2")

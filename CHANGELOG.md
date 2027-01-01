@@ -1,5 +1,14 @@
 # Changelog
 
+## v2027.01.01.60
+
+- **A table that shows its own ScoreView screen gets no DMD position.** A table whose `.nix` (named like the table)
+  has a ScoreView layout, as a VPMU game's LCD does, is not measured and nothing is placed for it: the note says it
+  shows its own screen. VPX MediaLoop 2027.01.01.9 leaves that window to the `.nix`. Batman 66 SLE had a DMD box
+  fitted to its FullDMD video, which drew its 16:9 screen small over the video.
+- **Health finds a position placed before**: such a table with a `ScoreView.DMD` line already in its `.ini` is
+  listed, and **Fix** takes the line out (it can be undone).
+
 ## v2026.12.30.59
 
 - No more console windows flashing while scanning: the measuring tool now runs with no window on Windows.

@@ -268,6 +268,35 @@ def fix_lcd(tables: Path, folder: Path, root: str = "") -> str:
     return f"{folder.name}: wrote {target.name} for a {w}x{h} screen."
 
 
+def check_own_screen(tables: Path, folder: Path, root: str = "") -> list[dict[str, Any]]:
+    """A DMD position for MediaLoop (``ScoreView.DMD`` in the table's .ini, written by this app's Apply before it knew)
+    on a table that shows its own ScoreView screen (its .nix): MediaLoop 2027.01.01.9 and later leave that window to
+    the .nix, so the position is not used, and an older MediaLoop draws the FullDMD video over the table's screen."""
+    own = core.own_scoreview(folder)
+    hit = core.read_ini_dmd(folder) if own else None
+    if not hit:
+        return []
+    return [{"table": folder.name, "kind": "nix", "fix": "own-dmd", "windows": ["ScoreView"],
+             "text": f"{hit[0].name} places a DMD on the FullDMD video ({hit[1]}), but the table shows its own screen "
+                     f"({own}). MediaLoop 2027.01.01.9 or newer leaves the ScoreView to it; an older one draws the video "
+                     "over it. Fix takes the position out (it can be undone)."}]
+
+
+def fix_own_screen(tables: Path, folder: Path) -> str:
+    hit = core.read_ini_dmd(folder) if core.own_scoreview(folder) else None
+    if not hit:
+        raise ValueError("There is nothing to repair there any more.")
+    ini = hit[0]
+    was = ini_file.snapshot([ini])
+    ini_file.edit(ini, {"Plugin.MediaLoop": {"ScoreView.DMD": None, "DMD": None}})
+    data = ini.read_bytes()
+    for eol in (b"\r\n", b"\n"):  # this app's own note above the line it wrote goes with it
+        data = data.replace(b"; DMD position in the FullDMD video's box (VPX DMD Fitter)" + eol, b"")
+    ini_file.write(ini, data)
+    ini_file.record(folder, "DMD position taken out: the table shows its own screen", was)
+    return f"{folder.name}: took the DMD position out of {ini.name}; the table's {core.own_scoreview(folder)} shows its screen."
+
+
 class _OneFolder:
     """A Tables folder holding only one table, for a quick look at that table's layouts."""
 
@@ -300,7 +329,7 @@ def check(tables: Path, root: str = "", only: str = "", pinup: Path | None = Non
     out: list[dict[str, Any]] = []
     for folder in [p for p in core.table_folders(tables, []) if not only or p.name == only]:
         try:
-            out += check_table(tables, folder, root) + check_lcd(tables, folder, root)
+            out += check_table(tables, folder, root) + check_lcd(tables, folder, root) + check_own_screen(tables, folder, root)
         except (OSError, ValueError) as exc:  # one broken table does not stop the list
             out.append({"table": folder.name, "kind": "media", "text": f"Could not be checked: {exc}", "fix": ""})
     try:
@@ -346,6 +375,8 @@ def fix(tables: Path, folder: Path, what: str, root: str = "") -> str:
         return screens.fix_window(tables, folder, root)
     if what == "lcd":
         return fix_lcd(tables, folder, root)
+    if what == "own-dmd":
+        return fix_own_screen(tables, folder)
     if what.startswith("nix:"):
         return fix_nix(tables, folder, what[4:], root)
     was = ini_file.snapshot(inis)
@@ -427,6 +458,21 @@ def self_test() -> None:
         assert not check_lcd(tables, folder) and "Size: [1280, 720]" in (folder / "T.nix").read_text()
         ini_file.undo(folder)
         assert (folder / "T.nix").read_text() == wrong
+        # a DMD position that Apply wrote before the table had its own screen: found, taken out, and undone
+        (folder / "T.nix").write_text("- ScoreView\n\tWidth: 1280\n\tHeight: 720\n", encoding="utf-8")
+        before = (folder / "T.ini").read_bytes()
+        (folder / "T.ini").write_bytes(before + b"\r\n; DMD position in the FullDMD video's box (VPX DMD Fitter)\r\n"
+                                       b"[Plugin.MediaLoop]\r\nScoreView.DMD = 78,318,1770,444\r\n")
+        own = check_own_screen(tables, folder)
+        assert len(own) == 1 and "78,318,1770,444" in own[0]["text"] and own[0]["fix"] == "own-dmd", own
+        assert any(i["fix"] == "own-dmd" for i in check(tables))
+        fix(tables, folder, "own-dmd")
+        after = (folder / "T.ini").read_bytes()
+        assert b"ScoreView.DMD" not in after and b"VPX DMD Fitter" not in after and b"BackglassWndX = 0" in after, after
+        assert not check_own_screen(tables, folder)
+        ini_file.undo(folder)
+        assert b"ScoreView.DMD = 78,318,1770,444" in (folder / "T.ini").read_bytes()
+        (folder / "T.ini").write_bytes(before)
         (folder / "T.nix").unlink()  # the B2S draws: the empty PuP screen does not matter
         fix(tables, folder, "legacy")
         assert b"BackglassDisplay" not in (folder / "T.ini").read_bytes()
