@@ -1295,6 +1295,9 @@ def self_test() -> None:
     import fitter_loop
 
     fitter_loop.self_test()
+    import fitter_tables
+
+    fitter_tables.self_test()
     import fitter_lastrun
     import fitter_popper
 

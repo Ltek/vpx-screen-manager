@@ -1,5 +1,19 @@
 # Changelog
 
+## v2027.01.01.65
+
+- **All Tables is the first tab**: every table in one grid as **Problem**, **Review** or **Healthy**, from its screens
+  and layout (the Health checks), MediaLoop and its media. Filters by status and by kind combine, with counts; search by
+  name. A row opens to its details: each item, with **Show** and **Fix** for the screen checks and **Copy** for media
+  Popper has, and what shows on each screen. **Mark as fine** takes a review item you are happy with out of the count.
+  **Edit** opens the table in Table, and **← All Tables** there comes back with the same filters and open rows. **Fix
+  all shown** fixes the screen problems in the rows shown. The check runs at start and is kept for the next start;
+  a table's row is checked again after a change to it.
+- **Table** holds everything about one table: its health, the Screen Layout & Swapper, What Shows Where & When, the
+  Medias Checker, MediaLoop's settings and Last run, with one **Undo last change** and **Launch**. Its picker starts
+  empty (**Select Table**).
+- The Health tab and the Screens/Editor split are gone: their parts are in All Tables and Table.
+
 ## v2027.01.01.64
 
 - **Screens and the new Editor.** Screens only shows what a table does (the layout, What Shows Where & When, Last run,
