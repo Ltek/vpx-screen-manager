@@ -266,8 +266,11 @@ The Overview is now two pages, **Inspect** and **Files**, first in the top bar. 
   playfield). **Show Popper's / VPX 10.9's menu too** works in both. Point at a file name in Full to see its picture.
 - **Files** is the Media Map with a picture of every file, 10.9 and Popper, and all the Media Map's filters (front end,
   **Show both sides**, **Blank / Can be copied / Complete**, types with **All types**, **Main types** and **VPX
-  types**, search, **Fix selected**). A file used for several types of a table is shown once; the others say
-  **same as** it. Point at a picture to see it larger. Video pictures need ffmpeg.
+  types**, search, **Fix selected**). A picture is drawn once: the same content on both sides of a cell is one
+  picture (**10.9 = Popper**), and one already drawn for another type of the table says **same as** it. Point at a
+  picture to see it larger, here, on Inspect and in the Editor, where a file also says which other file it equals.
+  Video pictures need ffmpeg.
+- **Edit** is a pencil, left of the status dot on Inspect and Files.
 - **Per page** (25 to All) keeps a long list quick to draw. Both pages use the whole window.
 
 ---

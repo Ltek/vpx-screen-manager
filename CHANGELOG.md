@@ -1,5 +1,13 @@
 # Changelog
 
+## v2027.01.02.84
+
+- **The same picture is drawn once.** The app compares the files' content (read only when two have the same size), so
+  on **Files** the same picture on both sides of a cell is one picture (**10.9 = Popper**), and one already drawn for
+  another type of the table is a note (**same as Backglass**). In the **Editor** a file says which other file it equals.
+- **Pictures on hover** on Inspect (Compact's detail grid too) and in the Editor, as on Files.
+- **Edit is a pencil** everywhere, and on Inspect and Files it sits left of the status dot.
+
 ## v2027.01.02.83
 
 - **The Overview is now two new pages, Inspect and Files.** The earlier Inspect, Media Map and Overview stay, marked

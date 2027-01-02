@@ -8,6 +8,7 @@ VPX 10.9 reads ``<table>\\medias\\(Type) <name>.ext`` and prefers the table's ow
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -232,6 +233,36 @@ def _named(files: list[Path], key: str) -> list[Path]:
     return [f for f in files if f.suffix.casefold() in _extensions(key)]
 
 
+def content_ids(paths: list[str]) -> dict[str, str]:
+    """``{path: id}``: files with the same content get the same id, any others their own path.  A file is read only when
+    another one has its size; a big one by its first, middle and last megabyte."""
+    by_size: dict[int, list[str]] = {}
+    for p in dict.fromkeys(x for x in paths if x):
+        try:
+            by_size.setdefault(Path(p).stat().st_size, []).append(p)
+        except OSError:
+            continue
+    out: dict[str, str] = {}
+    for size, group in by_size.items():
+        if len(group) == 1:
+            out[group[0]] = group[0]
+            continue
+        for p in group:
+            try:
+                digest = hashlib.sha1()
+                with open(p, "rb") as fh:
+                    if size <= 8 << 20:
+                        digest.update(fh.read())
+                    else:
+                        for at in (0, size // 2, size - (1 << 20)):
+                            fh.seek(at)
+                            digest.update(fh.read(1 << 20))
+                out[p] = f"{size}:{digest.hexdigest()}"
+            except OSError:
+                out[p] = p
+    return out
+
+
 def matrix(folder: Path, popper: Popper, types: list[str] | None = None) -> dict[str, Any]:
     """One table's media on both sides, one cell per column: ``{table, stem, game, known, cells: [...]}``.
 
@@ -265,6 +296,9 @@ def matrix(folder: Path, popper: Popper, types: list[str] | None = None) -> dict
         cells.append({"key": key, "vpx": "", "popper": pop, "vpx_files": [], "b2s": False, "popper_files": [f.name for f in files],
                       "vpx_path": "", "popper_path": str(files[0]) if files else "",
                       "popper_folder": files[0].parent.name if files else pop, "state": "both" if files else "none"})
+    ids = content_ids([c[k] for c in cells for k in ("vpx_path", "popper_path")])  # the same picture on both sides, or under two types
+    for c in cells:
+        c["vpx_id"], c["popper_id"] = ids.get(c["vpx_path"], ""), ids.get(c["popper_path"], "")
     return {"table": folder.name, "stem": stem, "game": games[0][0] if games else "", "known": bool(games), "cells": cells}
 
 
@@ -415,6 +449,10 @@ def detail(folder: Path, popper: Popper, cache: Path = b2s.CACHE) -> dict[str, A
         target = popper_target(folder, popper, cell["key"])
         blocks.append({**cell, "vpx_files": vpx_files, "popper_files": [_info(f, "popper") for f in files], "note": note,
                        "target": {"ok": target["ok"], "reason": target["reason"]}})
+    ids = content_ids([f["path"] for b in blocks for f in b["vpx_files"] + b["popper_files"]])
+    for b in blocks:
+        for f in b["vpx_files"] + b["popper_files"]:
+            f["id"] = ids.get(f["path"], f["path"])
     history = ini_file.history(folder)
     return {"table": folder.name, "stem": m["stem"], "game": m["game"], "known": m["known"], "blocks": blocks,
             "medias_dir": str(_child(folder, "medias") or folder / "medias"), "undo": history[-1].get("what", "") if history else "",
@@ -524,8 +562,21 @@ def self_test() -> None:
         (folder / "AFM.ini").write_bytes(b"[Plugin.MediaLoop]\r\nScoreView = none\r\n")
         assert "switched off" in shown(folder, popper)["ScoreView"]["medias"]
         assert not check_table(folder, Popper(None))["items"][0]["copy"]
+    _ids_test()
     _matrix_test()
     print("fitter_media self-test passed")
+
+
+def _ids_test() -> None:
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        (d / "a.png").write_bytes(b"same bytes"); (d / "b.png").write_bytes(b"same bytes")
+        (d / "c.png").write_bytes(b"other byte"); (d / "d.png").write_bytes(b"longer than the rest")
+        ids = content_ids([str(d / n) for n in ("a.png", "b.png", "c.png", "d.png", "", "none.png")])
+        assert ids[str(d / "a.png")] == ids[str(d / "b.png")] != ids[str(d / "c.png")], ids
+        assert ids[str(d / "d.png")] == str(d / "d.png") and str(d / "none.png") not in ids, ids
 
 
 def _matrix_test() -> None:
@@ -561,6 +612,7 @@ def _matrix_test() -> None:
         assert m["game"] == "Attack from Mars" and m["known"], m
         assert [c["key"] for c in m["cells"]] == [v for v, _ in PAIRS] + list(POPPER_ONLY) + [SYSTEM], [c["key"] for c in m["cells"]]
         assert cells["Wheel"]["state"] == "both" and cells["Wheel"]["vpx_files"] == ["(Wheel) AFM.png"], cells["Wheel"]
+        assert cells["Wheel"]["vpx_id"] and cells["Wheel"]["vpx_id"] != cells["Wheel"]["popper_id"] and not cells["Topper"]["popper_id"], cells["Wheel"]
         assert cells["Wheel"]["vpx_path"].endswith("(Wheel) AFM.png") and cells["Wheel"]["popper_path"].endswith("Attack from Mars.png"), cells["Wheel"]
         assert cells["DMD"]["popper_path"] and not cells["DMD"]["vpx_path"] and not cells["Topper"]["popper_path"], cells["DMD"]
         assert cells["Backglass"]["state"] == "both" and cells["Backglass"]["b2s"] and not cells["Backglass"]["vpx_files"], cells["Backglass"]

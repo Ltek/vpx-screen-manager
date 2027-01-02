@@ -1213,6 +1213,7 @@ details.sec>summary{cursor:pointer;list-style:none}details.sec>summary::-webkit-
 #ov-ft td.ov-c,#fl-table td.ov-c{cursor:pointer}#ov-ft td.ov-c:hover,#fl-table td.ov-c:hover{background:#1d2a3f}.ov-pair{display:flex;gap:3px;justify-content:center}.ov-s{width:56px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:4px;overflow:hidden}
 .ov-s img{max-width:56px;max-height:34px;display:block;background:#000}.ov-s small{font-size:10px;line-height:1.2;color:var(--muted)}.ov-y{color:var(--ok);font-weight:700}.ov-n{color:var(--err);font-weight:700;font-size:15px}
 #ov-ft.big .ov-s,#fl-table.big .ov-s{width:112px;height:86px}#ov-ft.big .ov-s img,#fl-table.big .ov-s img{max-width:112px;max-height:72px}
+.pencil{padding:2px 9px;font-size:15px;line-height:1.2;margin-right:4px}
 .bigbtn{border:2px solid var(--bc,#4aa3ff);background:transparent;color:var(--fg);border-radius:10px;padding:7px 16px;font-size:14px;font-weight:600;cursor:pointer}.bigbtn:hover{background:rgba(255,255,255,.08)}
 .bigbtn.v{--bc:#a78bfa}.bigbtn.f{--bc:#fb923c}.bigbtn.on{background:var(--bc);color:#111}
 .bl-grid .sc-Playfield{--sc:74,163,255}.bl-grid .sc-Backglass{--sc:190,60,255}.bl-grid .sc-FullDMD{--sc:45,212,191}.bl-grid .sc-Topper{--sc:244,114,182}.bl-grid .sc-none{--sc:154,166,184}
@@ -2183,7 +2184,7 @@ function drawAll() {
     return `<tr class="at-row" data-t="${esc(r.table)}"><td><button class="small at-open" data-t="${esc(r.table)}" title="Details">${open ? '\u25BE' : '\u25B8'}</button></td>
       <td><input type="checkbox" class="at-sel" data-t="${esc(r.table)}" ${AT_SEL.has(r.table) ? 'checked' : ''}></td><td>${dot(x.status)}</td><td>${esc(r.table)}</td>
       <td>${chip(sp, sp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(mp, mp > 1 ? 'problems' : 'problem', 'c-problem')}</td>
-      <td>${chip(x.menu, 'missing', 'c-missing')}</td><td>${chip(x.play, 'missing', 'c-missing')}</td><td><button class="at-edit" data-t="${esc(r.table)}">Edit</button></td></tr>${detail}`;
+      <td>${chip(x.menu, 'missing', 'c-missing')}</td><td>${chip(x.play, 'missing', 'c-missing')}</td><td>${pencilBtn('at-edit', r.table)}</td></tr>${detail}`;
   }).join('') || `<tr><td colspan="9" class="muted">${live.length ? 'No table matches the filters.' : 'Not checked yet.'}</td></tr>`;
   $('at-rows').querySelectorAll('.at-sel').forEach(c => c.onchange = () => { c.checked ? AT_SEL.add(c.dataset.t) : AT_SEL.delete(c.dataset.t); atSelNote(); });
   $('at-selpage').onchange = () => { shown.forEach(r => $('at-selpage').checked ? AT_SEL.add(r.table) : AT_SEL.delete(r.table)); drawAll(); };
@@ -2428,7 +2429,7 @@ function drawMediaGrid() {
   const shown = mgShown(), show = cols.filter(c => MG_TYPE.has(c.key));
   const name = {blank: 'Something is blank', copy: 'Something can be copied', ok: 'Complete', na: 'Popper does not list this table'}, dot = {blank: 'problem', copy: 'review', ok: 'healthy', na: ''};
   $('mg-head').innerHTML = `<tr><th class="mg-first"><input type="checkbox" id="mg-selpage" title="Select all shown"> Table</th>${show.map(c => `<th>${esc(c.key)}${c.vpx ? '' : '<small>Popper only</small>'}</th>`).join('')}</tr>`;
-  $('mg-rows').innerHTML = shown.map(r => `<tr data-t="${esc(r.table)}"><td class="mg-first"><input type="checkbox" class="mg-sel" data-t="${esc(r.table)}" ${MG_SEL.has(r.table) ? 'checked' : ''}> <span class="dot ${dot[mgRowState(r)]}" title="${name[mgRowState(r)]}"></span> ${esc(r.table)}${G.front === 'popper' && !r.known ? ' <span class="small muted" title="Popper has no entry for this table\'s .vpx">not in Popper</span>' : ''}<button class="small mg-edit" data-t="${esc(r.table)}">Edit</button></td>`
+  $('mg-rows').innerHTML = shown.map(r => `<tr data-t="${esc(r.table)}"><td class="mg-first"><input type="checkbox" class="mg-sel" data-t="${esc(r.table)}" ${MG_SEL.has(r.table) ? 'checked' : ''}> <span class="dot ${dot[mgRowState(r)]}" title="${name[mgRowState(r)]}"></span> ${esc(r.table)}${G.front === 'popper' && !r.known ? ' <span class="small muted" title="Popper has no entry for this table\'s .vpx">not in Popper</span>' : ''}${pencilBtn('mg-edit', r.table)}</td>`
     + show.map(c => { const x = r.cells.find(y => y.key === c.key); return x ? mgCell(r, x, both) : '<td></td>'; }).join('') + '</tr>').join('')
     || `<tr><td colspan="${show.length + 1}" class="muted">${rows.length ? 'No table matches the filters.' : 'Not checked yet.'}</td></tr>`;
   $('mg-selpage').checked = shown.length > 0 && shown.every(r => MG_SEL.has(r.table));
@@ -2521,7 +2522,7 @@ function inspectViews(t, r, show = $('at-other').checked) {
       const g = guMatch(key, i, gaps), otherRole = i.role && !s.roles.includes(i.role);
       if (g) used.add(key + '|' + g.id);
       const tag = g ? guChip(g) : i.tag ? `<span class="tag ${i.tag}">${{blank: 'Blank', default: 'Default media'}[i.tag]}</span>` : '';
-      return `<div class="vw" title="${esc(g ? g.text : i.title)}">${otherRole ? `<span class="tag other">${esc(i.role)}</span> ` : ''}${tag} ${i.label ? `<span class="tag label">${esc(i.label)}</span> ` : ''}${esc(i.text)}`
+      return `<div class="vw" ${i.path ? `data-hv="${esc(i.path)}" data-hvn="${esc(i.text)}"` : ''} title="${esc(g ? g.text : i.title)}">${otherRole ? `<span class="tag other">${esc(i.role)}</span> ` : ''}${tag} ${i.label ? `<span class="tag label">${esc(i.label)}</span> ` : ''}${esc(i.text)}`
         + `${i.file ? `<div class="small muted">${esc(i.file)}</div>` : ''}</div>`;
     }).join('');
   };
@@ -2660,13 +2661,20 @@ function meAsOptions(b, destSide) {
   const cur = ME_AS[b.key + ':' + destSide] || (opts.some(o => o.key === pair) ? pair : '');
   return {opts, cur};
 }
+function meDup(b, f) {  // the same picture in another box of this table: named, so it is not looked at twice
+  if (!ME || !f.id) return '';
+  const out = [];
+  ME.blocks.forEach(o => [['vpx', o.vpx_files], ['popper', o.popper_files]].forEach(([s, list]) => list.forEach(g => {
+    if (g.id === f.id && g.path !== f.path) out.push((s === 'vpx' ? '10.9' : 'Popper') + (o.key === b.key ? '' : ' ' + o.key)); })));
+  return out.length ? ` <span class="fl-same" title="The same picture as ${esc(out.join(', '))}">= ${esc(out[0])}${out.length > 1 ? ' +' + (out.length - 1) : ''}</span>` : '';
+}
 function mePanel(b, side) {  // one side's box: its files (click to see one), Open folder, and a place to drop or browse a new file
   const here = side === 'vpx', files = here ? b.vpx_files : b.popper_files, sel = meSel(b, side);
   const type = here ? b.vpx : b.key, can = here ? !!b.vpx : b.target.ok;
   const head = here ? `<b>VPX 10.9</b> <span class="muted small">${b.vpx ? 'medias\\(' + esc(b.vpx) + ')' : 'no 10.9 type for this folder'}</span>`
     : `<b>Popper</b> <span class="muted small">${esc(b.popper_folder)}</span>`;
   const open = ME_OPEN[b.key + ':' + side];
-  const rows = files.map(f => `<div class="me-file ${sel && sel.path === f.path ? 'sel' : ''}" data-p="${esc(f.path)}" data-b="${esc(b.key)}" data-s="${side}" title="${open === f.path ? 'Hide it' : 'Show it, and pick it to copy'}"><span class="nm">${esc(f.name)}</span><span class="muted small">${meSize(f.size)}</span><span class="me-eye small">${open === f.path ? 'Hide' : 'Show'}</span></div>`).join('')
+  const rows = files.map(f => `<div class="me-file ${sel && sel.path === f.path ? 'sel' : ''}" data-p="${esc(f.path)}" data-b="${esc(b.key)}" data-s="${side}" ${f.kind === 'image' || f.kind === 'video' ? `data-hv="${esc(f.path)}" data-hvn="${esc(f.name)}"` : ''} title="${open === f.path ? 'Hide it' : 'Show it, and pick it to copy'}"><span class="nm">${esc(f.name)}</span><span class="muted small">${meSize(f.size)}</span>${meDup(b, f)}<span class="me-eye small">${open === f.path ? 'Hide' : 'Show'}</span></div>`).join('')
     || `<div class="muted small">${here && b.note ? esc(b.note) : 'none'}</div>`;
   const view = open && files.some(f => f.path === open) ? `<div class="me-view" data-p="${esc(open)}" data-b="${esc(b.key)}" data-s="${side}"></div>` : '';
   const nothere = !here && !b.target.ok ? `<div class="warn small">${esc(b.target.reason)}</div>` : '';
@@ -2698,10 +2706,11 @@ function meScreens(key) {  // from What Shows Where & When: the monitor a type i
   return out;
 }
 function meCellHtml(files, b2s, def) {
-  const own = files.filter(f => f.from !== 'b2s');
+  const own = files.filter(f => f.from !== 'b2s'), pic = files.find(f => f.kind === 'image' || f.kind === 'video');
   if (!own.length && !b2s) return def ? '<span class="warn">&lt;popper default&gt;</span>' : '<span class="err">&lt;blank&gt;</span>';
-  return (own.length ? esc(own[0].name) + (own.length > 1 ? ` <span class="muted small">+${own.length - 1} more</span>` : '') : '')
+  const html = (own.length ? esc(own[0].name) + (own.length > 1 ? ` <span class="muted small">+${own.length - 1} more</span>` : '') : '')
     + (b2s ? `${own.length ? ' ' : ''}<span class="tag other">B2S</span>${own.length ? '' : ' <span class="muted small">.directb2s backglass</span>'}` : '');
+  return pic ? `<span data-hv="${esc(pic.path)}" data-hvn="${esc(pic.name)}">${html}</span>` : html;
 }
 function drawEditor() {
   if (!ME) { $('me-blocks').innerHTML = ''; return; }
@@ -2715,7 +2724,7 @@ function drawEditor() {
       : '<span class="muted small">not on a monitor</span>';
     const main = `<tr class="me-row ${open ? 'open' : ''}" data-k="${esc(b.key)}"><th>${esc(b.key)}<div class="small muted">${sc.monitor ? esc(shortName(sc.monitor)) : ''}</div></th>
       <td ${b.vpx ? `class="me-cell" data-b="${esc(b.key)}" data-s="vpx" title="Drop a file here to add it as (${esc(b.vpx)})"` : ''}>${vpx}</td>
-      <td ${b.target.ok ? `class="me-cell" data-b="${esc(b.key)}" data-s="popper" title="Drop a file here to add it to Popper ${esc(b.popper_folder)}"` : ''}>${pop}</td><td>${play}</td><td><button class="me-edit ${open ? 'primary' : ''}" data-k="${esc(b.key)}">${open ? 'Close' : 'Edit'}</button></td></tr>`;
+      <td ${b.target.ok ? `class="me-cell" data-b="${esc(b.key)}" data-s="popper" title="Drop a file here to add it to Popper ${esc(b.popper_folder)}"` : ''}>${pop}</td><td>${play}</td><td><button class="me-edit ${open ? 'primary' : 'pencil'}" data-k="${esc(b.key)}" title="${open ? 'Close' : 'Edit'}" aria-label="${open ? 'Close' : 'Edit'}">${open ? 'Close' : '\u270E'}</button></td></tr>`;
     return main + (open ? `<tr class="me-edit-row"><td colspan="5"><div class="me-block" data-k="${esc(b.key)}"><div class="me-three">${mePanel(b, 'vpx')}<div class="me-dirs">${meDir(b, 'popper')}${meDir(b, 'vpx')}</div>${mePanel(b, 'popper')}</div></div></td></tr>` : '');
   }).join('');
   $('me-blocks').innerHTML = `<div class="small muted" style="margin:6px 0">${ME.known ? `Popper calls this table <b>${esc(ME.game)}</b>.` : '<span class="warn">Popper has no entry for this table\'s .vpx, so nothing can be saved in Popper for it.</span>'}</div>
@@ -2741,6 +2750,7 @@ function drawEditor() {
   root.querySelectorAll('.me-browse').forEach(btn => btn.onclick = () => guard(async () => {
     const r = await api('/api/media-browse', {table: SWT}); if (r.path) meAdd(btn.dataset.b, btn.dataset.s, {path: r.path, name: r.path.split(/[\\/]/).pop()}); }));
   root.querySelectorAll('.me-view').forEach(v => meShow(v));
+  hvWire(root);
   if (ME_EDIT) mePlan([[ME_EDIT, 'vpx'], [ME_EDIT, 'popper']]);
   const opened = root.querySelector('.me-edit-row');
   if (opened && ME_SCROLL_TO) { opened.previousElementSibling.scrollIntoView({block: 'start', behavior: 'smooth'}); ME_SCROLL_TO = false; }
@@ -2884,7 +2894,7 @@ function ovInspect(rows) {
     const detail = !open ? '' : `<tr class="at-detail"><td></td><td colspan="8">${r.items.map((i, k) => `<div class="at-item"><span class="tag c-problem">Problem</span><span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>${i.kind === 'screens' ? `<button class="small ov-show" data-k="${k}">Show</button>` : ''}<span class="at-text">${esc(i.text)}</span></div>`).join('')}
       <div class="small muted" style="margin:8px 0 2px">What shows where and when</div><div style="overflow-x:auto"><table class="at-views" id="ov-views-t"><tr><td class="muted small">Loading ...</td></tr></table></div><div id="ov-lines"></div></td></tr>`;
     return `<tr class="at-row"><td><button class="small ov-open" data-t="${esc(r.table)}">${open ? '\u25BE' : '\u25B8'}</button></td><td>${ovTick(r.table)}</td><td>${ovDot(x.status)}</td><td>${esc(r.table)}</td>
-      <td>${chip(sp, sp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(mp, mp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(x.menu, 'missing', 'c-missing')}</td><td>${chip(x.play, 'missing', 'c-missing')}</td><td><button class="ov-edit" data-t="${esc(r.table)}">Edit</button></td></tr>${detail}`;
+      <td>${chip(sp, sp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(mp, mp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(x.menu, 'missing', 'c-missing')}</td><td>${chip(x.play, 'missing', 'c-missing')}</td><td>${pencilBtn('ov-edit', r.table)}</td></tr>${detail}`;
   }).join('') || '<tr><td colspan="9" class="muted">No table matches the filters.</td></tr>';
   ovWire($('ov-rows'));
   $('ov-rows').querySelectorAll('.ov-open').forEach(b => b.onclick = () => { OV_OPEN = OV_OPEN === b.dataset.t ? '' : b.dataset.t; ovDraw(); });
@@ -2926,7 +2936,7 @@ function ovFiles(rows, cols) {
   $('ov-ft-head').innerHTML = `<tr><th class="ov-first">Table</th>${show.map(c => `<th>${esc(c.key)}</th>`).join('')}</tr>`;
   $('ov-ft-rows').innerHTML = rows.map(x => {
     const r = by[x.r.table];
-    return `<tr><td class="ov-first">${ovTick(x.r.table)} ${ovDot(x.status)} ${esc(x.r.table)} <button class="small ov-edit" data-t="${esc(x.r.table)}">Edit</button></td>`
+    return `<tr><td class="ov-first">${ovTick(x.r.table)} ${ovDot(x.status)} ${esc(x.r.table)} ${pencilBtn('ov-edit', x.r.table)}</td>`
       + show.map(c => { const cell = r && r.cells.find(y => y.key === c.key); return cell ? `<td class="ov-c" data-t="${esc(x.r.table)}" data-k="${esc(c.key)}"><div class="ov-pair">${ovSlot(r, cell, 'vpx')}${ovSlot(r, cell, 'popper')}</div></td>` : '<td></td>'; }).join('') + '</tr>';
   }).join('') || `<tr><td class="muted" colspan="${show.length + 1}">No table matches the filters.</td></tr>`;
   wrap.scrollLeft = at[0]; wrap.scrollTop = at[1];
@@ -2992,6 +3002,8 @@ function pvShow(path, text, b2s) {
   const im = $('pv-zoom').querySelector('img'); if (im) im.onerror = () => im.remove();
 }
 const pvHide = () => { $('pv-zoom').style.display = 'none'; };
+const pencilBtn = (cls, t) => `<button class="small pencil ${cls}" data-t="${esc(t)}" title="Edit" aria-label="Edit">\u270E</button>`;
+const hvWire = root => root.querySelectorAll('[data-hv]').forEach(x => { x.onmouseenter = () => pvShow(x.dataset.hv, x.dataset.hvn || x.textContent.trim()); x.onmouseleave = pvHide; });  // a picture where you point
 
 // ---------- Inspect: every table, in a Compact or a Full view
 const IN = {view: store.getItem('fitter-in-view') === 'full' ? 'full' : 'compact', open: '', page: 0, size: pageSizeOf('fitter-in-size')};
@@ -3032,14 +3044,14 @@ function inCompact(rows) {
   const menu = G.front === 'popper' ? 'Popper menu' : 'VPX menu';
   const chip = (n, what, cls) => n ? `<span class="tag ${cls}">${n} ${what}</span>` : '';
   const prob = (r, k) => r.items.filter(i => i.kind === k && i.level === 'problem').length;
-  $('in-head').innerHTML = `<tr><th style="width:24px"></th><th style="width:24px"><input type="checkbox" id="in-selpage" title="Select all on this page"></th><th style="width:24px"></th><th>Table</th><th>Screens / Layout</th><th>MediaLoop settings</th><th>${menu}</th><th>Playing</th><th></th></tr>`;
+  $('in-head').innerHTML = `<tr><th style="width:24px"></th><th style="width:24px"><input type="checkbox" id="in-selpage" title="Select all on this page"></th><th style="width:64px"></th><th>Table</th><th>Screens / Layout</th><th>MediaLoop settings</th><th>${menu}</th><th>Playing</th></tr>`;
   $('in-rows').innerHTML = rows.map(x => {
     const r = x.r, open = IN.open === r.table, sp = prob(r, 'screens'), mp = prob(r, 'medialoop');
-    const detail = !open ? '' : `<tr class="at-detail"><td></td><td colspan="8">${r.items.map((i, k) => `<div class="at-item"><span class="tag c-problem">Problem</span><span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>${i.kind === 'screens' ? `<button class="small in-show" data-k="${k}">Show</button>` : ''}<span class="at-text">${esc(i.text)}</span></div>`).join('')}
+    const detail = !open ? '' : `<tr class="at-detail"><td></td><td colspan="7">${r.items.map((i, k) => `<div class="at-item"><span class="tag c-problem">Problem</span><span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>${i.kind === 'screens' ? `<button class="small in-show" data-k="${k}">Show</button>` : ''}<span class="at-text">${esc(i.text)}</span></div>`).join('')}
       <div class="small muted" style="margin:8px 0 2px">What shows where and when</div><div style="overflow-x:auto"><table class="at-views" id="in-views-t"><tr><td class="muted small">Loading ...</td></tr></table></div><div id="in-lines"></div></td></tr>`;
-    return `<tr class="at-row"><td><button class="small in-open" data-t="${esc(r.table)}">${open ? '\u25BE' : '\u25B8'}</button></td><td>${inTick(r.table)}</td><td>${ovDot(x.status)}</td><td>${esc(r.table)}</td>
-      <td>${chip(sp, sp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(mp, mp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(x.menu, 'missing', 'c-missing')}</td><td>${chip(x.play, 'missing', 'c-missing')}</td><td><button class="in-edit" data-t="${esc(r.table)}">Edit</button></td></tr>${detail}`;
-  }).join('') || '<tr><td colspan="9" class="muted">No table matches the filters.</td></tr>';
+    return `<tr class="at-row"><td><button class="small in-open" data-t="${esc(r.table)}">${open ? '\u25BE' : '\u25B8'}</button></td><td>${inTick(r.table)}</td><td class="nw">${pencilBtn('in-edit', r.table)}${ovDot(x.status)}</td><td>${esc(r.table)}</td>
+      <td>${chip(sp, sp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(mp, mp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(x.menu, 'missing', 'c-missing')}</td><td>${chip(x.play, 'missing', 'c-missing')}</td></tr>${detail}`;
+  }).join('') || '<tr><td colspan="8" class="muted">No table matches the filters.</td></tr>';
   $('in-selpage').checked = rows.length > 0 && rows.every(x => IN_SEL.has(x.r.table));
   $('in-selpage').onchange = () => { rows.forEach(x => $('in-selpage').checked ? IN_SEL.add(x.r.table) : IN_SEL.delete(x.r.table)); inDraw(); };
   inWire($('in-rows'));
@@ -3050,7 +3062,7 @@ function inCompact(rows) {
   guard(async () => {
     const t = IN.open, r = VIEWS[t] || (VIEWS[t] = await api('/api/views', {table: t}));
     if (IN.open !== t || !$('in-views-t')) return;
-    const v = inspectViews(t, r, $('in-other').checked); $('in-views-t').innerHTML = v.table; $('in-lines').innerHTML = v.lines;
+    const v = inspectViews(t, r, $('in-other').checked); $('in-views-t').innerHTML = v.table; $('in-lines').innerHTML = v.lines; hvWire($('in-views-t'));
   });
 }
 function inFull(rows) {
@@ -3059,7 +3071,7 @@ function inFull(rows) {
   blTable(list, $('in-bl-head'), $('in-bl-rows'), 'inspect', t => { IN.view = 'compact'; store.setItem('fitter-in-view', 'compact'); IN.open = t; inDraw(); }, {tweaks: true, other: $('in-other').checked});
   $('in-bl-rows').querySelectorAll('.bl-name').forEach(td => {
     const a = td.querySelector('a'), x = rows.find(y => y.r.table === a.dataset.t);
-    td.insertAdjacentHTML('afterbegin', `${inTick(a.dataset.t)} ${x ? ovDot(x.status) : ''} `);
+    td.insertAdjacentHTML('afterbegin', `${inTick(a.dataset.t)} ${pencilBtn('in-edit', a.dataset.t)}${x ? ovDot(x.status) : ''} `);
   });
   inWire($('in-bl-rows'));
 }
@@ -3086,8 +3098,8 @@ function flSelNote() {
   $('fl-fixsel').disabled = !n; $('fl-selnote').textContent = n ? `${n} table(s) selected` : '';
 }
 const flPath = (c, side) => side === 'vpx' ? (c.vpx_path || (c.b2s ? 'b2s' : '')) : c.popper_path;
-function flSlot(r, c, side) {  // one side of a cell: a picture of its file, a tick for a file with no picture, or a cross
-  const label = side === 'vpx' ? '10.9' : 'Popper';
+function flSlot(r, c, side, as) {  // one side of a cell: a picture of its file, a tick for a file with no picture, or a cross
+  const label = as || (side === 'vpx' ? '10.9' : 'Popper');
   const names = side === 'vpx' ? c.vpx_files : c.popper_files, path = side === 'vpx' ? c.vpx_path : c.popper_path;
   if (side === 'vpx' && !c.vpx) return `<div class="ov-s"><span class="muted">\u2013</span><small>${label}</small></div>`;
   const b2s = side === 'vpx' && !path && c.b2s;
@@ -3097,18 +3109,25 @@ function flSlot(r, c, side) {  // one side of a cell: a picture of its file, a t
   return `<div class="ov-s" ${sound ? '' : `data-pv="1" data-path="${esc(path || '')}" data-b2s="${b2s ? esc(r.table) : ''}"`} data-name="${esc(b2s ? "the table's .directb2s backglass" : names.join(', '))}" data-side="${label}">${pic}<small><span class="ov-y">\u2713</span> ${label}${names.length > 1 ? ' +' + (names.length - 1) : ''}</small></div>`;
 }
 function flCell(r, c, both, seen) {
+  // a picture is drawn once: the same content on both sides of a cell is one picture, and one already drawn for
+  // another type of the row (or the other side) is a note (c.vpx_id / c.popper_id are the same for the same content)
   const st = mgState(r, c), own = G.front === 'popper' ? 'popper' : 'vpx', oth = own === 'popper' ? 'vpx' : 'popper';
   const tip = [c.vpx ? `VPX 10.9: ${c.vpx_files.join(', ') || (c.b2s ? "the table's .directb2s" : '<blank>')}` : '', `Popper: ${c.popper_files.join(', ') || '<blank>'}`, 'Click to open in the Editor'].filter(Boolean).join('\n');
-  // the same file already shown in this row: a note, not the picture again
-  const key = both ? (flPath(c, 'vpx') || c.popper_path ? flPath(c, 'vpx') + '|' + c.popper_path : '') : st === 'ok' ? flPath(c, own) : st === 'copy' ? flPath(c, oth) : '';
+  const idOf = side => side === 'vpx' ? (c.vpx_id || (c.b2s && !c.vpx_path ? 'b2s:' + r.table : '')) : c.popper_id;
+  const draw = (side, as) => {
+    const id = idOf(side);
+    if (id && seen[id]) return `<div class="ov-s"><span class="fl-same" title="The same picture as ${esc(seen[id])}">same as ${esc(seen[id])}</span></div>`;
+    if (id) seen[id] = c.key;
+    return flSlot(r, c, side, as);
+  };
   let inner;
-  if (key && seen[key]) inner = `<span class="fl-same" title="The same file as the ${esc(seen[key])} picture">same as ${esc(seen[key])}</span>`;
-  else if (both) inner = `<div class="ov-pair">${flSlot(r, c, 'vpx')}${flSlot(r, c, 'popper')}</div>`;
-  else if (st === 'ok') inner = flSlot(r, c, own);
-  else if (st === 'copy') inner = `<div class="fl-copy">${flSlot(r, c, oth)}</div><small class="mm-copy">copy</small>`;
+  if (both) {
+    const v = idOf('vpx'), p = idOf('popper');
+    inner = v && v === p && !seen[v] ? `<div class="ov-pair">${(seen[v] = c.key, flSlot(r, c, 'vpx', '10.9 = Popper'))}</div>` : `<div class="ov-pair">${draw('vpx')}${draw('popper')}</div>`;
+  } else if (st === 'ok') inner = draw(own);
+  else if (st === 'copy') inner = `<div class="fl-copy">${draw(oth)}</div><small class="mm-copy">copy</small>`;
   else if (st === 'blank') inner = '<span class="mm-blank">&lt;blank&gt;</span>';
   else inner = '<span class="muted">-</span>';
-  if (key && !seen[key]) seen[key] = c.key;
   return `<td class="ov-c" data-t="${esc(r.table)}" data-k="${esc(c.key)}" title="${esc(tip)}">${inner}</td>`;
 }
 function flDraw() {
@@ -3136,7 +3155,7 @@ function flDraw() {
   $('fl-head').innerHTML = `<tr><th class="ov-first"><input type="checkbox" id="fl-selpage" title="Select all on this page"> Table</th>${show.map(c => `<th>${esc(c.key)}${c.vpx ? '' : '<small>Popper only</small>'}</th>`).join('')}</tr>`;
   $('fl-rows').innerHTML = pg.rows.map(r => {
     const seen = {};
-    return `<tr data-t="${esc(r.table)}"><td class="ov-first"><input type="checkbox" class="fl-sel" data-t="${esc(r.table)}" ${FL_SEL.has(r.table) ? 'checked' : ''}> <span class="dot ${dot[mgRowState(r)]}" title="${name[mgRowState(r)]}"></span> ${esc(r.table)}${G.front === 'popper' && !r.known ? ' <span class="small muted" title="Popper has no entry for this table\'s .vpx">not in Popper</span>' : ''}<button class="small fl-edit" data-t="${esc(r.table)}">Edit</button></td>`
+    return `<tr data-t="${esc(r.table)}"><td class="ov-first"><input type="checkbox" class="fl-sel" data-t="${esc(r.table)}" ${FL_SEL.has(r.table) ? 'checked' : ''}> ${pencilBtn('fl-edit', r.table)}<span class="dot ${dot[mgRowState(r)]}" title="${name[mgRowState(r)]}"></span> ${esc(r.table)}${G.front === 'popper' && !r.known ? ' <span class="small muted" title="Popper has no entry for this table\'s .vpx">not in Popper</span>' : ''}</td>`
       + show.map(c => { const x = r.cells.find(y => y.key === c.key); return x ? flCell(r, x, both, seen) : '<td></td>'; }).join('') + '</tr>';
   }).join('') || `<tr><td colspan="${show.length + 1}" class="muted">${rows.length ? 'No table matches the filters.' : 'Not checked yet.'}</td></tr>`;
   wrap.scrollLeft = at[0]; wrap.scrollTop = at[1];
