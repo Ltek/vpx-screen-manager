@@ -337,11 +337,15 @@ def check_nix(tables: Path, root: str = "", only: str = "") -> list[dict[str, An
     return out
 
 
-def check(tables: Path, root: str = "", only: str = "", pinup: Path | None = None) -> list[dict[str, Any]]:
+def check(tables: Path, root: str = "", only: str = "", pinup: Path | None = None, progress: Any = None) -> list[dict[str, Any]]:
+    """Every table's screen checks.  ``progress(n, total, name)`` is called before each table (it may raise to stop)."""
     if not tables.is_dir():
         raise ValueError("Set the Tables folder first.")
     out: list[dict[str, Any]] = []
-    for folder in [p for p in core.table_folders(tables, []) if not only or p.name == only]:
+    folders = [p for p in core.table_folders(tables, []) if not only or p.name == only]
+    for n, folder in enumerate(folders, 1):
+        if progress is not None:
+            progress(n, len(folders), folder.name)
         try:
             out += check_table(tables, folder, root) + check_lcd(tables, folder, root) + check_own_screen(tables, folder, root)
         except (OSError, ValueError) as exc:  # one broken table does not stop the list

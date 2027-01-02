@@ -101,14 +101,18 @@ def check(tables: Path, root: str, pinup: Path | None, marks: dict[str, list[str
     app = screens.read_ini(app_path) if app_path else {}
     topper_on = app.get("topper", {}).get("topperoutput") == "1"
     popper = media.Popper(pinup) if pinup is not None else None
-    issues: dict[str, list[dict[str, Any]]] = {}
-    for h in health.check(tables, root, only, pinup):
-        issues.setdefault(h["table"], []).append(h)
     folders = [p for p in core.table_folders(tables, []) if any(p.glob("*.vpx")) and (not only or p.name == only)]
+    issues: dict[str, list[dict[str, Any]]] = {}
+    # two passes over the tables (the screen checks, then each row): the count shown is half of each, so it runs once
+    # from 1 to the number of tables with a .vpx
+    total = len(folders)
+    step = None if progress is None else (lambda n, of, name: progress(min(total, (min(n, of) * total // max(of, 1) + 1) // 2), total, name))
+    for h in health.check(tables, root, only, pinup, progress=step):
+        issues.setdefault(h["table"], []).append(h)
     out = []
     for n, folder in enumerate(folders, 1):
         if progress is not None:
-            progress(n, len(folders), folder.name)
+            progress((total + n) // 2, total, folder.name)
         out.append(row(tables, folder, root, popper, issues.get(folder.name, []), list(marks.get(folder.name, [])), app, topper_on))
     return out
 

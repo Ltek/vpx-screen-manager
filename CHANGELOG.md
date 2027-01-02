@@ -1,5 +1,11 @@
 # Changelog
 
+## v2027.01.02.90
+
+- **Checking tables** counts from the start: it showed **0 of ?** while it did the screen checks, which are most of its
+  work, and only counted the quick part after. It now counts both, once from 1 to the number of tables, and **Cancel**
+  stops it during the screen checks too. A check that has not counted yet says **starting**.
+
 ## v2027.01.02.89
 
 - **The tables are checked less often.** The checks (tables, media, files) run once each time the app starts, in the

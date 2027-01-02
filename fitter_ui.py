@@ -2428,7 +2428,7 @@ function statDraw() {  // Inspect's counts (a blank screen is a Problem, other m
 function hdrBusy() {
   statDraw();
   const jobs = [[AT, 'Checking tables'], [G.data, 'Checking media'], [MG, 'Checking files']].filter(x => x[0] && x[0].running)
-    .map(([x, what]) => ({text: `${what}: ${x.n || 0} of ${x.total || '?'}${x.table ? ' (' + x.table + ')' : ''}`, f: x.total ? (x.n || 0) / x.total : -1}))
+    .map(([x, what]) => ({text: `${what}: ${x.total ? `${x.n || 0} of ${x.total}` : 'starting'}${x.table ? ' (' + x.table + ')' : ''}`, f: x.total ? (x.n || 0) / x.total : -1}))
     .concat(Object.values(BUSY).map(text => ({text, f: -1})));
   const bar = $('jobbar');
   if (!jobs.length) { if (bar.innerHTML) bar.innerHTML = ''; bar.dataset.n = ''; return; }
