@@ -271,6 +271,11 @@ The Overview is now two pages, **Inspect** and **Files**, first in the top bar. 
   picture to see it larger, here, on Inspect and in the Editor, where a file also says which other file it equals.
   Video pictures need ffmpeg.
 - **Edit** is a pencil, left of the status dot on Inspect and Files.
+- **Problem and Review are counted apart.** A screen that shows nothing (the wheel aside) is a **Problem**; any other
+  media that is missing is a **Review**. The bar under the page buttons shows both counts and Files' (click one to
+  filter), with a red, amber or green border. In Compact a **blank** chip is red and a **missing** chip amber: point at
+  one to see what it counts, click it to open that table at the part it is about. **Recommended setup** (the ⓘ
+  button) is on Inspect and Files and in the Editor.
 - **Drop a file on a cell** (Files, Inspect's grids and the Editor) to add it for that table and type, or **drag a
   picture to another cell of the same table** to copy it. Both ask first (type, VPX and/or Popper, **Replace**, and
   what the copy would be called) and **Undo last change** takes either back. Each can be switched off under **Setup**.

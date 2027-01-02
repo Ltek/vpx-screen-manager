@@ -1214,6 +1214,13 @@ details.sec>summary{cursor:pointer;list-style:none}details.sec>summary::-webkit-
 .ov-s img{max-width:56px;max-height:34px;display:block;background:#000}.ov-s small{font-size:10px;line-height:1.2;color:var(--muted)}.ov-y{color:var(--ok);font-weight:700}.ov-n{color:var(--err);font-weight:700;font-size:15px}
 #ov-ft.big .ov-s,#fl-table.big .ov-s{width:112px;height:86px}#ov-ft.big .ov-s img,#fl-table.big .ov-s img{max-width:112px;max-height:72px}
 .pencil{padding:2px 9px;font-size:15px;line-height:1.2;margin-right:4px}
+#statbar{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;max-width:1364px;margin:6px auto 0;padding:6px 14px;border-radius:8px;background:var(--card);border:2px solid var(--border);box-sizing:border-box;width:calc(100% - 36px);font-size:13px}
+#statbar.s-problem{border-color:var(--err)}#statbar.s-review{border-color:var(--warn)}#statbar.s-ok{border-color:var(--ok)}#statbar:empty{display:none}
+#statbar .sg{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#statbar .sg>b{color:var(--muted);font-weight:600}#statbar button.st{border-radius:12px;padding:1px 10px;font-size:13px}
+#statbar button.st.p{color:var(--err);border-color:var(--err)}#statbar button.st.r{color:var(--warn);border-color:var(--warn)}#statbar button.st.h{color:var(--ok);border-color:var(--ok)}
+.mag{padding:5px 9px;line-height:0}.mag svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}.mag.on{background:var(--accent);border-color:var(--accent);color:#06121f}
+.chipb{cursor:pointer}.chipb:hover{filter:brightness(1.35);outline:1px solid currentColor}
+.flash,.flash>td,.flash>th{animation:flash 1.7s}@keyframes flash{0%,65%{background:rgba(74,163,255,.38)}100%{background:transparent}}
 .dz-over{outline:2px dashed var(--accent);outline-offset:-2px;background:rgba(74,163,255,.18)!important}#dz-prev img{max-width:260px;max-height:150px;display:block;background:#000;border-radius:4px;margin:6px 0}
 .ov-s small{white-space:nowrap}.ov-s.both{width:115px}.ov-s.note{width:115px}.ov-s.note .fl-same{white-space:normal;text-align:center}#fl-table.big .ov-s.both,#fl-table.big .ov-s.note{width:227px}[data-dgt]{cursor:grab}
 .bigbtn{border:2px solid var(--bc,#4aa3ff);background:transparent;color:var(--fg);border-radius:10px;padding:7px 16px;font-size:14px;font-weight:600;cursor:pointer}.bigbtn:hover{background:rgba(255,255,255,.08)}
@@ -1292,6 +1299,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <button class="stepbtn" id="bar-media"><span class="t">Media Map (old)</span><span class="n" id="mg-sum">every table's media at a glance</span></button>
 <button class="stepbtn" id="bar-overview"><span class="t">Overview (old)</span><span class="n">now Inspect and Files</span></button>
 </nav>
+<div id="statbar" role="status"></div>
 <div id="jobbar" role="status" aria-live="polite"></div>
 <main id="main">
 <div id="banner"></div>
@@ -1349,7 +1357,8 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 <div id="tab-inspect" style="display:none">
 <div class="card" id="in-box"><h2>Inspect</h2> <div class="small muted">Every table: what needs fixing (<b>Problem</b>), what it lacks for your front end (<b>Review</b>) and what is fine (<b>Healthy</b>). <b>Compact</b> lists the tables and opens one for its detail. <b>Full</b> shows every table's screens side by side, in the menu and while playing. Tick tables and press <b>Fix selected</b> to do every fix the app can make for them, after you see the list.</div>
- <div class="row" id="in-views"><span class="small muted">View:</span><button class="bigbtn v" data-v="compact" title="One row per table; open a row for its detail">Compact</button><button class="bigbtn v" data-v="full" title="Every table's screens side by side, in the menu and while playing">Full</button><span class="small muted" style="margin-left:18px">Recommend fixes for:</span><button class="bigbtn f" data-f="popper">PinUP Popper</button><button class="bigbtn f" data-f="vpx">VPX 10.9's own front end</button><label class="ck small" style="margin-left:14px"><input type="checkbox" id="in-other"> <span id="in-other-l">Show VPX 10.9's menu too</span></label></div>
+ <div class="row" id="in-views"><span class="small muted">View:</span><button class="bigbtn v" data-v="compact" title="One row per table; open a row for its detail">Compact</button><button class="bigbtn v" data-v="full" title="Every table's screens side by side, in the menu and while playing">Full</button><span class="small muted" style="margin-left:18px">Recommend fixes for:</span><button class="bigbtn f" data-f="popper">PinUP Popper</button><button class="bigbtn f" data-f="vpx">VPX 10.9's own front end</button><label class="ck small" style="margin-left:14px"><input type="checkbox" id="in-other"> <span id="in-other-l">Show VPX 10.9's menu too</span></label><button class="small" id="in-rec-btn" title="Show or hide the recommended setup" style="margin-left:14px">&#9432; Recommended setup</button></div>
+ <div class="gu-rec small" id="in-rec" style="display:none"></div>
  <div class="row pills" id="in-status"></div>
  <div class="row pills" id="in-kinds"></div>
  <div class="row"><input type="text" id="in-search" placeholder="Search tables" style="min-width:240px"><button id="in-again">Check again</button><span class="small muted">Per page:</span><select id="in-size"></select><span id="in-pager"><button id="in-prev" title="Previous page">&#9664;</button> <span class="small" id="in-range"></span> <button id="in-next" title="Next page">&#9654;</button></span><span class="small muted" id="in-when"></span></div>
@@ -1360,7 +1369,8 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 <div id="tab-files" style="display:none">
 <div class="card" id="fl-box"><h2>Files</h2> <div class="small muted">Every table's media, one column per type, as pictures of the files, for your front end. <span class="mm-ok">✓</span> it has its own file · <span class="mm-copy">copy</span> it has none, but the other side does · <span class="mm-blank">&lt;blank&gt;</span> neither side has one. Click a picture or <b>Edit</b> to open the table in the Editor. Point at a picture to see it larger.</div>
- <div class="row" id="fl-front"><span class="small muted">Recommend fixes for:</span><button class="bigbtn f" data-f="popper">PinUP Popper</button><button class="bigbtn f" data-f="vpx">VPX 10.9's own front end</button><label class="ck small" style="margin-left:14px"><input type="checkbox" id="fl-both"> Show both sides</label><label class="ck small"><input type="checkbox" id="fl-big"> Large thumbnails</label></div>
+ <div class="row" id="fl-front"><span class="small muted">Recommend fixes for:</span><button class="bigbtn f" data-f="popper">PinUP Popper</button><button class="bigbtn f" data-f="vpx">VPX 10.9's own front end</button><label class="ck small" style="margin-left:14px"><input type="checkbox" id="fl-both"> Show both sides</label><label class="ck small"><input type="checkbox" id="fl-big"> Large thumbnails</label><button class="small" id="fl-rec-btn" title="Show or hide the recommended setup" style="margin-left:14px">&#9432; Recommended setup</button></div>
+ <div class="gu-rec small" id="fl-rec" style="display:none"></div>
  <p class="small" id="fl-popper"></p>
  <div class="row pills" id="fl-status"></div>
  <div class="row pills" id="fl-types"></div>
@@ -1381,6 +1391,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div id="me-blocks"></div>
 </div>
 <details class="card sec" id="sw-box" open><summary><h2>Screen Layout &amp; Swapper</h2></summary> <div class="small muted" id="sw-caption">Your screens, left to right</div>
+ <div class="gu-rec small" id="ed-rec"></div>
  <label class="ck small"><input type="checkbox" id="pp-show"> Show PinUP Popper screens</label>
  <div id="pp-legend" class="small"></div>
  <div id="sw-map"></div>
@@ -2142,13 +2153,26 @@ let AT_KIND = new Set((store.getItem('fitter-at-kind') || '').split(',').filter(
 const AT_LABEL = {problem: 'Problem', review: 'Review', healthy: 'Healthy'};
 // a row as the page shows it: the server's problems, and the media gaps for the front end chosen
 const AT_KINDS = () => Object.assign({}, AT ? AT.kinds : {}, {menu: G.front === 'popper' ? 'Popper menu media' : 'VPX menu media', play: 'Playing media'});
+// a screen that shows nothing (not the wheel) in the menu (key: the front end) or while playing
+function blankItems(gr, key) {
+  const out = [];
+  ((gr && gr.views && gr.views.screens) || []).forEach(sc => (sc[key] || []).forEach(it => { if (it.label !== 'Wheel' && blState(gr, key, it) === 'bad') out.push({sc, it}); }));
+  return out;
+}
+// the open gaps that are not a blank screen: other media that is missing (a loading video, a wheel, Popper's default ...)
+function otherGaps(gr, part) {
+  const key = part === 'menu' ? G.front : 'play', blank = new Set(blankItems(gr, key).map(x => blType(key, x.it)));
+  return guOpenGaps(gr, part).filter(g => !blank.has(GU_KEY[g.label] || g.label));
+}
 function atLive(r) {
   const gr = guRow(r.table), menu = guOpenGaps(gr, 'menu').length, play = guOpenGaps(gr, 'play').length;
+  const menuBlank = blankItems(gr, G.front).length, playBlank = blankItems(gr, 'play').length;
+  const menuMiss = gr ? otherGaps(gr, 'menu').length : 0, playMiss = gr ? otherGaps(gr, 'play').length : 0;
   const kinds = [...r.kinds, ...(menu ? ['menu'] : []), ...(play ? ['play'] : [])];
-  const status = r.status === 'problem' ? 'problem' : r.status === 'review' || menu || play ? 'review' : 'healthy';
+  const status = r.status === 'problem' || menuBlank || playBlank ? 'problem' : r.status === 'review' || menu || play ? 'review' : 'healthy';
   const media = [menu ? `${G.front === 'popper' ? 'Popper' : 'VPX'} menu: ${menu} missing` : '', play ? `Playing: ${play} missing` : ''].filter(Boolean).join(' · ');
   const summary = [r.status === 'healthy' ? '' : r.summary, media].filter(Boolean).join(' · ') || 'All is fine.';
-  return {r, status, kinds, summary, menu, play};
+  return {r, status, kinds, summary, menu, play, menuBlank, playBlank, menuMiss, playMiss};
 }
 const atLiveRows = () => (AT ? AT.rows : []).map(atLive);
 const atShown = () => atLiveRows().filter(x => (!AT_STATUS.size || AT_STATUS.has(x.status))
@@ -2158,12 +2182,16 @@ function atItems(r) {  // the problem items shown for a row: those of the kinds 
   const picked = [...AT_KIND].filter(k => k !== 'menu' && k !== 'play');
   return r.items.filter(i => !picked.length || picked.includes(i.kind));
 }
+// what the screens are best set to (Inspect, Files and the Editor show it)
+function recText() {
+  return `<b>Recommended:</b> let VPX draw every monitor while a table plays (its B2S backglass, a PuP pack, the table's own screen or MediaLoop)${G.front === 'popper' ? ", and do not keep Popper's own screens on during play" : ''}. Then each screen has one owner, and MediaLoop lets you choose its files per table.`
+    + (G.front === 'popper' && G.data && !G.data.popper_ok ? ' <span class="warn">PinUP Popper was not found: set its folder under Setup.</span>' : '');
+}
 function drawAll() {
   if (!AT) return;
   $('at-front').querySelectorAll('button[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === G.front));
   $('at-other-l').textContent = `Show ${G.front === 'popper' ? "VPX 10.9's menu" : "Popper's menu"} too`;
-  $('at-rec').innerHTML = `<b>Recommended:</b> let VPX draw every monitor while a table plays (its B2S backglass, a PuP pack, the table's own screen or MediaLoop)${G.front === 'popper' ? ", and do not keep Popper's own screens on during play" : ''}. Then each screen has one owner, and MediaLoop lets you choose its files per table.`
-    + (G.front === 'popper' && G.data && !G.data.popper_ok ? ' <span class="warn">PinUP Popper was not found: set its folder under Setup.</span>' : '');
+  $('at-rec').innerHTML = recText();
   const live = atLiveRows(), kinds = AT_KINDS(), n = st => live.filter(x => x.status === st).length;
   const pill = (set, key, label, count, cls) => `<button class="pill ${set.has(key) ? 'on' : ''} ${cls || ''}" data-k="${key}">${esc(label)} (${count})</button>`;
   $('at-status').innerHTML = '<span class="small muted">Show:</span> ' + ['problem', 'review', 'healthy'].map(st => pill(AT_STATUS, st, AT_LABEL[st], n(st), 'st-' + st)).join('');
@@ -2238,7 +2266,7 @@ async function atOne(t) {  // a table changed: its row, its media and its grid a
   try { AT = Object.assign({rows: [], kinds: {}}, await api('/api/tables-one', {table: t})); } catch (e) { /* the row is checked again next time */ }
   await guOne(t);
   if (CUR_TAB === 'all') drawAll();
-  ovDraw(); inDraw();
+  ovDraw(); inDraw(); statDraw();
 }
 // ---------- Fix selected: every fix the app can make for the tables ticked, listed first for approval
 const AT_SEL = new Set((store.getItem('fitter-at-sel') || '').split('\n').filter(Boolean));
@@ -2455,7 +2483,7 @@ async function loadMediaGrid(start) {
   const r = await api('/api/media-grid', {start: !!start}); MG = r;
   if (!r.running && !r.rows.length && !r.when && !start) return loadMediaGrid(true);  // never checked: check now
   drawMediaGrid();
-  ovDraw(); inDraw(); flDraw();
+  ovDraw(); inDraw(); flDraw(); statDraw();
   $('mg-busy').textContent = r.running ? '' : r.error ? 'The check stopped: ' + r.error : r.when ? `Checked ${r.when}` : '';
   hdrBusy();
   $('mg-again').disabled = r.running;
@@ -2464,12 +2492,31 @@ async function loadMediaGrid(start) {
 }
 async function mgOne(t) {  // a table's media changed: its row is checked again
   if (!t || !MG) return;
-  try { MG = Object.assign({}, MG, await api('/api/media-grid-one', {table: t})); if (CUR_TAB === 'media') drawMediaGrid(); ovDraw(); inDraw(); flDraw(); } catch (e) { /* checked again next time */ }
+  try { MG = Object.assign({}, MG, await api('/api/media-grid-one', {table: t})); if (CUR_TAB === 'media') drawMediaGrid(); ovDraw(); inDraw(); flDraw(); statDraw(); } catch (e) { /* checked again next time */ }
 }
 // what is running, in the status bar under the page buttons: a check, an update, a copy
 const BUSY = {};  // a one-off job: key -> text
 function say(key, text) { text ? BUSY[key] = text : delete BUSY[key]; hdrBusy(); }
+function statDraw() {  // Inspect's counts (a blank screen is a Problem, other missing media a Review) and Files', under the page buttons
+  const bar = $('statbar'), live = AT ? atLiveRows() : [], n = st => live.filter(x => x.status === st).length;
+  const p = n('problem'), rv = n('review'), h = n('healthy'), rows = MG && MG.rows ? MG.rows : [];
+  const b = (cls, text, tip, go) => `<button class="st ${cls}" data-go="${go}" title="${esc(tip)}">${esc(text)}</button>`;
+  const busy = (AT && AT.running) || (G.data && G.data.running) || (MG && MG.running);
+  bar.className = !live.length ? '' : p ? 's-problem' : rv ? 's-review' : 's-ok';
+  bar.innerHTML = '<span class="sg"><b>Inspect</b>' + (live.length
+      ? b('p', `${p} problem${p === 1 ? '' : 's'}`, 'A screen that shows nothing, or a screens or MediaLoop problem: needs attention', 'in:problem')
+      + b('r', `${rv} to review`, 'Other media is missing (a loading video, a wheel ...) or something needs a look', 'in:review') + b('h', `${h} healthy`, 'Nothing to do', 'in:healthy')
+      : '<span class="muted">checking ...</span>') + '</span>'
+    + (rows.length ? `<span class="sg"><b>Files</b>${b('', `${rows.filter(r => mgHas(r, 'blank')).length} with a blank`, 'A type neither side has a file for (the types shown on Files)', 'fl:blank')}${b('', `${rows.filter(r => mgHas(r, 'copy')).length} can be copied`, 'A type only the other side has', 'fl:copy')}</span>` : '')
+    + (busy && live.length ? '<span class="muted small">still checking ...</span>' : '');
+  bar.querySelectorAll('button[data-go]').forEach(x => x.onclick = () => {
+    const [w, v] = x.dataset.go.split(':');
+    if (w === 'in') { IN_STATUS.clear(); IN_STATUS.add(v); IN.page = 0; showTab('inspect'); inDraw(); }
+    else { MG_STATUS = new Set([v]); store.setItem('fitter-mm-status', v); FL.page = 0; showTab('files'); flDraw(); }
+  });
+}
 function hdrBusy() {
+  statDraw();
   const jobs = [[AT, 'Checking tables'], [G.data, 'Checking media'], [MG, 'Checking the Media Map']].filter(x => x[0] && x[0].running)
     .map(([x, what]) => ({text: `${what}: ${x.n || 0} of ${x.total || '?'}${x.table ? ' (' + x.table + ')' : ''}`, f: x.total ? (x.n || 0) / x.total : -1}))
     .concat(Object.values(BUSY).map(text => ({text, f: -1})));
@@ -2498,7 +2545,7 @@ async function loadGuide(start) {
   const r = await api('/api/guide', {start: !!start}); G.data = r; hdrBusy();
   if (!r.running && !r.rows.length && !r.when && !start) return loadGuide(true);  // never checked: check now
   if (CUR_TAB === 'all') drawAll();
-  ovDraw(); inDraw();
+  ovDraw(); inDraw(); statDraw();
   clearTimeout(GU_TIMER);
   if (r.running) GU_TIMER = setTimeout(() => guard(() => loadGuide(false)), 700);
 }
@@ -3000,12 +3047,13 @@ function pvShow(path, text, b2s) {
   $('pv-zoom').innerHTML = `<img alt="" src="${ovThumb(path, b2s || '')}"><div>${esc(text)}</div>`; $('pv-zoom').style.display = 'block';
   const im = $('pv-zoom').querySelector('img'); if (im) im.onerror = () => im.remove();
 }
+const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>';
 const pvHide = () => { $('pv-zoom').style.display = 'none'; };
 const pencilBtn = (cls, t) => `<button class="small pencil ${cls}" data-t="${esc(t)}" title="Edit" aria-label="Edit">\u270E</button>`;
 const hvWire = root => root.querySelectorAll('[data-hv]').forEach(x => { x.onmouseenter = () => pvShow(x.dataset.hv, x.dataset.hvn || x.textContent.trim()); x.onmouseleave = pvHide; });  // a picture where you point
 
 // ---------- Inspect: every table, in a Compact or a Full view
-const IN = {view: store.getItem('fitter-in-view') === 'full' ? 'full' : 'compact', open: '', page: 0, size: pageSizeOf('fitter-in-size')};
+const IN = {view: store.getItem('fitter-in-view') === 'full' ? 'full' : 'compact', open: '', focus: '', page: 0, size: pageSizeOf('fitter-in-size')};
 const IN_SEL = new Set(), IN_STATUS = new Set(), IN_KIND = new Set();
 const inRows = () => {
   const q = $('in-search').value.trim().toLowerCase();
@@ -3020,8 +3068,14 @@ function inWire(root) {
   root.querySelectorAll('.in-sel').forEach(c => c.onchange = () => { c.checked ? IN_SEL.add(c.dataset.t) : IN_SEL.delete(c.dataset.t); inSelNote(); });
   root.querySelectorAll('.in-edit').forEach(b => b.onclick = () => guard(() => openMediaEditor(b.dataset.t, 'inspect')));
 }
+function recDraw(box, btn, key, def) {
+  const open = (store.getItem(key) ?? def) === '1';
+  $(box).style.display = open ? '' : 'none'; $(box).innerHTML = open ? recText() : '';
+  $(btn).className = 'small' + (open ? ' on' : '');
+}
 function inDraw() {
   if (CUR_TAB !== 'inspect') return;
+  recDraw('in-rec', 'in-rec-btn', 'fitter-in-rec', '1');
   $('in-views').querySelectorAll('button[data-v]').forEach(b => b.className = 'bigbtn v' + (b.dataset.v === IN.view ? ' on' : ''));
   $('in-views').querySelectorAll('button[data-f]').forEach(b => b.className = 'bigbtn f' + (b.dataset.f === G.front ? ' on' : ''));
   $('in-other-l').textContent = `Show ${G.front === 'popper' ? "VPX 10.9's" : "Popper's"} menu too`;
@@ -3041,27 +3095,42 @@ function inDraw() {
 }
 function inCompact(rows) {
   const menu = G.front === 'popper' ? 'Popper menu' : 'VPX menu';
-  const chip = (n, what, cls) => n ? `<span class="tag ${cls}">${n} ${what}</span>` : '';
+  const chip = (n, what, cls, t, w, tip) => n ? `<span class="tag ${cls} chipb" role="button" tabindex="0" data-t="${esc(t)}" data-w="${w}" title="${esc(tip + '\n(click to open it)')}">${n} ${what}</span>` : '';
+  const few = a => a.slice(0, 5).join('\n') + (a.length > 5 ? `\n+ ${a.length - 5} more` : '');
+  const kindTip = (r, k) => few(r.items.filter(i => i.kind === k && i.level === 'problem').map(i => i.text));
+  const blankTip = (gr, key) => 'Shows nothing: ' + blankItems(gr, key).map(x => `${x.sc.roles.join(' + ') || x.it.role || 'a screen'} (${shortName(x.sc.id)})`).join(', ');
+  const missTip = (gr, part) => 'Missing: ' + otherGaps(gr, part).map(g => g.label).join(', ');
   const prob = (r, k) => r.items.filter(i => i.kind === k && i.level === 'problem').length;
   $('in-head').innerHTML = `<tr><th style="width:24px"></th><th style="width:24px"><input type="checkbox" id="in-selpage" title="Select all on this page"></th><th style="width:64px"></th><th>Table</th><th>Screens / Layout</th><th>MediaLoop settings</th><th>${menu}</th><th>Playing</th></tr>`;
   $('in-rows').innerHTML = rows.map(x => {
-    const r = x.r, open = IN.open === r.table, sp = prob(r, 'screens'), mp = prob(r, 'medialoop');
-    const detail = !open ? '' : `<tr class="at-detail"><td></td><td colspan="7">${r.items.map((i, k) => `<div class="at-item"><span class="tag c-problem">Problem</span><span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>${i.kind === 'screens' ? `<button class="small in-show" data-k="${k}">Show</button>` : ''}<span class="at-text">${esc(i.text)}</span></div>`).join('')}
+    const r = x.r, gr = guRow(r.table), open = IN.open === r.table, sp = prob(r, 'screens'), mp = prob(r, 'medialoop');
+    const detail = !open ? '' : `<tr class="at-detail"><td></td><td colspan="7">${r.items.map((i, k) => `<div class="at-item" data-kind="${i.kind}"><span class="tag c-problem">Problem</span><span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>${i.kind === 'screens' ? `<button class="small in-show" data-k="${k}">Show</button>` : ''}<span class="at-text">${esc(i.text)}</span></div>`).join('')}
       <div class="small muted" style="margin:8px 0 2px">What shows where and when</div><div style="overflow-x:auto"><table class="at-views" id="in-views-t"><tr><td class="muted small">Loading ...</td></tr></table></div><div id="in-lines"></div></td></tr>`;
-    return `<tr class="at-row"><td><button class="small in-open" data-t="${esc(r.table)}">${open ? '\u25BE' : '\u25B8'}</button></td><td>${inTick(r.table)}</td><td class="nw">${pencilBtn('in-edit', r.table)}${ovDot(x.status)}</td><td>${esc(r.table)}</td>
-      <td>${chip(sp, sp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(mp, mp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(x.menu, 'missing', 'c-missing')}</td><td>${chip(x.play, 'missing', 'c-missing')}</td></tr>${detail}`;
+    return `<tr class="at-row"><td><button class="small mag in-open ${open ? 'on' : ''}" data-t="${esc(r.table)}" title="${open ? 'Close the details' : 'Show the details'}" aria-label="${open ? 'Close the details' : 'Show the details'}">${MAG}</button></td><td>${inTick(r.table)}</td><td class="nw">${pencilBtn('in-edit', r.table)}${ovDot(x.status)}</td><td>${esc(r.table)}</td>
+      <td>${chip(sp, sp > 1 ? 'problems' : 'problem', 'c-problem', r.table, 'screens', kindTip(r, 'screens'))}</td><td>${chip(mp, mp > 1 ? 'problems' : 'problem', 'c-problem', r.table, 'medialoop', kindTip(r, 'medialoop'))}</td>
+      <td>${chip(x.menuBlank, 'blank', 'c-problem', r.table, 'menu', blankTip(gr, G.front))}${chip(x.menuMiss, 'missing', 'c-missing', r.table, 'menu', missTip(gr, 'menu'))}</td><td>${chip(x.playBlank, 'blank', 'c-problem', r.table, 'play', blankTip(gr, 'play'))}${chip(x.playMiss, 'missing', 'c-missing', r.table, 'play', missTip(gr, 'play'))}</td></tr>${detail}`;
   }).join('') || '<tr><td colspan="8" class="muted">No table matches the filters.</td></tr>';
   $('in-selpage').checked = rows.length > 0 && rows.every(x => IN_SEL.has(x.r.table));
   $('in-selpage').onchange = () => { rows.forEach(x => $('in-selpage').checked ? IN_SEL.add(x.r.table) : IN_SEL.delete(x.r.table)); inDraw(); };
   inWire($('in-rows'));
   $('in-rows').querySelectorAll('.in-open').forEach(b => b.onclick = () => { IN.open = IN.open === b.dataset.t ? '' : b.dataset.t; inDraw(); });
+  $('in-rows').querySelectorAll('.chipb').forEach(c => { c.onclick = () => { IN.open = c.dataset.t; IN.focus = c.dataset.w; inDraw(); }; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.onclick(); } }; });
+  const focus = () => {  // a chip was clicked: scroll to what it counts, and flash it
+    if (!IN.focus) return;
+    const w = IN.focus, label = w === 'play' ? 'Playing' : G.front === 'popper' ? 'Popper menu' : 'VPX menu';
+    const el = w === 'screens' || w === 'medialoop' ? $('in-rows').querySelector(`.at-item[data-kind="${w}"]`)
+      : [...($('in-views-t') ? $('in-views-t').querySelectorAll('tr') : [])].find(tr => tr.firstElementChild && tr.firstElementChild.textContent.trim() === label);
+    if (!el) return;
+    IN.focus = ''; el.scrollIntoView({block: 'center', behavior: 'smooth'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800);
+  };
+  focus();
   const opened = rows.find(x => x.r.table === IN.open);
   if (!opened) return;
   $('in-rows').querySelectorAll('.in-show').forEach(b => b.onclick = () => showProblem(opened.r.items[Number(b.dataset.k)]));
   guard(async () => {
     const t = IN.open, r = VIEWS[t] || (VIEWS[t] = await api('/api/views', {table: t}));
     if (IN.open !== t || !$('in-views-t')) return;
-    const v = inspectViews(t, r, $('in-other').checked); $('in-views-t').innerHTML = v.table; $('in-lines').innerHTML = v.lines; hvWire($('in-views-t'));
+    const v = inspectViews(t, r, $('in-other').checked); $('in-views-t').innerHTML = v.table; $('in-lines').innerHTML = v.lines; hvWire($('in-views-t')); focus();
   });
 }
 function inFull(rows) {
@@ -3079,6 +3148,7 @@ $('in-views').querySelectorAll('button[data-f]').forEach(b => b.onclick = () => 
 $('in-other').checked = store.getItem('fitter-in-other') === '1';
 $('in-other').onchange = () => { store.setItem('fitter-in-other', $('in-other').checked ? '1' : ''); inDraw(); };
 $('in-search').oninput = () => { IN.page = 0; inDraw(); };
+$('in-rec-btn').onclick = () => { store.setItem('fitter-in-rec', (store.getItem('fitter-in-rec') ?? '1') === '1' ? '0' : '1'); inDraw(); };
 $('in-again').onclick = () => guard(async () => { await loadAll(true); await loadMediaGrid(true); });
 $('in-selall').onclick = () => { inRows().forEach(x => IN_SEL.add(x.r.table)); inDraw(); };
 $('in-selnone').onclick = () => { IN_SEL.clear(); inDraw(); };
@@ -3131,6 +3201,7 @@ function flCell(r, c, both, seen) {
 }
 function flDraw() {
   if (CUR_TAB !== 'files') return;
+  recDraw('fl-rec', 'fl-rec-btn', 'fitter-fl-rec', '0');
   $('fl-front').querySelectorAll('button[data-f]').forEach(b => b.className = 'bigbtn f' + (b.dataset.f === G.front ? ' on' : ''));
   if (!MG) { $('fl-head').innerHTML = ''; $('fl-rows').innerHTML = '<tr><td class="muted">Checking ...</td></tr>'; return; }
   const rows = MG.rows, cols = mgCols(), both = $('fl-both').checked;
@@ -3178,6 +3249,7 @@ $('fl-both').onchange = () => { store.setItem('fitter-mm-both', $('fl-both').che
 $('fl-big').checked = store.getItem('fitter-ov-big') === '1';
 $('fl-big').onchange = () => { store.setItem('fitter-ov-big', $('fl-big').checked ? '1' : ''); flDraw(); };
 $('fl-search').oninput = () => { FL.page = 0; flDraw(); };
+$('fl-rec-btn').onclick = () => { store.setItem('fitter-fl-rec', (store.getItem('fitter-fl-rec') ?? '0') === '1' ? '0' : '1'); flDraw(); };
 $('fl-again').onclick = () => guard(() => loadMediaGrid(true));
 $('fl-selall').onclick = () => { flShown().forEach(r => FL_SEL.add(r.table)); flDraw(); };
 $('fl-selnone').onclick = () => { FL_SEL.clear(); flDraw(); };
@@ -3330,6 +3402,7 @@ function showTab(t) {
 }
 
 function drawEditorHead() {
+  $('ed-rec').innerHTML = recText();
   $('ed-back').style.display = ED_FROM ? '' : 'none'; $('ed-back').textContent = '\u2190 ' + ({media: 'Media Map (old)', overview: 'Overview (old)', inspect: 'Inspect', files: 'Files'}[ED_FROM] || 'Inspect (old)');
   $('sw-table').classList.toggle('empty', !SWT);
   $('sw-none').style.visibility = SWT ? '' : 'hidden';

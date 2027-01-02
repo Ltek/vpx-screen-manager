@@ -1,5 +1,14 @@
 # Changelog
 
+## v2027.01.02.86
+
+- **A blank screen is a Problem, other missing media a Review**, counted separately: Inspect's Problem / Review /
+  Healthy, the Compact chips (**blank** red, **missing** amber) and the new bar under the page buttons, which also shows
+  Files' counts (click one to filter) and has a red, amber or green border.
+- Compact: a **magnifier** opens a table's details (blue while open). Point at a chip to see what it counts; click it to
+  open the table at that part, which flashes.
+- **Recommended setup** note on Inspect (open at first) and Files (an ⓘ button), and in the Editor.
+
 ## v2027.01.02.85
 
 - **Drop a file from File Explorer onto a cell** on Files, in Inspect's grids (Compact's detail and Full) and in the
