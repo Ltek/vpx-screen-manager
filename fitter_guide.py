@@ -108,8 +108,8 @@ def playing(info: dict[str, Any], settings: dict[str, dict[str, str]], pfiles: d
         if x["files"]:
             first = x["files"][0]["name"]
             if info["enabled"]:
-                gaps.append(_gap(ident, name, "none", f"{name}: {shown}. The table's medias has {first}, but MediaLoop's priority is too low here.",
-                                 {"action": "editor"}))
+                gaps.append(_gap(ident, name, "none", f"{name}: {shown}. The table's medias has {first}, but MediaLoop's priority is too low here: the fix puts MediaLoop first.",
+                                 {"action": "priority", "window": window}))
             else:
                 gaps.append(_gap(ident, name, "none", f"{name}: {shown}. The table's medias has {first}, but MediaLoop is switched off.",
                                  {"action": "medialoop-setup" if not global_on else "editor"}))

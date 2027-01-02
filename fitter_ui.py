@@ -624,6 +624,15 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             for item in list(body.get("items") or [])[:2000]:
                 name, fix = table_name(item.get("table")), item.get("fix") or {}
                 folder = tables / name
+                if fix.get("action") == "priority":
+                    try:
+                        loop.raise_priority(tables, folder, str(fix.get("window") or ""), a.vpx_root)
+                        made += 1
+                        if name not in touched:
+                            touched.append(name)
+                    except ValueError as exc:
+                        problems.append(f"{name}: {exc}")
+                    continue
                 if fix.get("action") != "copy" or fix.get("to") not in ("vpx", "popper"):
                     continue
                 typ = str(fix.get("type") or "")
@@ -652,7 +661,7 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                     (core.HERE / MEDIA_STATUS).write_text(json.dumps({"rows": st.media["rows"], "when": st.media["when"], "version": VERSION}), encoding="utf-8")
                 except OSError:
                     pass
-            message = (f"Copied {made} file(s) for {len(touched)} table(s)." if made else "Nothing was copied.") + (f" {problems[0]}" if problems else "")
+            message = (f"Fixed {made} item(s) for {len(touched)} table(s)." if made else "Nothing was changed.") + (f" {problems[0]}" if problems else "")
             return {"message": message, "rows": recheck(touched) if touched else [], "touched": touched}
         if body.get("start") and not st.guide["running"]:
             def work_guide() -> None:
@@ -1145,6 +1154,14 @@ button.clear{padding:4px 9px;margin-left:4px;border-radius:50%;line-height:1}
 .bl-it.bad:hover,.bl-it.def:hover{background:#1d2a3f}.bl-it.sel{outline:2px solid var(--accent)}.bl-fix td{background:#151b25!important}
 .bl-drop{border:2px dashed var(--border);border-radius:8px;padding:14px;text-align:center;color:var(--muted);min-width:260px}.bl-drop.over{border-color:var(--accent);color:var(--fg)}
 .bl-prev img,.bl-prev video{width:auto;height:auto;max-width:320px;max-height:180px;display:block;margin:6px 0;border-radius:4px;background:#000}
+details.sec>summary{cursor:pointer;list-style:none}details.sec>summary::-webkit-details-marker{display:none}details.sec>summary h2{display:inline}details.sec>summary::before{content:"\25B8  ";color:var(--muted)}details.sec[open]>summary::before{content:"\25BE  "}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle}.dot.problem{background:#e5534b}.dot.review{background:#e3b341}.dot.healthy{background:#3fb950}
+.tag.c-problem{background:#c93c37;color:#fff;border-color:#c93c37}.tag.c-missing{background:#9a6700;color:#fff;border-color:#9a6700}
+.me-dirs{display:flex;flex-direction:column;gap:14px;justify-content:center;align-items:stretch;min-width:230px;max-width:280px}.me-dirs .me-foot{flex-direction:column;align-items:stretch;border:1px solid var(--border);border-radius:8px;padding:8px;margin:0}
+.me-dirs .me-foot select{max-width:none;width:100%}.me-three{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start}@media(max-width:1000px){.me-three{grid-template-columns:1fr}}
+.me-dropz{border:2px dashed var(--border);border-radius:8px;padding:8px;text-align:center;color:var(--muted);margin-top:8px;font-size:12.5px}.me-dropz.over{border-color:var(--accent);color:var(--fg)}
+#fx{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50}#fx .box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px;max-width:900px;width:92%;max-height:85vh;overflow:auto}
+#fx-list label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid var(--border);font-size:13px}
 .me-panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}.me-panel{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--card2);min-width:0}
 .me-ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.me-file{display:flex;gap:8px;align-items:center;padding:2px 6px;border-radius:5px;cursor:pointer}
 .me-file.sel{background:#1f4f8f}.me-file .nm{flex:1;min-width:0;overflow-wrap:anywhere}.me-view{margin-top:8px}.me-view img,.me-view video{width:auto;height:auto;max-width:100%;max-height:280px;display:block;background:#000;border-radius:4px}
@@ -1208,9 +1225,8 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <button id="stop-btn" title="Stop the app (it also stops by itself a few minutes after you close this page)">Stop</button></header>
 <nav id="bar">
 <button class="stepbtn" id="bar-all"><span class="t">Inspect</span><span class="n" id="at-sum">what needs fixing or a look</span></button>
-<button class="stepbtn" id="bar-table"><span class="t">Editor</span><span class="n">one table: screens, media, MediaLoop</span></button>
+<button class="stepbtn" id="bar-table"><span class="t">Editor</span><span class="n">one table: media, screens, MediaLoop</span></button>
 <button class="stepbtn" id="bar-media"><span class="t">Media</span><span class="n" id="mg-sum">what each table has, on both sides</span></button>
-<button class="stepbtn" id="bar-mediaedit"><span class="t">Media Editor</span><span class="n">one table: preview, copy between 10.9 and Popper</span></button>
 <button class="stepbtn" id="bar-dmd"><span class="t">DMD Position</span><span class="n">put the DMD in its box</span></button>
 <button class="stepbtn" id="bar-setup"><span class="t">Setup</span><span class="n" id="cfg-sum">folders, MediaLoop</span></button>
 </nav>
@@ -1231,14 +1247,15 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 </div>
 <div id="tab-all" style="display:none">
-<div class="card" id="at-box"><h2>Inspect</h2> <div class="small muted">Every table, with what needs fixing (<b>Problem</b>), what it lacks for your front end (<b>Review</b>) and what is fine (<b>Healthy</b>). Open a row to see what shows where and when, with the fix for each gap; <b>Next table to fix</b> takes you through them one by one. <b>Edit</b> opens the table in the Editor.</div>
+<div class="card" id="at-box"><h2>Inspect</h2> <div class="small muted">Every table, with what needs fixing (<b>Problem</b>), what it lacks for your front end (<b>Review</b>) and what is fine (<b>Healthy</b>). Open a row to see what shows where and when; <b>Next</b> goes to the next table that needs something. <b>Edit</b> opens the table in the Editor, where it is fixed. Tick tables and press <b>Fix selected</b> to do every fix the app can make for them, after you see the list.</div>
  <div class="row" id="at-front"><span class="small muted">Fix the media for:</span><button class="pill" data-f="popper">PinUP Popper</button><button class="pill" data-f="vpx">VPX 10.9's own front end</button><label class="ck small"><input type="checkbox" id="at-other"> <span id="at-other-l">Show the other front end</span></label></div>
  <div class="gu-rec small" id="at-rec"></div>
  <div class="row pills" id="at-status"></div>
  <div class="row pills" id="at-kinds"></div>
- <div class="row"><input type="text" id="at-search" placeholder="Search tables" style="min-width:240px"><button id="at-again">Check again</button><button class="primary" id="at-fix">Fix all shown</button><button class="primary" id="at-copyall">Copy everything that can be copied</button><span id="at-busy" class="small muted"></span></div>
+ <div class="row"><input type="text" id="at-search" placeholder="Search tables" style="min-width:240px"><button id="at-again">Check again</button><span id="at-busy" class="small muted"></span></div>
+ <div class="row"><button id="at-selall">Select all shown</button><button id="at-selnone">Select none</button><button class="primary" id="at-fixsel" disabled>Fix selected</button><span class="small muted" id="at-selnote"></span></div>
  <div class="row"><button class="pill" id="at-blank" title="Only the tables with a screen that shows nothing, one row each, with every screen in the menu and while playing">Blank screens</button><span class="small muted" id="at-blank-note"></span></div>
- <table id="at-table"><thead><tr><th style="width:24px"></th><th>Table</th><th>Status</th><th>What</th><th></th></tr></thead><tbody id="at-rows"></tbody></table>
+ <table id="at-table"><thead id="at-head"></thead><tbody id="at-rows"></tbody></table>
  <div id="bl-wrap" style="display:none;overflow-x:auto"><table id="bl-table" class="at-views"><thead id="bl-head"></thead><tbody id="bl-rows"></tbody></table></div>
 </div>
 </div>
@@ -1252,18 +1269,17 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div class="mg-wrap"><table id="mg-table"><thead id="mg-head"></thead><tbody id="mg-rows"></tbody></table></div>
 </div>
 </div>
-<div id="tab-mpick" style="display:none">
-<div class="card"><p style="margin:0"><button id="me-back" style="display:none">← Media</button> Table <span class="pick"><input type="text" id="me-table" placeholder="Select Table"></span><button id="me-none" class="clear" title="No table" aria-label="No table">✕</button> <button id="me-refresh" title="Read the table's files and Popper's again">Refresh table info</button> <button id="me-undo">Undo last change</button> <button id="me-launch">Launch</button> <span class="small muted" id="me-undo-what"></span></p>
- <div class="small muted">One table's media, a row per type. Nothing is overwritten unless you tick <b>Replace</b>, and then the old file is kept; <b>Undo last change</b> takes a copy back on either side.</div></div>
-</div>
-<div id="tab-mediaedit" style="display:none"><div id="me-blocks"></div></div>
 <div id="tab-pick" style="display:none">
-<div class="card"><p style="margin:0">Table <span class="pick"><input type="text" id="sw-table" placeholder="Select Table"></span><button id="sw-none" class="clear" title="No table" aria-label="No table">✕</button> <span id="ed-healthy" class="tag at-healthy" style="display:none" title="Health check: no problems found">Healthy</span> <button id="sw-refresh" title="Read the table's files again: after you change them, or after playing it">Refresh table info</button> <button id="sw-health">Check health</button> <button id="ed-undo">Undo last change</button> <button id="ed-launch">Launch</button> <span class="small muted" id="ed-undo-what"></span></p>
+<div class="card"><p style="margin:0"><button id="ed-back" style="display:none">← Inspect</button> Table <span class="pick"><input type="text" id="sw-table" placeholder="Select Table"></span><button id="sw-none" class="clear" title="No table" aria-label="No table">✕</button> <span id="ed-healthy" class="tag at-healthy" style="display:none" title="Health check: no problems found">Healthy</span> <button id="sw-refresh" title="Read the table's files again: after you change them, or after playing it">Refresh table info</button> <button id="sw-health">Check health</button> <button id="ed-undo">Undo last change</button> <button id="ed-launch">Launch</button> <span class="small muted" id="ed-undo-what"></span></p>
  <div class="small muted">Everything about one table: what its screens show, its health, MediaLoop and media. Pick one here, or with <b>Edit</b> on Inspect. A change goes only into the chosen table's .ini and medias folder, backed up first. Close VPX first.</div></div>
 <div class="card" id="th-box" style="display:none"><h2>Health</h2><div id="th-list"></div></div>
 </div>
 <div id="tab-table" style="display:none">
-<div class="card" id="sw-box"><h2>Screen Layout &amp; Swapper</h2> <div class="small muted" id="sw-caption">Your screens, left to right</div>
+<div class="card" id="vw-box" style="display:none"><h2>Media <label class="ck small" style="font-weight:400;margin-left:10px"><input type="checkbox" id="vw-prio"> Show priorities</label></h2>
+ <div class="small muted">What the table has for each type: 10.9's <b>medias</b> folder, PinUP Popper's POPMedia, and what draws its screen while playing. <b>Edit</b> opens a type to see its files, add one, or copy between the two sides. Nothing is overwritten unless you tick <b>Replace</b>, and then the old file is kept.</div>
+ <div id="me-blocks"></div>
+</div>
+<details class="card sec" id="sw-box" open><summary><h2>Screen Layout &amp; Swapper</h2></summary> <div class="small muted" id="sw-caption">Your screens, left to right</div>
  <label class="ck small"><input type="checkbox" id="pp-show"> Show PinUP Popper screens</label>
  <div id="pp-legend" class="small"></div>
  <div id="sw-map"></div>
@@ -1272,16 +1288,8 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <p class="small" id="sw-state" style="margin:6px 0 0"></p>
  <p id="sw-buttons" style="display:none"><button class="primary" id="sw-apply">Save for this table</button> <button id="sw-reset">Use screen defaults</button> <button id="sw-undo">Undo last change</button> <button id="sw-launch">Launch</button></p>
  <p class="small muted" id="sw-howto" style="margin-bottom:0">Choose under a screen what it shows; picking what another screen shows swaps the two. Saving changes only that table's .ini (the old one is kept in its vpxwiz-backup folder). Close VPX first. A screen is listed once VPX has used it.</p>
-</div>
-<div class="card" id="vw-box" style="display:none"><h2>What Shows Where &amp; When</h2>
- <label class="ck small"><input type="checkbox" id="vw-prio"> Show priorities</label>
- <div style="overflow-x:auto"><table id="vw-table"></table></div>
- <p class="small muted" style="margin-bottom:0"><span class="tag blank">Blank</span> nothing to show. <span class="tag default">Default media</span> Popper's stand-in for a table with no file of its own. <span class="tag other">Name</span> something other than the column's usual. A VPX menu theme can change the VPX menu row.</p>
-</div>
-<div class="card" id="mc-box"><h2>Media</h2> <div class="small muted">Every media type for this table on both front ends (10.9's <b>medias</b> folder and Popper's POPMedia), with a preview of each file and copying between them, is in the <b>Media Editor</b>.</div>
- <p style="margin-bottom:0"><button id="ed-media">Open in Media Editor</button></p>
-</div>
-<div class="card" id="lp-box" style="display:none"><h2>MediaLoop: what plays on each window</h2>
+</details>
+<details class="card sec" id="lp-box" style="display:none" open><summary><h2>MediaLoop: what plays on each window</h2></summary>
  <div class="small muted">For this table only: the videos and pictures VPX MediaLoop plays on each window, how long each one plays, and
  whether it should show instead of the table's B2S backglass or PuP pack. Saved in the table's .ini (backed up first; <b>Undo last change</b> takes it back). Close VPX first.</div>
  <p class="small" id="lp-off"></p>
@@ -1290,9 +1298,11 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
   empty: the default (a video to its end, a picture its picture time) · <b>E</b> a video to its end · <b>S</b> stays until the table ends (nothing after it plays) ·
   <b>R4-10</b> a random time between 4 and 10 seconds · <b>L3</b> a video 3 times · <b>O</b> before any of them: once, only the first time round (O, O5, OE, OR3-6).</div></details>
  <p><button class="primary" id="lp-save">Save for this table</button> <button id="lp-undo">Undo last change</button> <span id="lp-busy" class="small muted"></span></p>
+</details>
+<details class="card sec" id="lr-box" style="display:none"><summary><h2>Last run</h2></summary> <span class="small muted">what VPX did the last time it ran this table (vpinball.log): the monitor each window opened on, PuP files not found, plugin errors. Press Refresh table info after playing.</span><div id="lr-body"></div></details>
 </div>
-<div class="card" id="lr-box" style="display:none"><h2>Last run</h2> <span class="small muted">what VPX did the last time it ran this table (vpinball.log); press Refresh table info after playing</span><div id="lr-body"></div></div>
-</div>
+<div id="fx"><div class="box"><h2 style="margin-top:0">Fix selected</h2><div class="small muted" id="fx-note"></div><div id="fx-list"></div>
+ <p><button class="primary" id="fx-go">Fix these</button> <button id="fx-cancel">Cancel</button> <span class="small muted" id="fx-busy"></span></p></div></div>
 <div id="tab-setup" style="display:none">
 <details class="card" id="nm-box"><summary><h2 style="display:inline">Screen Defaults</h2> <span class="small muted">what each screen shows for tables without screens of their own</span></summary>
  <div class="small muted">What each screen shows for every table without screens of its own (VPinballX.ini, backed up first). Close VPX first.</div>
@@ -1782,11 +1792,11 @@ function popperNote() {
 }
 const loadPopper = async () => { PP = await api('/api/popper', SW ? {table: SW.table} : {}); drawScreens(); };
 // what each screen shows: Popper's menu, VPX's table selector, and the running table
-async function loadViews() {
-  if (!SW) { $('vw-box').style.display = 'none'; return; }
-  const r = await api('/api/views', {table: SW.table});
-  $('vw-box').style.display = (r.screens || []).length ? '' : 'none';
-  $('vw-table').innerHTML = viewsHtml(r, $('vw-prio').checked);
+async function loadViews() {  // the Editor's Media grid: the table's files on both sides, and what shows where while playing
+  if (!SW) { $('vw-box').style.display = 'none'; ED_VIEWS = null; ME = null; return; }
+  const t = SW.table, [v, m] = await Promise.all([api('/api/views', {table: t}), api('/api/media-table', {table: t})]);
+  if (!SW || SW.table !== t) return;
+  ED_VIEWS = v; ME = m; $('vw-box').style.display = ''; drawEditor();
 }
 function viewsHtml(r, prio) {
   const list = r.screens || [];
@@ -1943,7 +1953,7 @@ function drawLoop() {
       <td>${list ? `<button class="lp-up" data-w="${w}" data-i="${i}" ${i ? '' : 'disabled'}>▲</button><button class="lp-down" data-w="${w}" data-i="${i}" ${i < x.files.length - 1 ? '' : 'disabled'}>▼</button><button class="lp-del" data-w="${w}" data-i="${i}">✕</button>` : ''}</td></tr>`).join('');
     const add = list ? `<div class="row"><select class="lp-add" data-w="${w}"><option value="">Add a file ...</option>${(LP.choices || []).map(c => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join('')}</select>
       <input type="text" class="lp-path" data-w="${w}" placeholder="or a full path" style="min-width:260px"><button class="lp-addpath" data-w="${w}">Add</button></div>` : '';
-    return `<div class="lpw"><h3><label class="ck" style="display:inline-flex;font-size:14px"><input type="checkbox" class="lp-on" data-w="${w}" ${x.mode === 'none' ? '' : 'checked'}> MediaLoop on the ${w === 'ScoreView' ? 'ScoreView (DMD / FullDMD)' : w} window</label>${screenOf(w)}</h3>
+    return `<div class="lpw"><h3><label class="ck" style="display:inline-flex;font-size:14px"><input type="checkbox" class="lp-on" data-w="${w}" ${x.mode === 'none' ? '' : 'checked'} title="Untick to switch MediaLoop off on this window for this table. Ticked does not mean it plays here: the line below says what happens."> Allow MediaLoop on the ${w === 'ScoreView' ? 'ScoreView (DMD / FullDMD)' : w} window</label>${screenOf(w)}</h3>
       <div class="small">${who}</div>
       ${x.mode === 'none' ? '' : `<div class="row"><select class="lp-mode" data-w="${w}">
         <option value="default" ${x.mode === 'default' ? 'selected' : ''}>MediaLoop's default: ${esc(lpDefault(w))}</option>
@@ -2054,32 +2064,37 @@ function drawAll() {
   const p = n('problem'), rv = n('review');
   $('at-sum').textContent = !live.length ? 'what needs fixing or a look' : p ? `${p} with a problem${rv ? `, ${rv} to review` : ''}` : rv ? `${rv} to review` : 'all healthy';
   $('at-sum').className = p ? 'n warn' : 'n';
-  const shown = atShown();
-  const chip = st => `<span class="tag at-${st}">${AT_LABEL[st]}</span>`;
+  const shown = atShown(), menuName = G.front === 'popper' ? 'Popper menu' : 'VPX menu';
+  const dot = st => `<span class="dot ${st}" title="${AT_LABEL[st]}"></span>`;
+  const chip = (n, what, cls) => n ? `<span class="tag ${cls}">${n} ${what}</span>` : '';
+  const prob = (r, k) => r.items.filter(i => i.kind === k && i.level === 'problem').length;
+  $('at-head').innerHTML = `<tr><th style="width:24px"></th><th style="width:24px"><input type="checkbox" id="at-selpage" title="Select all shown"></th><th style="width:24px"></th><th>Table</th><th>Screens / Layout</th><th>MediaLoop</th><th>${menuName}</th><th>Playing</th><th></th></tr>`;
   $('at-rows').innerHTML = shown.map((r, pos) => {
     const x = atLive(r), open = AT_OPEN.has(r.table), items = atItems(r);
     let detail = '';
     if (open) {
-      const line = (i, k) => `<div class="at-item">${chip('problem')}<span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>
-        ${i.kind === 'screens' ? `<button class="small at-show" data-t="${esc(r.table)}" data-k="${k}">Show</button>${i.fix ? ` <button class="small at-hfix" data-t="${esc(r.table)}" data-k="${k}">Fix</button>` : ''}` : ''}
-        <span class="at-text">${esc(i.text)}</span></div>`;
+      const line = (i, k) => `<div class="at-item"><span class="tag c-problem">Problem</span><span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>
+        ${i.kind === 'screens' ? `<button class="small at-show" data-t="${esc(r.table)}" data-k="${k}">Show</button>` : ''}<span class="at-text">${esc(i.text)}</span></div>`;
       const next = shown.slice(pos + 1).find(y => atLive(y).status !== 'healthy');
-      detail = `<tr class="at-detail"><td></td><td colspan="4">${items.map(i => line(i, r.items.indexOf(i))).join('')}
+      detail = `<tr class="at-detail"><td></td><td colspan="8">${items.map(i => line(i, r.items.indexOf(i))).join('')}
         <div class="small muted" style="margin:8px 0 2px">What shows where and when${G.data && G.data.running ? ' (checking the media ...)' : ''}</div><div style="overflow-x:auto"><table class="at-views" data-t="${esc(r.table)}"><tr><td class="muted small">Loading ...</td></tr></table></div>
         <div class="at-lines" data-t="${esc(r.table)}"></div>
-        <div class="gu-nav">${x.menu || x.play || items.length ? '' : '<span class="gu-done">\u2713 Nothing left for this table.</span>'}${next ? `<button class="at-next" data-t="${esc(r.table)}" data-n="${esc(next.table)}">Next table to fix \u2192</button> <span class="small muted">${esc(next.table)}</span>` : '<span class="small muted">The last table to fix in this list.</span>'}</div></td></tr>`;
+        <div class="gu-nav">${next ? `<button class="at-next" data-t="${esc(r.table)}" data-n="${esc(next.table)}">Next</button>` : '<span class="small muted">The last table that needs something in this list.</span>'}</div></td></tr>`;
     }
+    const sp = prob(r, 'screens'), mp = prob(r, 'medialoop');
     return `<tr class="at-row" data-t="${esc(r.table)}"><td><button class="small at-open" data-t="${esc(r.table)}" title="Details">${open ? '\u25BE' : '\u25B8'}</button></td>
-      <td>${esc(r.table)}</td><td>${chip(x.status)}</td><td class="small">${esc(x.summary)}</td><td><button class="at-edit" data-t="${esc(r.table)}">Edit</button></td></tr>${detail}`;
-  }).join('') || `<tr><td colspan="5" class="muted">${live.length ? 'No table matches the filters.' : 'Not checked yet.'}</td></tr>`;
-  $('at-fix').disabled = !shown.some(r => atItems(r).some(i => i.kind === 'screens' && i.fix));
-  const copies = shown.flatMap(r => guOpenGaps(guRow(r.table)).filter(g => g.fix && g.fix.action === 'copy')).length;
-  $('at-copyall').disabled = !copies; $('at-copyall').textContent = `Copy everything that can be copied${copies ? ` (${copies})` : ''}`;
+      <td><input type="checkbox" class="at-sel" data-t="${esc(r.table)}" ${AT_SEL.has(r.table) ? 'checked' : ''}></td><td>${dot(x.status)}</td><td>${esc(r.table)}</td>
+      <td>${chip(sp, sp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(mp, mp > 1 ? 'problems' : 'problem', 'c-problem')}</td>
+      <td>${chip(x.menu, 'missing', 'c-missing')}</td><td>${chip(x.play, 'missing', 'c-missing')}</td><td><button class="at-edit" data-t="${esc(r.table)}">Edit</button></td></tr>${detail}`;
+  }).join('') || `<tr><td colspan="9" class="muted">${live.length ? 'No table matches the filters.' : 'Not checked yet.'}</td></tr>`;
+  $('at-rows').querySelectorAll('.at-sel').forEach(c => c.onchange = () => { c.checked ? AT_SEL.add(c.dataset.t) : AT_SEL.delete(c.dataset.t); atSelNote(); });
+  $('at-selpage').onchange = () => { shown.forEach(r => $('at-selpage').checked ? AT_SEL.add(r.table) : AT_SEL.delete(r.table)); drawAll(); };
+  $('at-selpage').checked = shown.length > 0 && shown.every(r => AT_SEL.has(r.table));
+  atSelNote();
   const row = t => AT.rows.find(r => r.table === t);
   $('at-rows').querySelectorAll('.at-open').forEach(b => b.onclick = () => { AT_OPEN.has(b.dataset.t) ? AT_OPEN.delete(b.dataset.t) : AT_OPEN.add(b.dataset.t); drawAll(); });
   $('at-rows').querySelectorAll('.at-edit').forEach(b => b.onclick = () => guard(async () => { showTab('table'); await pickTable(b.dataset.t); }));
   $('at-rows').querySelectorAll('.at-show').forEach(b => b.onclick = () => showProblem(row(b.dataset.t).items[Number(b.dataset.k)]));
-  $('at-rows').querySelectorAll('.at-hfix').forEach(b => b.onclick = () => fixHealth([row(b.dataset.t).items[Number(b.dataset.k)]]));
   $('at-rows').querySelectorAll('.at-next').forEach(b => b.onclick = () => {
     AT_OPEN.delete(b.dataset.t); AT_OPEN.add(b.dataset.n); drawAll();
     const tr = $('at-rows').querySelector(`.at-row[data-t="${CSS.escape(b.dataset.n)}"]`); if (tr) tr.scrollIntoView({block: 'start', behavior: 'smooth'}); });
@@ -2115,16 +2130,59 @@ async function atOne(t) {  // a table changed: its row, its media and its grid a
   await guOne(t);
   if (CUR_TAB === 'all') drawAll();
 }
+// ---------- Fix selected: every fix the app can make for the tables ticked, listed first for approval
+const AT_SEL = new Set((store.getItem('fitter-at-sel') || '').split('\n').filter(Boolean));
+function atSelNote() {
+  store.setItem('fitter-at-sel', [...AT_SEL].join('\n'));
+  const n = (AT ? AT.rows : []).filter(r => AT_SEL.has(r.table)).length;
+  $('at-fixsel').disabled = !n; $('at-selnote').textContent = n ? `${n} table(s) selected` : '';
+}
+function fxItems() {  // what Fix selected would do, one line each
+  const out = [];
+  let setup = false;
+  for (const r of (AT ? AT.rows : []).filter(r => AT_SEL.has(r.table))) {
+    r.items.filter(i => i.kind === 'screens' && i.fix).forEach(i => out.push({kind: 'screens', table: r.table, text: i.text, item: i}));
+    for (const g of guOpenGaps(guRow(r.table))) {
+      if (g.fix.action === 'copy') out.push({kind: 'gap', table: r.table, text: `${g.label}: ${guFixLabel(g.fix)}. ${g.text}`, fix: g.fix});
+      else if (g.fix.action === 'priority') out.push({kind: 'gap', table: r.table, text: `${g.label}: put MediaLoop first. ${g.text}`, fix: g.fix});
+      else if (g.fix.action === 'medialoop-setup') setup = true;
+    }
+  }
+  if (setup) out.unshift({kind: 'setup', table: 'All tables', text: 'Switch MediaLoop on in VPinballX.ini and rank it above Nixie (backed up first).'});
+  return out;
+}
+let FX = [];
+$('at-fixsel').onclick = () => {
+  FX = fxItems();
+  const tables = (AT ? AT.rows : []).filter(r => AT_SEL.has(r.table)).length;
+  $('fx-note').textContent = FX.length ? `For the ${tables} table(s) selected. Untick anything you do not want. Each file is backed up first, nothing is overwritten, and each table's Undo last change takes its change back. Media that no side has yet is not on this list: add it in the Editor.`
+    : 'Nothing the app can fix by itself for the tables selected. Missing media that no side has is added in the Editor.';
+  $('fx-list').innerHTML = FX.map((x, i) => `<label><input type="checkbox" class="fx-c" data-i="${i}" checked><span><b>${esc(x.table)}</b> ${esc(x.text)}</span></label>`).join('');
+  $('fx-go').disabled = !FX.length; $('fx-busy').textContent = ''; $('fx').style.display = 'flex';
+};
+$('fx-cancel').onclick = () => { $('fx').style.display = 'none'; };
+$('fx-go').onclick = () => guard(async () => {
+  const pick = [...document.querySelectorAll('.fx-c')].filter(c => c.checked).map(c => FX[Number(c.dataset.i)]);
+  if (!pick.length) { $('fx').style.display = 'none'; return; }
+  $('fx-go').disabled = true; $('fx-busy').textContent = 'Fixing ...';
+  const said = [];
+  try {
+    if (pick.some(x => x.kind === 'setup')) { const r = await api('/api/medialoop-setup'); showMediaLoop(r.medialoop); said.push(r.message); }
+    const hs = pick.filter(x => x.kind === 'screens').map(x => x.item);
+    if (hs.length) { const r = await api('/api/health-fix', {items: hs}); said.push(r.message); }
+    const gs = pick.filter(x => x.kind === 'gap').map(x => ({table: x.table, fix: x.fix}));
+    if (gs.length) { const r = await api('/api/guide-fix', {items: gs}); guMerge(r.rows); said.push(r.message); r.touched.forEach(t => mgOne(t)); }
+  } finally { $('fx').style.display = 'none'; }
+  banner(said.join(' '), 'ok');
+  await loadAll(true);
+});
+$('at-selall').onclick = () => { atShown().forEach(r => AT_SEL.add(r.table)); drawAll(); };
+$('at-selnone').onclick = () => { AT_SEL.clear(); drawAll(); };
 $('at-again').onclick = () => guard(() => loadAll(true));
 $('at-search').oninput = () => drawAll();
-$('at-fix').onclick = () => {
-  const items = atShown().flatMap(r => atItems(r).filter(i => i.kind === 'screens' && i.fix));
-  if (items.length && confirm(`Fix ${items.length} item(s)? Each file is backed up first, and Undo is under Setup.`)) fixHealth(items);
-};
-$('ed-media').onclick = () => { if (!SWT) { banner('Choose a table first.', 'warn'); return; } openMediaEditor(SWT, ''); };
 $('pp-show').checked = store.getItem('fitter-popper') === '1';
 $('vw-prio').checked = store.getItem('fitter-priorities') === '1';
-$('vw-prio').onchange = () => { store.setItem('fitter-priorities', $('vw-prio').checked ? '1' : ''); guard(loadViews); };
+$('vw-prio').onchange = () => { store.setItem('fitter-priorities', $('vw-prio').checked ? '1' : ''); drawEditor(); };
 $('pp-show').onchange = () => { store.setItem('fitter-popper', $('pp-show').checked ? '1' : ''); drawScreens(); };
 $('sw-refresh').onclick = () => guard(async () => {
   $('sw-refresh').disabled = true;
@@ -2185,7 +2243,7 @@ const showProblem = x => guard(async () => {
   const r = await api('/api/screens', {table: x.table}); HM = x;
   $('hm-title').textContent = x.table; $('hm-text').textContent = x.text;
   problemMap(x, r.state);
-  $('hm-fix').style.display = x.fix ? '' : 'none';
+  $('hm-fix').style.display = x.fix && CUR_TAB !== 'all' ? '' : 'none';  // Inspect only shows; fixes are made in the Editor or with Fix selected
   $('hm-dmd').style.display = (x.windows || []).includes('ScoreView') ? '' : 'none';
   $('hm').style.display = 'flex';
 });
@@ -2211,6 +2269,8 @@ const loadChanges = () => guard(async () => {
     || '<tr><td class="muted">Nothing to undo.</td></tr>';
   $('ch-rows').querySelectorAll('.cu').forEach(b => b.onclick = () => guard(async () => { const x = await api('/api/screens-undo', {table: b.dataset.t}); banner(x.message, 'ok'); await refresh(); loadChanges(); }));
 });
+['sw-box', 'lp-box', 'lr-box'].forEach(id => { const k = 'fitter-open-' + id, v = store.getItem(k); if (v !== null) $(id).open = v === '1';
+  $(id).addEventListener('toggle', () => store.setItem(k, $(id).open ? '1' : '0')); });
 $('nm-box').addEventListener('toggle', () => store.setItem('fitter-open-nm', $('nm-box').open ? '1' : ''));
 if (store.getItem('fitter-open-nm')) $('nm-box').open = true;
 // ---------- Media: every table's media on both sides, filtered by status and type
@@ -2274,7 +2334,7 @@ const guMenu = (r, front) => !r ? [] : (front || G.front) === 'popper' ? (r.know
 const guAll = (r, front) => r ? [...guMenu(r, front), ...r.play.gaps] : [];
 const guOpenGaps = (r, part) => !r ? [] : (part === 'menu' ? guMenu(r) : part === 'play' ? r.play.gaps : guAll(r)).filter(g => !g.fine);
 const guFixLabel = f => f.action === 'copy' ? 'Copy to ' + (f.to === 'popper' ? 'Popper' : '10.9') : f.action === 'media-editor' ? 'Edit media'
-  : f.action === 'editor' ? 'Open in Editor' : f.action === 'medialoop-setup' ? 'Set up MediaLoop' : '';
+  : f.action === 'editor' ? 'Open in Editor' : f.action === 'medialoop-setup' ? 'Set up MediaLoop' : f.action === 'priority' ? 'Put MediaLoop first' : '';
 function guMerge(rows) {
   if (!G.data) return;
   rows.forEach(n => { const i = G.data.rows.findIndex(r => r.table === n.table); if (i >= 0) G.data.rows[i] = n; else G.data.rows.push(n); });
@@ -2319,14 +2379,14 @@ function inspectViews(t, r) {
       if (g) used.add(key + '|' + g.id);
       const tag = g ? guChip(g) : i.tag ? `<span class="tag ${i.tag}">${{blank: 'Blank', default: 'Default media'}[i.tag]}</span>` : '';
       return `<div class="vw" title="${esc(g ? g.text : i.title)}">${otherRole ? `<span class="tag other">${esc(i.role)}</span> ` : ''}${tag} ${i.label ? `<span class="tag label">${esc(i.label)}</span> ` : ''}${esc(i.text)}`
-        + `${i.file ? `<div class="small muted">${esc(i.file)}</div>` : ''}${g ? `<div class="gu-cell">${guButtons(t, g)}</div>` : ''}</div>`;
+        + `${i.file ? `<div class="small muted">${esc(i.file)}</div>` : ''}</div>`;
     }).join('');
   };
   const head = `<tr><th></th>${list.map(s => `<th>${esc(s.roles.join(' + ') || 'Not used')}<div class="small muted">${esc(shortName(s.id))}</div></th>`).join('')}</tr>`;
   const body = keys.map(([key, label]) => `<tr class="${key === other ? 'gu-other' : ''}"><th>${label}</th>${list.map(s => `<td>${cell(s, key)}</td>`).join('')}</tr>`).join('');
   // gaps with no cell of their own: Popper's Loading video, a missing playfield preview, a screen not on a monitor
   const rest = keys.flatMap(([key, label]) => gapsOf(key).filter(g => !used.has(key + '|' + g.id)).map(g => ({key, label, g})));
-  const lines = rest.map(x => `<div class="at-item ${x.g.fine ? 'fine' : ''}"><span class="tag kind-medias">${esc(x.label)}: ${esc(x.g.label)}</span>${guChip(x.g)} ${guButtons(t, x.g)}<span class="at-text">${esc(x.g.text)}</span></div>`).join('');
+  const lines = rest.map(x => `<div class="at-item ${x.g.fine ? 'fine' : ''}"><span class="tag kind-medias">${esc(x.label)}: ${esc(x.g.label)}</span>${guChip(x.g)}<span class="at-text">${esc(x.g.text)}</span></div>`).join('');
   return {table: head + body, lines};
 }
 async function guFix(t, id) {
@@ -2343,18 +2403,6 @@ async function guFix(t, id) {
   }
 }
 const GU_KEY = {FullDMD: 'ScoreView', 'FullDMD (ScoreView)': 'ScoreView', 'Playfield preview': 'Playfield', 'Game Select': 'Wheel'};  // a gap's label -> the Media Editor's row
-async function guCopyAll() {
-  const items = atShown().flatMap(r => guOpenGaps(guRow(r.table)).filter(g => g.fix && g.fix.action === 'copy').map(g => ({table: r.table, fix: g.fix})));
-  const n = {}; items.forEach(x => { const k = `${x.fix.to === 'popper' ? 'into Popper' : 'into medias'}: ${x.fix.type}`; n[k] = (n[k] || 0) + 1; });
-  if (!items.length || !confirm(`Copy for ${new Set(items.map(x => x.table)).size} table(s)?\n${Object.entries(n).map(([k, v]) => `${k} ${v}`).join('\n')}\nNothing is overwritten. Each table's Undo last change takes its copy back.`)) return;
-  $('at-busy').textContent = 'Copying ...';
-  try {
-    const r = await api('/api/guide-fix', {items}); guMerge(r.rows); banner(r.message, 'ok');
-    r.touched.forEach(t => mgOne(t)); if (r.touched.length <= 15) for (const t of r.touched) await atOne(t); else await loadAll(true);
-  } finally { $('at-busy').textContent = ''; }
-  drawAll();
-}
-$('at-copyall').onclick = () => guard(guCopyAll);
 $('at-front').querySelectorAll('button[data-f]').forEach(b => b.onclick = () => { G.front = b.dataset.f; store.setItem('fitter-guide-front', G.front); drawAll(); });
 $('at-other').checked = store.getItem('fitter-at-other') === '1';
 $('at-other').onchange = () => { store.setItem('fitter-at-other', $('at-other').checked ? '1' : ''); drawAll(); };
@@ -2394,7 +2442,7 @@ function drawBlank() {
   $('at-blank').className = 'pill' + (BL ? ' on' : '');
   const rows = blRows();
   $('at-blank').textContent = `Blank screens${G.data && !G.data.running ? ` (${rows.length})` : ''}`;
-  $('at-blank-note').textContent = BL ? `Tables with a screen that shows nothing in ${G.front === 'popper' ? "Popper's menu" : "VPX's menu"} or while playing. Click a red or amber entry to fix it.` : '';
+  $('at-blank-note').textContent = BL ? `Tables with a screen that shows nothing in ${G.front === 'popper' ? "Popper's menu" : "VPX's menu"} or while playing. Click a red or amber entry to fix it in the Editor.` : '';
   if (!BL) return;
   const first = rows.find(r => r.views && (r.views.screens || []).length), cols = first ? first.views.screens : [];
   const menu = G.front === 'popper' ? 'Popper menu' : 'VPX menu';
@@ -2417,66 +2465,14 @@ function drawBlank() {
         return `<td class="${bad ? 'bl-bad' : ''}">${html}</td>`;
       }).join('');
     }).join('');
-    const open = BL_SEL && BL_SEL.t === gr.table;
     return `<tr><td class="bl-name"><a href="#" class="bl-open" data-t="${esc(gr.table)}">${esc(gr.table)}</a></td>${cells}</tr>`
-      + (open ? `<tr class="bl-fix"><td colspan="${1 + cols.length * 2}" id="bl-fix"></td></tr>` : '');
+
   }).join('') || `<tr><td colspan="${1 + cols.length * 2}" class="muted">${G.data && G.data.running ? 'Checking ...' : 'No table has a blank screen.'}</td></tr>`;
   $('bl-rows').querySelectorAll('.bl-it[data-t]').forEach(x => x.onclick = () => {
-    BL_SEL = {t: x.dataset.t, col: x.dataset.c, key: x.dataset.k, i: Number(x.dataset.i)}; BL_FILE = null; drawBlank(); });
+    const gr = guRow(x.dataset.t), sc = ((gr.views && gr.views.screens) || []).find(y => y.id === x.dataset.c), it = sc && sc[x.dataset.k][Number(x.dataset.i)];
+    guard(() => openMediaEditor(x.dataset.t, 'inspect', it ? blType(x.dataset.k, it) : '')); });
   $('bl-rows').querySelectorAll('.bl-open').forEach(a => a.onclick = e => { e.preventDefault(); BL = false; BL_SEL = null; AT_OPEN.add(a.dataset.t); drawAll();
     const tr = $('at-rows').querySelector(`.at-row[data-t="${CSS.escape(a.dataset.t)}"]`); if (tr) tr.scrollIntoView({block: 'start'}); });
-  if ($('bl-fix')) blDrawFix();
-}
-function blDrawFix() {
-  const gr = guRow(BL_SEL.t), sc = gr && ((gr.views && gr.views.screens) || []).find(x => x.id === BL_SEL.col), it = sc && sc[BL_SEL.key][BL_SEL.i];
-  if (!it) { $('bl-fix').innerHTML = ''; return; }
-  const key = BL_SEL.key, type = blType(key, it), targets = blTargets(gr, key, type);
-  const gaps = key === 'play' ? gr.play.gaps : guMenu(gr, key), g = guMatch(key, it, gaps);
-  const where = targets.map(x => x.side === 'popper' ? `Popper ${x.key === 'ScoreView' ? 'Menu' : x.key}` : `medias (${x.key})`).join(' and ');
-  const what = `${shortName(BL_SEL.col)}, ${key === 'play' ? 'while playing' : (G.front === 'popper' ? "in Popper's menu" : "in VPX's menu")}: ${it.label || it.role || 'screen'}`;
-  const copy = g && g.fix && g.fix.action === 'copy' ? `<button class="primary" id="bl-copy">${esc(guFixLabel(g.fix))}</button> <span class="small muted">${esc(g.text)}</span>` : (g ? `<span class="small muted">${esc(g.text)}</span>` : '');
-  $('bl-fix').innerHTML = `<div class="row" style="align-items:flex-start;gap:14px"><div><b>${esc(BL_SEL.t)}</b><div class="small">${esc(what)}</div>
-      <div class="row" style="margin-top:6px">${copy}</div>
-      ${targets.length ? `<div class="small muted">A file you add is saved in ${esc(where)}${key === 'play' ? ' (MediaLoop plays it)' : ''}.</div>` : '<div class="warn small">This screen has no media type a file can be saved as here: use the Media Editor.</div>'}
-      <div class="row" style="margin-top:6px"><button id="bl-me">Open in Media Editor</button>${g ? ` <button id="bl-ignore">Ignore</button>` : ''} <button id="bl-close">Close</button></div></div>
-    ${targets.length ? `<div><div class="bl-drop" id="bl-drop">Drag a picture, video or sound here<br><button id="bl-browse" style="margin-top:8px">Browse...</button></div>
-      <div class="bl-prev" id="bl-prev"></div><div class="row" id="bl-save-row" style="display:none"><label class="ck small"><input type="checkbox" id="bl-repl"> Replace a file already there (it is kept)</label>
-      <button class="primary" id="bl-save">Save</button></div></div>` : ''}</div>`;
-  $('bl-close').onclick = () => { BL_SEL = null; BL_FILE = null; drawBlank(); };
-  $('bl-me').onclick = () => openMediaEditor(BL_SEL.t, 'inspect', type);
-  if ($('bl-ignore')) $('bl-ignore').onclick = () => guard(async () => { guMerge((await api('/api/guide-fine', {table: BL_SEL.t, id: g.id, fine: true})).rows); BL_SEL = null; drawBlank(); drawAll(); });
-  if ($('bl-copy')) $('bl-copy').onclick = () => guard(async () => { await guFix(BL_SEL.t, g.id); BL_SEL = null; drawBlank(); });
-  if (!targets.length) return;
-  const drop = $('bl-drop');
-  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-  drop.ondragleave = () => drop.classList.remove('over');
-  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) blChosen({file: f, name: f.name}); };
-  $('bl-browse').onclick = () => guard(async () => { const r = await api('/api/media-browse', {table: BL_SEL.t}); if (r.path) blChosen({path: r.path, name: r.path.split(/[\\/]/).pop()}); });
-  $('bl-save').onclick = () => guard(() => blSave(targets));
-  if (BL_FILE) blChosen(BL_FILE);
-}
-function blChosen(x) {
-  BL_FILE = x;
-  const ext = (/\.[^.]+$/.exec(x.name) || [''])[0].toLowerCase(), url = x.file ? URL.createObjectURL(x.file) : meUrl(x.path);
-  const pic = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.apng', '.bmp'].includes(ext), vid = ['.mp4', '.m4v', '.webm', '.mov'].includes(ext), snd = ['.mp3', '.ogg', '.wav', '.flac', '.m4a'].includes(ext);
-  $('bl-prev').innerHTML = `<div class="small"><b>${esc(x.name)}</b>${x.file ? ` <span class="muted">${meSize(x.file.size)}</span>` : ''}</div>`
-    + (pic ? `<img alt="" src="${url}">` : vid ? `<video muted loop autoplay playsinline controls src="${url}"></video>` : snd ? `<audio controls src="${url}"></audio>` : '<div class="muted small">No preview for this kind of file.</div>');
-  $('bl-save-row').style.display = '';
-}
-async function blSave(targets) {
-  const t = BL_SEL.t, replace = $('bl-repl').checked;
-  $('bl-save').disabled = true;
-  try {
-    let r;
-    if (BL_FILE.file) {
-      const q = `table=${encodeURIComponent(t)}&name=${encodeURIComponent(BL_FILE.name)}&targets=${encodeURIComponent(JSON.stringify(targets))}&replace=${replace ? 1 : 0}`;
-      const res = await fetch('/api/media-upload?' + q, {method: 'POST', headers: {'X-Token': TOKEN, 'Content-Type': 'application/octet-stream'}, body: BL_FILE.file});
-      r = await res.json(); if (!res.ok) throw new Error(r.error || res.statusText);
-    } else r = await api('/api/media-place', {table: t, path: BL_FILE.path, targets, replace});
-    banner(r.message, 'ok'); BL_SEL = null; BL_FILE = null;
-    mgOne(t); await atOne(t);
-  } finally { if ($('bl-save')) $('bl-save').disabled = false; }
-  drawBlank();
 }
 $('at-blank').onclick = () => { BL = !BL; BL_SEL = null; store.setItem('fitter-at-blank', BL ? '1' : ''); drawBlank(); };
 BL = store.getItem('fitter-at-blank') === '1';
@@ -2527,44 +2523,64 @@ function meAsOptions(b, destSide) {
   const cur = ME_AS[b.key + ':' + destSide] || (opts.some(o => o.key === pair) ? pair : '');
   return {opts, cur};
 }
-function mePanel(b, side) {
-  const here = side === 'vpx', other = here ? 'popper' : 'vpx', files = here ? b.vpx_files : b.popper_files, sel = meSel(b, side), otherSel = meSel(b, other);
-  const head = here ? `<b>VPX 10.9</b> <span class="muted small">${b.vpx ? '(' + esc(b.vpx) + ')' : 'no 10.9 type for this folder'}</span>`
+function mePanel(b, side) {  // one side's box: its files (click to see one), Open folder, and a place to drop or browse a new file
+  const here = side === 'vpx', files = here ? b.vpx_files : b.popper_files, sel = meSel(b, side);
+  const type = here ? b.vpx : b.key, can = here ? !!b.vpx : b.target.ok;
+  const head = here ? `<b>VPX 10.9</b> <span class="muted small">${b.vpx ? 'medias\\(' + esc(b.vpx) + ')' : 'no 10.9 type for this folder'}</span>`
     : `<b>Popper</b> <span class="muted small">${esc(b.popper_folder)}</span>`;
   const rows = files.map(f => `<div class="me-file ${sel && sel.path === f.path ? 'sel' : ''}" data-p="${esc(f.path)}" data-b="${esc(b.key)}" data-s="${side}"><span class="nm">${esc(f.name)}</span><span class="muted small">${meSize(f.size)}</span></div>`).join('')
     || `<div class="muted small">${here && b.note ? esc(b.note) : 'none'}</div>`;
   const open = ME_OPEN[b.key + ':' + side];
   const view = open && files.some(f => f.path === open) ? `<div class="me-view" data-p="${esc(open)}" data-b="${esc(b.key)}" data-s="${side}"></div>` : '';
-  const a = meAsOptions(b, side);
-  const foot = `<div class="me-foot" data-b="${esc(b.key)}" data-s="${side}">${otherSel ? `Copy ${esc(otherSel.name)} here as:
-    <select class="me-as" data-b="${esc(b.key)}" data-s="${side}">${a.cur ? '' : '<option value="">Choose a type</option>'}${a.opts.map(o => `<option value="${esc(o.key)}" ${o.key === a.cur ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
-    <label class="ck small me-rw" style="display:none"><input type="checkbox" class="me-repl" data-b="${esc(b.key)}" data-s="${side}"> Replace</label>
-    <button class="primary me-do" data-b="${esc(b.key)}" data-s="${side}" disabled>Copy</button><span class="me-plan small muted"></span>`
-    : `<span class="muted small">Nothing on the ${here ? 'Popper' : '10.9'} side to copy here.</span>`}</div>`;
   const nothere = !here && !b.target.ok ? `<div class="warn small">${esc(b.target.reason)}</div>` : '';
-  return `<div class="me-panel" data-side="${side}"><div class="me-ph">${head} <button class="small me-folder" data-b="${esc(b.key)}" data-s="${side}">Open folder</button></div>${rows}${view}${nothere}${foot}</div>`;
+  const other = here ? (b.target.ok ? 'Popper' : '') : (b.vpx ? '10.9' : '');
+  const drop = can ? `<div class="me-dropz" data-b="${esc(b.key)}" data-s="${side}">Drag a file here to add it as ${here ? '(' + esc(type) + ')' : esc(b.popper_folder)}
+      <div><button class="small me-browse" data-b="${esc(b.key)}" data-s="${side}">Browse...</button>${other ? ` <label class="ck small"><input type="checkbox" class="me-both" data-b="${esc(b.key)}" data-s="${side}" ${(here ? b.popper_files : b.vpx_files).length ? '' : 'checked'}> also in ${other}</label>` : ''}</div>
+      <div class="me-newfile small"></div></div>` : '';
+  return `<div class="me-panel" data-side="${side}"><div class="me-ph">${head} <button class="small me-folder" data-b="${esc(b.key)}" data-s="${side}">Open folder</button></div>${rows}${view}${nothere}${drop}</div>`;
 }
-let ME_EDIT = '';  // the type whose row is open for editing
-function meCellHtml(files, b2s, side) {
-  if (!files.length && !b2s) return '<span class="tag blank">Missing</span>';
+function meDir(b, dest) {  // the copy between the boxes, one direction: the file selected on the other side, saved here as a type
+  const from = dest === 'vpx' ? 'popper' : 'vpx', f = meSel(b, from), a = meAsOptions(b, dest);
+  const can = dest === 'vpx' ? true : b.target.ok, arrow = dest === 'popper' ? 'Copy \u2192' : '\u2190 Copy';
+  if (!f || !can) return `<div class="me-foot" data-b="${esc(b.key)}" data-s="${dest}"><span class="muted small">${!can ? 'Popper cannot take a file for this table.' : `Nothing on the ${from === 'vpx' ? '10.9' : 'Popper'} side to copy ${dest === 'popper' ? 'right' : 'left'}.`}</span></div>`;
+  return `<div class="me-foot" data-b="${esc(b.key)}" data-s="${dest}"><span class="small">${esc(f.name)} as</span>
+    <select class="me-as" data-b="${esc(b.key)}" data-s="${dest}">${a.cur ? '' : '<option value="">Choose a type</option>'}${a.opts.map(o => `<option value="${esc(o.key)}" ${o.key === a.cur ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
+    <label class="ck small me-rw" style="display:none"><input type="checkbox" class="me-repl" data-b="${esc(b.key)}" data-s="${dest}"> Replace</label>
+    <button class="primary me-do" data-b="${esc(b.key)}" data-s="${dest}" data-arrow="${arrow}" disabled>${arrow}</button><span class="me-plan small muted"></span></div>`;
+}
+let ME_EDIT = '', ME_SCROLL_TO = false, ED_VIEWS = null;
+const ME_ROLE = {Playfield: 'Playfield', Backglass: 'Backglass', FullDMD: 'ScoreView', Topper: 'Topper', DMD: 'DMD', Other1: 'Other1', Other2: 'Other2'};
+function meScreens(key) {  // from What Shows Where & When: the monitor a type is on, what draws it while playing, and whether Popper shows its default
+  const out = {monitor: '', play: [], popDefault: false};
+  for (const sc of (ED_VIEWS && ED_VIEWS.screens) || []) {
+    for (const it of sc.play || []) if (it.label !== 'Popper, kept on' && ME_ROLE[it.role] === key) { out.play.push(it); out.monitor = sc.id; }
+    for (const it of sc.popper || []) if ((it.label === 'Wheel' ? 'Wheel' : ME_ROLE[it.role]) === key) { if (it.tag === 'default') out.popDefault = true; if (!out.monitor) out.monitor = sc.id; }
+    if (!out.monitor && sc.roles.some(r => ME_ROLE[r] === key)) out.monitor = sc.id;
+  }
+  return out;
+}
+function meCellHtml(files, b2s, def) {
   const own = files.filter(f => f.from !== 'b2s');
+  if (!own.length && !b2s) return def ? '<span class="warn">&lt;popper default&gt;</span>' : '<span class="err">&lt;blank&gt;</span>';
   return (own.length ? esc(own[0].name) + (own.length > 1 ? ` <span class="muted small">+${own.length - 1} more</span>` : '') : '')
-    + (b2s ? `${own.length ? ' ' : ''}<span class="tag other">B2S</span>${own.length ? '' : ' <span class="muted small">the .directb2s backglass</span>'}` : '');
+    + (b2s ? `${own.length ? ' ' : ''}<span class="tag other">B2S</span>${own.length ? '' : ' <span class="muted small">.directb2s backglass</span>'}` : '');
 }
 function drawEditor() {
   if (!ME) { $('me-blocks').innerHTML = ''; return; }
-  $('me-undo').disabled = !ME.undo; $('me-launch').disabled = !SWT;
-  $('me-undo-what').textContent = ME.undo ? 'Last change: ' + ME.undo : '';
+  const prio = $('vw-prio').checked;
   const rows = ME.blocks.map(b => {
-    const [cls, label0] = meState[b.state], label = !b.vpx && b.state === 'both' ? 'has files' : label0, open = ME_EDIT === b.key;
-    const vpx = b.vpx ? meCellHtml(b.vpx_files, b.b2s, 'vpx') : '<span class="muted small">Popper only</span>';
-    const pop = meCellHtml(b.popper_files, false, 'popper');
-    const main = `<tr class="me-row ${open ? 'open' : ''}" data-k="${esc(b.key)}"><th>${esc(b.key)}<div class="small muted">${b.vpx ? `10.9 (${esc(b.vpx)}) \u2194 ${esc(b.popper)}` : esc(b.popper)}</div></th>
-      <td>${vpx}</td><td>${pop}</td><td><span class="tag at-${cls}">${label}</span></td><td><button class="me-edit ${open ? 'primary' : ''}" data-k="${esc(b.key)}">${open ? 'Close' : 'Edit'}</button></td></tr>`;
-    return main + (open ? `<tr class="me-edit-row"><td colspan="5"><div class="me-block" data-k="${esc(b.key)}"><div class="me-panels">${mePanel(b, 'vpx')}${mePanel(b, 'popper')}</div></div></td></tr>` : '');
+    const open = ME_EDIT === b.key, sc = meScreens(b.key);
+    const vpx = b.vpx ? meCellHtml(b.vpx_files, b.b2s, false) : '<span class="muted small">Popper only</span>';
+    const pop = meCellHtml(b.popper_files, false, sc.popDefault);
+    const play = !['Playfield', 'Backglass', 'ScoreView', 'Topper'].includes(b.key) ? '<span class="muted small">-</span>'
+      : sc.play.length ? sc.play.map(it => `<div>${it.tag === 'blank' ? '<span class="err">&lt;blank&gt;</span>' : esc(it.text)}${it.file ? `<div class="small muted">${esc(it.file)}</div>` : ''}${prio && it.priority ? `<div class="small muted">${esc(it.priority)}</div>` : ''}</div>`).join('')
+      : '<span class="muted small">not on a monitor</span>';
+    const main = `<tr class="me-row ${open ? 'open' : ''}" data-k="${esc(b.key)}"><th>${esc(b.key)}<div class="small muted">${sc.monitor ? esc(shortName(sc.monitor)) : ''}</div></th>
+      <td>${vpx}</td><td>${pop}</td><td>${play}</td><td><button class="me-edit ${open ? 'primary' : ''}" data-k="${esc(b.key)}">${open ? 'Close' : 'Edit'}</button></td></tr>`;
+    return main + (open ? `<tr class="me-edit-row"><td colspan="5"><div class="me-block" data-k="${esc(b.key)}"><div class="me-three">${mePanel(b, 'vpx')}<div class="me-dirs">${meDir(b, 'popper')}${meDir(b, 'vpx')}</div>${mePanel(b, 'popper')}</div></div></td></tr>` : '');
   }).join('');
-  $('me-blocks').innerHTML = `<div class="card"><div class="small muted" style="margin:0 0 8px">${ME.known ? `Popper calls this table <b>${esc(ME.game)}</b>.` : '<span class="warn">Popper has no entry for this table\'s .vpx, so nothing can be copied into Popper for it.</span>'} <b>Edit</b> opens a type: see each file, and copy between the two sides.</div>
-    <table id="me-grid" class="at-views" style="width:100%"><thead><tr><th>Type</th><th>VPX 10.9 <span class="small muted">medias</span></th><th>Popper <span class="small muted">POPMedia</span></th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  $('me-blocks').innerHTML = `<div class="small muted" style="margin:6px 0">${ME.known ? `Popper calls this table <b>${esc(ME.game)}</b>.` : '<span class="warn">Popper has no entry for this table\'s .vpx, so nothing can be saved in Popper for it.</span>'}</div>
+    <table id="me-grid" class="at-views" style="width:100%"><thead><tr><th>Type</th><th>VPX 10.9 <span class="small muted">medias</span></th><th>Popper <span class="small muted">POPMedia</span></th><th>Playing</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
   const root = $('me-blocks');
   root.querySelectorAll('.me-edit').forEach(b => b.onclick = () => { ME_EDIT = ME_EDIT === b.dataset.k ? '' : b.dataset.k; drawEditor(); });
   root.querySelectorAll('.me-file').forEach(d => d.onclick = () => {
@@ -2573,12 +2589,41 @@ function drawEditor() {
   root.querySelectorAll('.me-repl').forEach(c => c.onchange = () => { ME_REPL[c.dataset.b + ':' + c.dataset.s] = c.checked; mePlan([[c.dataset.b, c.dataset.s]]); });
   root.querySelectorAll('.me-do').forEach(btn => btn.onclick = () => meCopy(btn.dataset.b, btn.dataset.s));
   root.querySelectorAll('.me-folder').forEach(btn => btn.onclick = () => guard(async () => { const r = await api('/api/media-open', {table: SWT, side: btn.dataset.s, key: btn.dataset.b}); banner(r.message, 'ok'); }));
+  root.querySelectorAll('.me-dropz').forEach(z => {
+    z.ondragover = e => { e.preventDefault(); z.classList.add('over'); };
+    z.ondragleave = () => z.classList.remove('over');
+    z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) meAdd(z.dataset.b, z.dataset.s, {file: f, name: f.name}); };
+  });
+  root.querySelectorAll('.me-browse').forEach(btn => btn.onclick = () => guard(async () => {
+    const r = await api('/api/media-browse', {table: SWT}); if (r.path) meAdd(btn.dataset.b, btn.dataset.s, {path: r.path, name: r.path.split(/[\\/]/).pop()}); }));
   root.querySelectorAll('.me-view').forEach(v => meShow(v));
   if (ME_EDIT) mePlan([[ME_EDIT, 'vpx'], [ME_EDIT, 'popper']]);
   const opened = root.querySelector('.me-edit-row');
   if (opened && ME_SCROLL_TO) { opened.previousElementSibling.scrollIntoView({block: 'start', behavior: 'smooth'}); ME_SCROLL_TO = false; }
 }
-let ME_SCROLL_TO = false;
+function meAdd(k, side, x) {  // a dropped or browsed file: shown, then Save (in this box, and the other side too when ticked)
+  const box = $('me-blocks').querySelector(`.me-dropz[data-b="${CSS.escape(k)}"][data-s="${side}"] .me-newfile`);
+  if (!box) return;
+  const ext = (/\.[^.]+$/.exec(x.name) || [''])[0].toLowerCase(), url = x.file ? URL.createObjectURL(x.file) : meUrl(x.path);
+  const pic = ME_PLAYS.image.includes(ext), vid = ME_PLAYS.video.includes(ext), snd = ME_PLAYS.audio.includes(ext);
+  box.innerHTML = `<div><b>${esc(x.name)}</b>${x.file ? ` ${meSize(x.file.size)}` : ''}</div><div class="bl-prev">${pic ? `<img alt="" src="${url}">` : vid ? `<video muted loop autoplay playsinline controls src="${url}"></video>` : snd ? `<audio controls src="${url}"></audio>` : ''}</div>
+    <label class="ck small"><input type="checkbox" class="me-addrepl"> Replace a file already there (it is kept)</label> <button class="primary small me-addsave">Save</button>`;
+  box.querySelector('.me-addsave').onclick = () => guard(async () => {
+    const b = ME.blocks.find(y => y.key === k), both = box.parentNode.querySelector('.me-both'), replace = box.querySelector('.me-addrepl').checked;
+    const targets = [{side, key: side === 'vpx' ? b.vpx : b.key}];
+    if (both && both.checked) targets.push(side === 'vpx' ? {side: 'popper', key: b.key} : {side: 'vpx', key: b.vpx});
+    let r;
+    if (x.file) {
+      const q = `table=${encodeURIComponent(SWT)}&name=${encodeURIComponent(x.name)}&targets=${encodeURIComponent(JSON.stringify(targets))}&replace=${replace ? 1 : 0}`;
+      const res = await fetch('/api/media-upload?' + q, {method: 'POST', headers: {'X-Token': TOKEN, 'Content-Type': 'application/octet-stream'}, body: x.file});
+      r = await res.json(); if (!res.ok) throw new Error(r.error || res.statusText);
+    } else r = await api('/api/media-place', {table: SWT, path: x.path, targets, replace});
+    banner(r.message, 'ok'); await meChanged();
+  });
+}
+async function meChanged() {  // after a copy or a new file: the grid, Undo, and the table's rows elsewhere
+  await loadViews(); drawEditorHead(); mgOne(SWT); atOne(SWT);
+}
 function meShow(v) {  // the file shown big: a picture, a video or a sound the browser plays; a still frame of one it cannot
   const b = ME.blocks.find(x => x.key === v.dataset.b), f = (v.dataset.s === 'vpx' ? b.vpx_files : b.popper_files).find(x => x.path === v.dataset.p);
   if (!f) return;
@@ -2614,7 +2659,7 @@ async function mePlan(pairs) {  // what each panel's Copy would do: its target n
     if (!foot || !p) continue;
     const repl = !!ME_REPL[it.id], btn = foot.querySelector('.me-do'), rw = foot.querySelector('.me-rw'), note = foot.querySelector('.me-plan');
     rw.style.display = p.ok && p.exists ? '' : 'none'; foot.querySelector('.me-repl').checked = repl && p.exists;
-    btn.disabled = !p.ok || (p.exists && !repl); btn.textContent = p.exists && repl ? 'Replace' : 'Copy';
+    btn.disabled = !p.ok || (p.exists && !repl); btn.textContent = p.exists && repl ? btn.dataset.arrow.replace('Copy', 'Replace') : btn.dataset.arrow;
     note.className = 'me-plan small ' + (p.ok ? (p.exists && !repl ? 'warn' : 'muted') : 'warn');
     note.textContent = !p.ok ? p.error : p.exists ? (repl ? `Replaces ${p.dest}; the old file is kept and Undo puts it back.` : `${p.dest} is already there: tick Replace to swap it.`) : `Will be saved as ${p.dest}.`;
   }
@@ -2625,40 +2670,18 @@ async function meCopy(k, s) {
   ME_BUSY = true;
   try {
     const r = await api('/api/media-copy2', {table: SWT, file: f.path, to_side: s, to_key: as, replace: !!ME_REPL[k + ':' + s]});
-    banner(r.message, 'ok'); delete ME_REPL[k + ':' + s]; ME = r; drawEditor(); mgOne(SWT); atOne(SWT);
+    banner(r.message, 'ok'); delete ME_REPL[k + ':' + s]; await meChanged();
   } catch (e) { banner(e.message, 'err'); } finally { ME_BUSY = false; }
 }
-async function loadMediaEditor() {
-  if (!SWT) { ME = null; drawEditor(); return; }
-  const table = SWT; ME = null; drawEditor(); $('me-blocks').innerHTML = '<div class="muted">Reading the table ...</div>';
-  const r = await api('/api/media-table', {table}); if (table !== SWT) return;
-  ME = r; drawEditor();
+async function loadMediaEditor() { await loadViews(); }
+let ED_FROM = '', ED_SCROLL = 0;
+async function openMediaEditor(t, from, key) {  // the Editor's media, at one type (from Inspect or the Media tab: the back button brings it back as it was)
+  ED_SCROLL = window.scrollY; ED_FROM = from || ''; ME_EDIT = key || ''; ME_SCROLL_TO = !!key;
+  showTab('table'); await pickTable(t); drawEditorHead();
 }
-function drawMediaEditorHead() {
-  $('me-table').classList.toggle('empty', !SWT); $('me-table').value = SWT || '';
-  $('me-none').style.visibility = SWT ? '' : 'hidden'; $('me-back').style.display = ME_FROM ? '' : 'none'; $('me-back').textContent = '\u2190 ' + (ME_FROM === 'inspect' ? 'Inspect' : 'Media');
-  $('me-undo').disabled = !(ME && ME.undo); $('me-launch').disabled = !SWT; $('me-refresh').disabled = !SWT;
-}
-async function pickMediaEditorTable(t) {
-  SWT = t; hideTableHealth(); store.setItem('fitter-swap-table', t); drawMediaEditorHead(); await loadMediaEditor();
-}
-async function openMediaEditor(t, from, key) {  // from Inspect or the Media tab (the back button brings it back as it was); key: the type to open
-  ME_SCROLL = window.scrollY; if (SWT !== t) ME = null; SWT = t; store.setItem('fitter-swap-table', t); ME_EDIT = key || ''; ME_SCROLL_TO = !!key;
-  showTab('mediaedit'); ME_FROM = from || ''; drawMediaEditorHead(); if (ME && ME.table === t) drawEditor();
-}
-async function startMediaEditor() {
-  if (!ME_TABLES) { const r = await api('/api/screens', {}); ME_TABLES = r.tables; }
-  picker($('me-table'), ME_TABLES.map(t => ({v: t, t: t})), SWT, t => guard(() => pickMediaEditorTable(t)));
-  drawMediaEditorHead();
-  if (!SWT) { ME = null; drawEditor(); } else if (!ME || ME.table !== SWT) await loadMediaEditor();
-}
-$('me-none').onclick = () => { SWT = ''; SW = null; ME = null; ME_FROM = ''; store.setItem('fitter-swap-table', ''); drawMediaEditorHead(); drawEditor(); $('me-blocks').innerHTML = ''; };
-$('me-refresh').onclick = () => guard(loadMediaEditor);
-$('me-undo').onclick = () => guard(async () => { const r = await api('/api/screens-undo', {table: SWT}); banner(r.message, 'ok'); await loadMediaEditor(); mgOne(SWT); atOne(SWT); });
-$('me-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
-$('me-back').onclick = () => { const to = ME_FROM === 'inspect' ? 'all' : 'media'; ME_FROM = ''; showTab(to); setTimeout(() => window.scrollTo(0, ME_SCROLL), 50); };
+$('ed-back').onclick = () => { const to = ED_FROM === 'media' ? 'media' : 'all'; ED_FROM = ''; showTab(to); setTimeout(() => window.scrollTo(0, ED_SCROLL), 50); };
 // Inspect first (what needs fixing anywhere), then the Editor (everything about one table, and where it is changed)
-const TABS = {all: ['tab-all'], table: ['tab-pick', 'tab-table'], media: ['tab-media'], mediaedit: ['tab-mpick', 'tab-mediaedit'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
+const TABS = {all: ['tab-all'], table: ['tab-pick', 'tab-table'], media: ['tab-media'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
 let CUR_TAB = '';
 function showTab(t) {
   if (!TABS[t]) t = 'dmd';
@@ -2668,11 +2691,11 @@ function showTab(t) {
   if (t === 'table') { drawEditorHead(); loadScreens(); }
   if (t === 'all') { loadAll(AT_DIRTY); AT_DIRTY = false; }
   if (t === 'media') guard(() => loadMediaGrid(false));
-  if (t === 'mediaedit') guard(startMediaEditor);
   if (t === 'setup') loadChanges();
 }
 
 function drawEditorHead() {
+  $('ed-back').style.display = ED_FROM ? '' : 'none'; $('ed-back').textContent = '\u2190 ' + (ED_FROM === 'media' ? 'Media' : 'Inspect');
   $('sw-table').classList.toggle('empty', !SWT);
   $('sw-none').style.visibility = SWT ? '' : 'hidden';
   $('ed-undo').disabled = !(SW && SW.undo); $('ed-launch').disabled = !SWT;
@@ -2683,7 +2706,7 @@ function drawEditorHead() {
 $('ed-undo').onclick = () => guard(async () => { await screensFor('/api/screens-undo', {table: SWT}); await loadLoop(); });
 $('ed-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
 Object.keys(TABS).forEach(k => $('bar-' + k).onclick = () => showTab(k));
-showTab(['all', 'table', 'media', 'mediaedit', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
+showTab(['all', 'table', 'media', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
 $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));
 $('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
 $('sw-undo').onclick = () => guard(() => screensFor('/api/screens-undo', {table: SWT}));

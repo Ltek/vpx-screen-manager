@@ -276,6 +276,23 @@ def apply(tables: Path, folder: Path, want: dict[str, Any], root: str = "") -> s
     return f"{folder.name}: MediaLoop's media saved in {ini.name}" + (f"; {'; '.join(said)}" if said else "") + "."
 
 
+def raise_priority(tables: Path, folder: Path, window: str, root: str = "") -> str:
+    """Put MediaLoop first on one window of this table (its ``.ini``, backed up, undone by Undo), so the files it has play there."""
+    if window not in WINDOWS:
+        raise ValueError("Choose a window.")
+    if ml.vpx_running():
+        raise ValueError("Close Visual Pinball X first: it writes the table's settings when it quits.")
+    ini = _ini(folder)
+    settings = _settings(tables, folder, root)
+    top = max((r for _, r in _rivals(tables, folder, window, settings)), default=-1)
+    raise_to = max(top + 1, health._rank(settings, window, "medialoop"))
+    was = ini_file.snapshot([ini])
+    screens.backup(ini, datetime.now().strftime("%Y%m%d-%H%M%S"))
+    ini_file.edit(ini, {window: {"Priority.MediaLoop": str(raise_to)}})
+    ini_file.record(folder, f"MediaLoop put first on the {health.WINDOW_SHOWN[window]}", was)
+    return f"{folder.name}: MediaLoop is put first on the {health.WINDOW_SHOWN[window]} ({raise_to}) in {ini.name}."
+
+
 def self_test() -> None:
     import tempfile
 
@@ -365,7 +382,28 @@ def self_test() -> None:
         apply(tables, folder, {"Backglass": {"mode": "default"}, "ScoreView": {"mode": "none"}})
         text = (folder / "Black Knight.ini").read_text(encoding="utf-8")
         assert "Backglass =" not in text and "ScoreView = none" in text and "Backglass.Seconds" not in text, text
+    _raise_test()
     print("fitter_loop self-test passed")
+
+
+
+def _raise_test() -> None:
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td) / "VPX"
+        tables, pref = root / "Tables", root / "Settings" / "10.9"
+        pref.mkdir(parents=True)
+        (root / "VPinballX_BGFX64.exe").write_bytes(b"x")
+        (pref / "VPinballX.ini").write_text("[Backglass]\nBackglassOutput = 1\nPriority.B2S = 20\nPriority.MediaLoop = 10\n", encoding="utf-8")
+        folder = tables / "T"
+        folder.mkdir(parents=True)
+        (folder / "T.vpx").write_bytes(b"x")
+        (folder / "T.directb2s").write_bytes(b"<DirectB2SData></DirectB2SData>")
+        msg = raise_priority(tables, folder, "Backglass", str(root))
+        assert "(21)" in msg and "Priority.MediaLoop = 21" in (folder / "T.ini").read_text(), (msg, (folder / "T.ini").read_text())
+        ini_file.undo(folder)
+        assert "Priority.MediaLoop" not in ((folder / "T.ini").read_text() if (folder / "T.ini").exists() else "")
 
 
 if __name__ == "__main__":

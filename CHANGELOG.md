@@ -1,5 +1,29 @@
 # Changelog
 
+## v2027.01.01.78
+
+- **Inspect only shows; the Editor fixes.**
+  - Status is a colored dot (red a problem, yellow something missing, green fine), and the What column is now one
+    column each for **Screens / Layout**, **MediaLoop**, your front end's **menu** and **Playing**, with red
+    "problem" and yellow "missing" chips.
+  - The What Shows Where & When grid has no fix or copy buttons, and **Next table to fix** is now **Next**.
+  - **Blank screens**: clicking a blank entry opens the table in the Editor at that type.
+  - **Fix selected**: tick tables (**Select all shown** / **Select none**), then **Fix selected** lists every fix the
+    app can make for them (screen fixes, copies from the side that has a file, MediaLoop put first where it has the
+    file, switching MediaLoop on). Untick what you do not want, then **Fix these**. It replaces **Fix all shown** and
+    **Copy everything that can be copied**.
+- **The Editor and the Media Editor are one page.** The Media Editor tab is gone.
+  - The Editor's **Media** grid replaces What Shows Where & When and the Media card: a row per type with its monitor,
+    the 10.9 file, the Popper file (or \<popper default\>), and what draws it while **Playing**; **Show priorities**
+    adds each plugin's priority. The "one side only" chips are gone.
+  - **Edit** opens a type with the 10.9 box on the left, the Popper box on the right, and **Copy →** / **← Copy**
+    (each with its **as** type and **Replace**) between them. Each box takes a dropped file or **Browse…**, with
+    **also in Popper / also in 10.9**.
+  - **Screen Layout & Swapper**, **MediaLoop** and **Last run** open and close (remembered); Last run starts closed.
+  - **← Inspect** / **← Media** goes back when you came from there.
+- **MediaLoop in the Editor**: the window tick reads **Allow MediaLoop on the … window**, since ticked only means it
+  is not switched off there; the line under it says whether it plays.
+
 ## v2027.01.01.77
 
 - **Inspect, Blank screens** (one click): only the tables with a screen that shows nothing, one row each, with a
