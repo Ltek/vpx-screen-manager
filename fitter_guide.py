@@ -161,6 +161,10 @@ def check(tables: Path, root: str, pinup: Path | None, marks: dict[str, list[str
         except (OSError, ValueError):
             row["play"] = {"checked": 0, "gaps": []}
         row["advice"] = _kept(db, stem) if known else []
+        try:  # what each monitor shows in the menus and while playing, for the Blank screens grid
+            row["views"] = views.views(tables, folder, root, pinup)
+        except Exception:  # noqa: BLE001 - a table whose files cannot be read still gets its gaps
+            row["views"] = {"popper": False, "screens": []}
         fine = set(marks.get(folder.name, []))
         for part in ("popper_menu", "vpx_menu", "play"):
             for g in row[part]["gaps"]:
@@ -224,6 +228,7 @@ def self_test() -> None:
         rows = {r["table"]: r for r in check(tables, str(root), pinup, {})}
         assert not rows["Full"]["popper_menu"]["gaps"] and rows["Full"]["popper_menu"]["checked"] == 4, rows["Full"]["popper_menu"]
         assert not rows["Full"]["vpx_menu"]["gaps"] and not rows["Full"]["play"]["gaps"], rows["Full"]
+        assert "screens" in rows["Full"]["views"], rows["Full"]["views"]
         half = {g["id"]: g for g in rows["Half"]["popper_menu"]["gaps"]}
         assert set(half) == {"popper:Backglass", "popper:FullDMD", "popper:Loading"}, half  # Wheel is there; Other1 is switched off
         assert half["popper:Backglass"]["fix"] == _copy("popper", "Backglass") and half["popper:Backglass"]["state"] == "none", half

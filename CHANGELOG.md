@@ -1,5 +1,18 @@
 # Changelog
 
+## v2027.01.01.77
+
+- **Inspect, Blank screens** (one click): only the tables with a screen that shows nothing, one row each, with a
+  **Menu** (your front end's) and a **Playing** column for every monitor. Each entry says what the screen shows, or
+  **\<blank\>**, **\<popper default\>** (Popper's stand-in counts as blank) or **\<live DMD only\>**; a table Popper
+  does not list says so instead of its Popper menu.
+- Click a blank entry to fix it right there: **Copy to Popper** / **Copy to 10.9** when the other side has the file,
+  or drag a file onto the box, or **Browse…** (Windows' own dialog, starting in the table's `medias` folder, made if
+  missing), with a preview before **Save**. Playing media is saved in `medias` (MediaLoop plays it); menu media in
+  both Popper and `medias`. Nothing is overwritten unless **Replace** is ticked (the old file is kept), and Undo takes it
+  back.
+- A Popper screen kept on during play is named in the Playing column, with the advice to turn it off in Popper.
+
 ## v2027.01.01.76
 
 - **Inspect and the Guide are one page.** The Guide tab is gone; its steps live in Inspect:

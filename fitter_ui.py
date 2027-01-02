@@ -318,6 +318,28 @@ def export_zip(st: State, names: list[str] | None = None) -> tuple[str, bytes]:
     return f"dmd-fitter-results-{datetime.now().strftime('%Y%m%d-%H%M')}.zip", buf.getvalue()
 
 
+def _targets(raw: Any) -> list[tuple[str, str]]:
+    out = []
+    for t in list(raw or [])[:4]:
+        if isinstance(t, dict) and t.get("side") in ("vpx", "popper") and str(t.get("key") or ""):
+            out.append((str(t["side"]), str(t["key"])))
+    return out
+
+
+def browse_file(start: Path) -> str:
+    """Windows' own Open dialog, starting in ``start``; the file chosen, or "" when cancelled."""
+    if os.name != "nt":
+        raise ValueError("Browse works on Windows only: drag the file onto the box instead.")
+    script = ("Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; "
+              "$d.InitialDirectory = $env:SM_START; $d.Title = 'Choose the media file'; "
+              "$d.Filter = 'Pictures, videos and sounds|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.apng;*.bmp;*.mp4;*.m4v;*.webm;*.mov;*.mkv;*.avi;*.f4v;*.flv;*.wmv;*.mpg;*.mp3;*.ogg;*.wav;*.flac;*.m4a;*.wma|All files|*.*'; "
+              "$f = New-Object System.Windows.Forms.Form; $f.TopMost = $true; "
+              "if ($d.ShowDialog($f) -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; Write-Output $d.FileName }")
+    res = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", script], capture_output=True, timeout=600,
+                         env={**os.environ, "SM_START": str(start)}, creationflags=0x08000000, check=False)
+    return res.stdout.decode("utf-8", errors="replace").strip()
+
+
 POSTER_DIR = "media-poster"  # in the preview folder: still frames of videos the browser cannot play
 
 
@@ -653,6 +675,22 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
             threading.Thread(target=work_guide, daemon=True).start()
         with st.lock:
             return {**st.guide, "popper_ok": bool(pinup), "popper": str(pinup or "")}
+    if path in ("/api/media-browse", "/api/media-place"):  # Blank screens: a file picked in Windows' own dialog, saved as a screen's media
+        tables = Path(a.tables)
+        name = str(body.get("table") or "")
+        folder = tables / name
+        if not name or folder.parent != tables or not folder.is_dir():
+            raise ValueError("Choose a table.")
+        if path == "/api/media-browse":
+            start = media._child(folder, "medias") or folder / "medias"
+            start.mkdir(exist_ok=True)
+            return {"path": browse_file(start)}
+        src = Path(str(body.get("path") or ""))
+        if not src.is_file():
+            raise ValueError("That file is not there any more.")
+        pinup = media.find_popper(tables, getattr(a, "popper_dir", "") or "")
+        made = media.place(folder, media.Popper(pinup), src, _targets(body.get("targets")), bool(body.get("replace")))
+        return {"message": "Saved as " + ", ".join(f"{p.parent.name}\\{p.name}" for p in made) + "."}
     if path in ("/api/media-table", "/api/media-plan", "/api/media-copy2", "/api/media-open"):  # the Media Editor: one table, both sides
         tables = Path(a.tables)
         name = str(body.get("table") or "")
@@ -874,6 +912,50 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
     raise ValueError(f"Unknown action {path}.")
 
 
+UPLOAD_MAX = 4 * 1024 ** 3  # a dropped file may be a long video, but not more than this
+
+
+def upload(st: State, req: BaseHTTPRequestHandler) -> dict[str, Any]:
+    """Save a dropped file (the request body) into the table's backup folder, then as the screen's media; the copy is removed after."""
+    from urllib.parse import parse_qs
+
+    q = parse_qs(urlparse(req.path).query)
+    tables = Path(st.a.tables)
+    name = (q.get("table") or [""])[0]
+    folder = tables / name
+    if not name or folder.parent != tables or not folder.is_dir():
+        raise ValueError("Choose a table.")
+    fname = Path((q.get("name") or [""])[0]).name
+    if not fname or media._extensions("Backglass").isdisjoint({Path(fname).suffix.casefold()}) and Path(fname).suffix.casefold() not in media.AUDIO:
+        raise ValueError("Drop a picture, a video or a sound file.")
+    size = int(req.headers.get("Content-Length") or 0)
+    if size <= 0 or size > UPLOAD_MAX:
+        raise ValueError("That file is empty or too large.")
+    try:
+        targets = _targets(json.loads((q.get("targets") or ["[]"])[0]))
+    except ValueError:
+        targets = []
+    tmp_dir = folder / ini_file.BACKUP_DIR / "dropped"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    tmp = tmp_dir / fname
+    left = size
+    with tmp.open("wb") as f:
+        while left > 0:
+            chunk = req.rfile.read(min(1024 * 1024, left))
+            if not chunk:
+                break
+            f.write(chunk)
+            left -= len(chunk)
+    try:
+        if left:
+            raise ValueError("The file did not arrive whole: try again.")
+        pinup = media.find_popper(tables, getattr(st.a, "popper_dir", "") or "")
+        made = media.place(folder, media.Popper(pinup), tmp, targets, (q.get("replace") or [""])[0] == "1")
+    finally:
+        tmp.unlink(missing_ok=True)
+    return {"message": "Saved as " + ", ".join(f"{p.parent.name}\\{p.name}" for p in made) + "."}
+
+
 def make_handler(st: State, page: str) -> type[BaseHTTPRequestHandler]:
     prev_dir = core.HERE / "dmd-fitter-preview"
 
@@ -969,6 +1051,15 @@ def make_handler(st: State, page: str) -> type[BaseHTTPRequestHandler]:
             if not secrets.compare_digest(self.headers.get("X-Token", ""), st.token):
                 self._send(403, b'{"error": "bad token"}', "application/json")
                 return
+            if urlparse(self.path).path == "/api/media-upload":  # a file dropped on a blank screen: the bytes, then where it goes
+                try:
+                    out = upload(st, self)
+                    self._send(200, json.dumps(out).encode("utf-8"), "application/json")
+                except ValueError as exc:
+                    self._send(400, json.dumps({"error": str(exc)}).encode("utf-8"), "application/json")
+                except Exception as exc:  # noqa: BLE001
+                    self._send(500, json.dumps({"error": f"{type(exc).__name__}: {exc}"}).encode("utf-8"), "application/json")
+                return
             try:
                 n = int(self.headers.get("Content-Length") or 0)
                 body = json.loads(self.rfile.read(n) or b"{}") if n else {}
@@ -1048,6 +1139,12 @@ button.clear{padding:4px 9px;margin-left:4px;border-radius:50%;line-height:1}
 .tag.gu-default{color:var(--warn);border-color:var(--warn)}.tag.gu-none{color:var(--err);border-color:var(--err)}.gu-done{color:var(--ok);font-weight:600;padding:8px 0}.gu-todo{width:auto}.gu-todo td{padding:3px 14px 3px 0;font-size:13px}
 #me-grid th,#me-grid td{vertical-align:middle}#me-grid tr.me-row.open th,#me-grid tr.me-row.open td{background:#1d2a3f}#me-grid .me-edit-row>td{padding:8px;background:#151b25}
 .gu-cell{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}.gu-cell button.small{padding:2px 9px;font-size:12px}.at-views tr.gu-other th,.at-views tr.gu-other td{opacity:.75}
+#bl-table{border-collapse:collapse;width:100%}#bl-table th,#bl-table td{position:static;border:1px solid var(--border);padding:4px 6px;font-size:12.5px;vertical-align:top;text-align:left}
+#bl-table thead th{background:var(--card2)}#bl-table .bl-name{white-space:nowrap}#bl-table td.bl-bad{background:rgba(255,107,107,.12)}
+.bl-it{display:block;padding:1px 3px;border-radius:4px;overflow-wrap:anywhere}.bl-it.bad{cursor:pointer;color:var(--err);font-weight:600}.bl-it.def{cursor:pointer;color:var(--warn);font-weight:600}
+.bl-it.bad:hover,.bl-it.def:hover{background:#1d2a3f}.bl-it.sel{outline:2px solid var(--accent)}.bl-fix td{background:#151b25!important}
+.bl-drop{border:2px dashed var(--border);border-radius:8px;padding:14px;text-align:center;color:var(--muted);min-width:260px}.bl-drop.over{border-color:var(--accent);color:var(--fg)}
+.bl-prev img,.bl-prev video{width:auto;height:auto;max-width:320px;max-height:180px;display:block;margin:6px 0;border-radius:4px;background:#000}
 .me-panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}.me-panel{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--card2);min-width:0}
 .me-ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.me-file{display:flex;gap:8px;align-items:center;padding:2px 6px;border-radius:5px;cursor:pointer}
 .me-file.sel{background:#1f4f8f}.me-file .nm{flex:1;min-width:0;overflow-wrap:anywhere}.me-view{margin-top:8px}.me-view img,.me-view video{width:auto;height:auto;max-width:100%;max-height:280px;display:block;background:#000;border-radius:4px}
@@ -1140,7 +1237,9 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
  <div class="row pills" id="at-status"></div>
  <div class="row pills" id="at-kinds"></div>
  <div class="row"><input type="text" id="at-search" placeholder="Search tables" style="min-width:240px"><button id="at-again">Check again</button><button class="primary" id="at-fix">Fix all shown</button><button class="primary" id="at-copyall">Copy everything that can be copied</button><span id="at-busy" class="small muted"></span></div>
+ <div class="row"><button class="pill" id="at-blank" title="Only the tables with a screen that shows nothing, one row each, with every screen in the menu and while playing">Blank screens</button><span class="small muted" id="at-blank-note"></span></div>
  <table id="at-table"><thead><tr><th style="width:24px"></th><th>Table</th><th>Status</th><th>What</th><th></th></tr></thead><tbody id="at-rows"></tbody></table>
+ <div id="bl-wrap" style="display:none;overflow-x:auto"><table id="bl-table" class="at-views"><thead id="bl-head"></thead><tbody id="bl-rows"></tbody></table></div>
 </div>
 </div>
 <div id="tab-media" style="display:none">
@@ -1984,6 +2083,7 @@ function drawAll() {
   $('at-rows').querySelectorAll('.at-next').forEach(b => b.onclick = () => {
     AT_OPEN.delete(b.dataset.t); AT_OPEN.add(b.dataset.n); drawAll();
     const tr = $('at-rows').querySelector(`.at-row[data-t="${CSS.escape(b.dataset.n)}"]`); if (tr) tr.scrollIntoView({block: 'start', behavior: 'smooth'}); });
+  drawBlank();
   $('at-rows').querySelectorAll('.at-views').forEach(tb => guard(async () => {
     const t = tb.dataset.t, r = VIEWS[t] || (VIEWS[t] = await api('/api/views', {table: t})), v = inspectViews(t, r);
     tb.innerHTML = v.table;
@@ -2258,6 +2358,128 @@ $('at-copyall').onclick = () => guard(guCopyAll);
 $('at-front').querySelectorAll('button[data-f]').forEach(b => b.onclick = () => { G.front = b.dataset.f; store.setItem('fitter-guide-front', G.front); drawAll(); });
 $('at-other').checked = store.getItem('fitter-at-other') === '1';
 $('at-other').onchange = () => { store.setItem('fitter-at-other', $('at-other').checked ? '1' : ''); drawAll(); };
+// ---------- Blank screens: only the tables with a screen that shows nothing, every screen in the menu and while playing
+let BL = false, BL_SEL = null, BL_FILE = null;  // the view is on; the screen chosen to fix {t, key, col, i}; the file to save
+const BL_TYPE = {Playfield: 'Playfield', Backglass: 'Backglass', FullDMD: 'ScoreView', Topper: 'Topper', DMD: 'DMD', Other1: 'Other1', Other2: 'Other2'};
+function blType(key, it) { return it.label === 'Wheel' ? 'Wheel' : BL_TYPE[it.role] || ''; }
+// where a file for this screen is saved: playing into medias only; a menu into Popper and medias (in case of the other front end later)
+function blTargets(gr, key, type) {
+  if (!type) return [];
+  const vpxOk = ['Playfield', 'Backglass', 'ScoreView', 'Topper', 'Wheel'].includes(type), popOk = gr && gr.known && G.data && G.data.popper_ok;
+  if (key === 'play') return vpxOk ? [{side: 'vpx', key: type}] : [];
+  return [...(popOk ? [{side: 'popper', key: type}] : []), ...(vpxOk ? [{side: 'vpx', key: type}] : [])];
+}
+function blState(gr, key, it) {  // 'bad' (nothing), 'def' (Popper's default), or '' (it shows something)
+  if (key === 'popper' && !gr.known) return '';  // Popper does not list the table: its menu never shows it
+  if (it.label === 'Popper, kept on') return '';  // not VPX's screen while playing: said in words, not a gap here
+  const gaps = key === 'play' ? gr.play.gaps : guMenu(gr, key);
+  const g = guMatch(key, it, gaps);
+  if (g && g.fine) return '';
+  if (it.tag === 'default' || (g && g.state === 'default')) return 'def';
+  if (it.tag === 'blank' || g) return 'bad';
+  return '';
+}
+function blRows() {
+  return ((G.data && G.data.rows) || []).filter(gr => ((gr.views && gr.views.screens) || []).some(sc => [G.front, 'play'].some(key => (sc[key] || []).some(it => blState(gr, key, it)))))
+    .filter(gr => !$('at-search').value.trim() || gr.table.toLowerCase().includes($('at-search').value.trim().toLowerCase()));
+}
+function blText(gr, key, it, st) {
+  if (st === 'def') return '<popper default>';
+  if (st === 'bad') return key === 'play' && it.role === 'FullDMD' && it.text ? '<live DMD only>' : '<blank>';
+  if (it.label === 'Popper, kept on') return 'Popper keeps its screen on: turn that off in Popper';
+  return it.text || '-';
+}
+function drawBlank() {
+  $('at-table').style.display = BL ? 'none' : ''; $('bl-wrap').style.display = BL ? '' : 'none';
+  $('at-blank').className = 'pill' + (BL ? ' on' : '');
+  const rows = blRows();
+  $('at-blank').textContent = `Blank screens${G.data && !G.data.running ? ` (${rows.length})` : ''}`;
+  $('at-blank-note').textContent = BL ? `Tables with a screen that shows nothing in ${G.front === 'popper' ? "Popper's menu" : "VPX's menu"} or while playing. Click a red or amber entry to fix it.` : '';
+  if (!BL) return;
+  const first = rows.find(r => r.views && (r.views.screens || []).length), cols = first ? first.views.screens : [];
+  const menu = G.front === 'popper' ? 'Popper menu' : 'VPX menu';
+  $('bl-head').innerHTML = `<tr><th rowspan="2">Table</th>${cols.map(c => `<th colspan="2">${esc(c.roles.join(' + ') || 'Not used')}<div class="small muted">${esc(shortName(c.id))}</div></th>`).join('')}</tr>`
+    + `<tr>${cols.map(() => `<th>${menu}</th><th>Playing</th>`).join('')}</tr>`;
+  $('bl-rows').innerHTML = rows.map(gr => {
+    const cells = cols.map(c => {
+      const sc = ((gr.views && gr.views.screens) || []).find(x => x.id === c.id) || {[G.front]: [], play: []};
+      return [G.front, 'play'].map(key => {
+        if (key === 'popper' && !gr.known) return '<td><span class="muted small">not in Popper</span></td>';
+        // a monitor where nothing is set at all shows nothing: a blank of the monitor's own kind
+        const items = sc[key] && sc[key].length ? sc[key] : (sc.roles || []).slice(0, 1).map(role => ({role, text: '', tag: 'blank', title: 'Nothing is set for this screen'}));
+        if (!(sc[key] && sc[key].length)) sc[key] = items;
+        const html = items.map((it, i) => {
+          const st = blState(gr, key, it), sel = BL_SEL && BL_SEL.t === gr.table && BL_SEL.col === c.id && BL_SEL.key === key && BL_SEL.i === i;
+          const label = it.label && it.label !== 'Popper, kept on' ? `<span class="tag label">${esc(it.label)}</span> ` : it.role && !sc.roles.includes(it.role) ? `<span class="tag other">${esc(it.role)}</span> ` : '';
+          return `<span class="bl-it ${st} ${sel ? 'sel' : ''}" ${st ? `data-t="${esc(gr.table)}" data-c="${esc(c.id)}" data-k="${key}" data-i="${i}"` : ''} title="${esc(it.title || it.file || it.text)}">${label}${esc(blText(gr, key, it, st))}</span>`;
+        }).join('') || '<span class="muted small">-</span>';
+        const bad = items.some(it => blState(gr, key, it));
+        return `<td class="${bad ? 'bl-bad' : ''}">${html}</td>`;
+      }).join('');
+    }).join('');
+    const open = BL_SEL && BL_SEL.t === gr.table;
+    return `<tr><td class="bl-name"><a href="#" class="bl-open" data-t="${esc(gr.table)}">${esc(gr.table)}</a></td>${cells}</tr>`
+      + (open ? `<tr class="bl-fix"><td colspan="${1 + cols.length * 2}" id="bl-fix"></td></tr>` : '');
+  }).join('') || `<tr><td colspan="${1 + cols.length * 2}" class="muted">${G.data && G.data.running ? 'Checking ...' : 'No table has a blank screen.'}</td></tr>`;
+  $('bl-rows').querySelectorAll('.bl-it[data-t]').forEach(x => x.onclick = () => {
+    BL_SEL = {t: x.dataset.t, col: x.dataset.c, key: x.dataset.k, i: Number(x.dataset.i)}; BL_FILE = null; drawBlank(); });
+  $('bl-rows').querySelectorAll('.bl-open').forEach(a => a.onclick = e => { e.preventDefault(); BL = false; BL_SEL = null; AT_OPEN.add(a.dataset.t); drawAll();
+    const tr = $('at-rows').querySelector(`.at-row[data-t="${CSS.escape(a.dataset.t)}"]`); if (tr) tr.scrollIntoView({block: 'start'}); });
+  if ($('bl-fix')) blDrawFix();
+}
+function blDrawFix() {
+  const gr = guRow(BL_SEL.t), sc = gr && ((gr.views && gr.views.screens) || []).find(x => x.id === BL_SEL.col), it = sc && sc[BL_SEL.key][BL_SEL.i];
+  if (!it) { $('bl-fix').innerHTML = ''; return; }
+  const key = BL_SEL.key, type = blType(key, it), targets = blTargets(gr, key, type);
+  const gaps = key === 'play' ? gr.play.gaps : guMenu(gr, key), g = guMatch(key, it, gaps);
+  const where = targets.map(x => x.side === 'popper' ? `Popper ${x.key === 'ScoreView' ? 'Menu' : x.key}` : `medias (${x.key})`).join(' and ');
+  const what = `${shortName(BL_SEL.col)}, ${key === 'play' ? 'while playing' : (G.front === 'popper' ? "in Popper's menu" : "in VPX's menu")}: ${it.label || it.role || 'screen'}`;
+  const copy = g && g.fix && g.fix.action === 'copy' ? `<button class="primary" id="bl-copy">${esc(guFixLabel(g.fix))}</button> <span class="small muted">${esc(g.text)}</span>` : (g ? `<span class="small muted">${esc(g.text)}</span>` : '');
+  $('bl-fix').innerHTML = `<div class="row" style="align-items:flex-start;gap:14px"><div><b>${esc(BL_SEL.t)}</b><div class="small">${esc(what)}</div>
+      <div class="row" style="margin-top:6px">${copy}</div>
+      ${targets.length ? `<div class="small muted">A file you add is saved in ${esc(where)}${key === 'play' ? ' (MediaLoop plays it)' : ''}.</div>` : '<div class="warn small">This screen has no media type a file can be saved as here: use the Media Editor.</div>'}
+      <div class="row" style="margin-top:6px"><button id="bl-me">Open in Media Editor</button>${g ? ` <button id="bl-ignore">Ignore</button>` : ''} <button id="bl-close">Close</button></div></div>
+    ${targets.length ? `<div><div class="bl-drop" id="bl-drop">Drag a picture, video or sound here<br><button id="bl-browse" style="margin-top:8px">Browse...</button></div>
+      <div class="bl-prev" id="bl-prev"></div><div class="row" id="bl-save-row" style="display:none"><label class="ck small"><input type="checkbox" id="bl-repl"> Replace a file already there (it is kept)</label>
+      <button class="primary" id="bl-save">Save</button></div></div>` : ''}</div>`;
+  $('bl-close').onclick = () => { BL_SEL = null; BL_FILE = null; drawBlank(); };
+  $('bl-me').onclick = () => openMediaEditor(BL_SEL.t, 'inspect', type);
+  if ($('bl-ignore')) $('bl-ignore').onclick = () => guard(async () => { guMerge((await api('/api/guide-fine', {table: BL_SEL.t, id: g.id, fine: true})).rows); BL_SEL = null; drawBlank(); drawAll(); });
+  if ($('bl-copy')) $('bl-copy').onclick = () => guard(async () => { await guFix(BL_SEL.t, g.id); BL_SEL = null; drawBlank(); });
+  if (!targets.length) return;
+  const drop = $('bl-drop');
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) blChosen({file: f, name: f.name}); };
+  $('bl-browse').onclick = () => guard(async () => { const r = await api('/api/media-browse', {table: BL_SEL.t}); if (r.path) blChosen({path: r.path, name: r.path.split(/[\\/]/).pop()}); });
+  $('bl-save').onclick = () => guard(() => blSave(targets));
+  if (BL_FILE) blChosen(BL_FILE);
+}
+function blChosen(x) {
+  BL_FILE = x;
+  const ext = (/\.[^.]+$/.exec(x.name) || [''])[0].toLowerCase(), url = x.file ? URL.createObjectURL(x.file) : meUrl(x.path);
+  const pic = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.apng', '.bmp'].includes(ext), vid = ['.mp4', '.m4v', '.webm', '.mov'].includes(ext), snd = ['.mp3', '.ogg', '.wav', '.flac', '.m4a'].includes(ext);
+  $('bl-prev').innerHTML = `<div class="small"><b>${esc(x.name)}</b>${x.file ? ` <span class="muted">${meSize(x.file.size)}</span>` : ''}</div>`
+    + (pic ? `<img alt="" src="${url}">` : vid ? `<video muted loop autoplay playsinline controls src="${url}"></video>` : snd ? `<audio controls src="${url}"></audio>` : '<div class="muted small">No preview for this kind of file.</div>');
+  $('bl-save-row').style.display = '';
+}
+async function blSave(targets) {
+  const t = BL_SEL.t, replace = $('bl-repl').checked;
+  $('bl-save').disabled = true;
+  try {
+    let r;
+    if (BL_FILE.file) {
+      const q = `table=${encodeURIComponent(t)}&name=${encodeURIComponent(BL_FILE.name)}&targets=${encodeURIComponent(JSON.stringify(targets))}&replace=${replace ? 1 : 0}`;
+      const res = await fetch('/api/media-upload?' + q, {method: 'POST', headers: {'X-Token': TOKEN, 'Content-Type': 'application/octet-stream'}, body: BL_FILE.file});
+      r = await res.json(); if (!res.ok) throw new Error(r.error || res.statusText);
+    } else r = await api('/api/media-place', {table: t, path: BL_FILE.path, targets, replace});
+    banner(r.message, 'ok'); BL_SEL = null; BL_FILE = null;
+    mgOne(t); await atOne(t);
+  } finally { if ($('bl-save')) $('bl-save').disabled = false; }
+  drawBlank();
+}
+$('at-blank').onclick = () => { BL = !BL; BL_SEL = null; store.setItem('fitter-at-blank', BL ? '1' : ''); drawBlank(); };
+BL = store.getItem('fitter-at-blank') === '1';
 // bulk: what one side has and the other lacks, in the rows and types shown, copied by the default pairs (nothing is overwritten)
 function mgBulk(to) {
   const items = [], count = {};

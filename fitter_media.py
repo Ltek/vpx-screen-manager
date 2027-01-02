@@ -455,6 +455,23 @@ def copy_to_popper(folder: Path, popper: Popper, types: list[str]) -> list[str]:
     return [p.name for p in made]
 
 
+def place(folder: Path, popper: Popper, source: Path, targets: list[tuple[str, str]], replace: bool = False) -> list[Path]:
+    """Save one file (dropped or browsed) as media of this table in each target ``(side, key)``, e.g. the menu's
+    ``[("popper", "Backglass"), ("vpx", "Backglass")]``.  Each target is checked first, so nothing is written when one
+    cannot take it (an unlisted table in Popper, a name taken without ``replace``, the wrong kind of file)."""
+    if not targets:
+        raise ValueError("Nothing to save it as.")
+    plans = []
+    for side, key in targets:
+        plan = plan_copy(folder, popper, source, side, key)
+        if not plan["ok"]:
+            raise ValueError(plan["error"])
+        if plan["old"] is not None and not replace:
+            raise ValueError(f"{plan['old'].name} is already in {plan['dest'].parent.name}: tick Replace to swap it (the old one is kept).")
+        plans.append((side, key))
+    return [copy_one(folder, popper, source, side, key, replace) for side, key in plans]
+
+
 def self_test() -> None:
     import tempfile
 
@@ -581,6 +598,19 @@ def _matrix_test() -> None:
         plan = plan_copy(folder, popper, folder / "medias" / "(Wheel) AFM.png", "popper", "Wheel")
         assert plan["ok"] and plan["old"] == media / "Wheel" / "Attack from Mars.png" and plan["dest"] == plan["old"], plan
         assert plan_copy(folder, popper, media / "Wheel" / "Attack from Mars.png", "popper", "Wheel")["error"] == "That file is already there."
+        # place: one file into Popper and medias at once; all checked before anything is written
+        drop = Path(td) / "dropped.png"
+        drop.write_bytes(b"dropped")
+        try:
+            place(other, popper, drop, [("vpx", "Wheel"), ("popper", "Wheel")])
+            raise AssertionError("an unlisted table took a Popper file")
+        except ValueError:
+            assert not (other / "medias" / "(Wheel) Unlisted.png").exists()
+        got = place(folder, popper, drop, [("popper", "GameHelp"), ("vpx", "GameHelp")])
+        assert [p.name for p in got] == ["Attack from Mars.png", "(GameHelp) AFM.png"] and got[1].read_bytes() == b"dropped", got
+        ini_file.undo(folder)
+        ini_file.undo(folder)
+        assert not got[0].exists() and not got[1].exists()
         # copy: 10.9 to Popper (a folder that does not exist yet), Popper to 10.9, and the rules
         made = copy_one(folder, popper, folder / "medias" / "(Loading) AFM.mp4", "popper", "Loading")
         assert made == media / "Loading" / "Attack from Mars.mp4" and made.read_bytes() == b"mine loading"

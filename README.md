@@ -25,7 +25,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 
 - 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows, down to the media file for the table you pick
 - 🔀 **Screen Swapper**: set your screen defaults, or put the FullDMD on the backglass monitor (or the other way round) for one table
-- 📋 **Inspect first**: choose your front end (PinUP Popper or VPX 10.9's own), then every table as Problem, Review or Healthy; a row opens to what shows where and when, with the fix for each missing file in its place (Popper's default media counts as missing), and **Next table to fix** takes you through them
+- 📋 **Inspect first**: **Blank screens** lists every table with a screen showing nothing, in the menu and while playing, where you drop in the missing file; choose your front end (PinUP Popper or VPX 10.9's own), then every table as Problem, Review or Healthy; a row opens to what shows where and when, with the fix for each missing file in its place (Popper's default media counts as missing), and **Next table to fix** takes you through them
 - 🕹️ **PinUP Popper screens** drawn inside your monitors, with the ones Popper keeps on during play
 - 👀 **What Shows Where & When**: what each screen shows in the PinUP Popper menu, in VPX's table selector and while the table runs, with blank and default screens marked
 - 🎞️ **MediaLoop per table**: see which tables use VPX MediaLoop and which could, switch it on or off per window, pick the videos and pictures it plays on each window, give each one a run time (seconds, to its end, stay, random, loop, once), shuffle, crossfade, and show it instead of the table's B2S or PuP pack only where you say so
@@ -81,6 +81,12 @@ The screenshots show a made-up vPin.
     <td width="50%" valign="top">
       <a href="screenshots/what-you-see.png"><img src="screenshots/what-you-see.png" width="100%" alt="What Shows Where and When: each screen in the Popper menu, VPX's table selector and during play"></a><br><sub>What Shows Where & When: each screen in the menus and during play</sub>
     </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="screenshots/blank-screens.png"><img src="screenshots/blank-screens.png" width="100%" alt="Blank screens: every table with a screen showing nothing, a file dropped on one"></a><br><sub>Blank screens: each table's screens in the menu and while playing, one being fixed (made-up tables)</sub>
+    </td>
+    <td></td>
   </tr>
   <tr>
     <td width="50%" valign="top">
@@ -149,6 +155,14 @@ anywhere in the app, that table's row is checked again.
     not play it. **Ignore** takes a gap out of the count. Gaps with no screen of their own (Popper's Loading video,
     for example) are listed under the grid.
   - **Next table to fix** closes the row and opens the next one that needs something.
+- **Blank screens** (one click) lists only the tables with a screen that shows nothing, one row per table, with a
+  **Menu** and a **Playing** column for each monitor. Each says what the screen shows (a file name, B2S backglass, PuP
+  pack, MediaLoop, Table) or **\<blank\>**, **\<popper default\>** or **\<live DMD only\>**. Click one of those to fix
+  it: **Copy to Popper** / **Copy to 10.9** when the other side has a file, or drag a picture, video or sound onto the
+  box (or **Browse…**, which opens in the table's `medias` folder and creates it when missing). A file for **Playing**
+  is saved in `medias`, where MediaLoop plays it; a file for the **menu** is saved in both Popper and `medias`, so it is
+  there if you change front end later. Nothing is overwritten unless you tick **Replace** (the old file is kept), and
+  each table's **Undo last change** takes it back. The table name opens its full row.
 - **Copy everything that can be copied** does every copy in the rows shown, after a confirm listing them.
 - **Fix all shown** fixes every screen problem in the rows shown (each file backed up first; Undo is under Setup).
 - **Edit** opens the table in the Editor.
