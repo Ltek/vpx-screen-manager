@@ -25,7 +25,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 
 - 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows, down to the media file for the table you pick
 - 🔀 **Screen Swapper**: set your screen defaults, or put the FullDMD on the backglass monitor (or the other way round) for one table
-- 📋 **Inspect first**: **Blank screens** lists every table with a screen showing nothing, in the menu and while playing; choose your front end (PinUP Popper or VPX 10.9's own), then every table as Problem, Review or Healthy; a row opens to what shows where and when, (Popper's default media counts as missing), **Next** takes you through them, and **Fix selected** does every fix the app can make for the tables you tick, after you see the list
+- 📋 **Inspect first**: **Blank screens** lists every table with a screen showing nothing, in the menu and while playing; choose your front end (PinUP Popper or VPX 10.9's own), then every table as Problem, Review or Healthy; a row opens to what shows where and when, (Popper's default media counts as missing), and **Fix selected** does every fix the app can make for the tables you tick, after you see the list
 - 🕹️ **PinUP Popper screens** drawn inside your monitors, with the ones Popper keeps on during play
 - 👀 **What Shows Where & When**: what each screen shows in the PinUP Popper menu, in VPX's table selector and while the table runs, with blank and default screens marked
 - 🎞️ **MediaLoop per table**: see which tables use VPX MediaLoop and which could, switch it on or off per window, pick the videos and pictures it plays on each window, give each one a run time (seconds, to its end, stay, random, loop, once), shuffle, crossfade, and show it instead of the table's B2S or PuP pack only where you say so
@@ -140,7 +140,7 @@ anywhere in the app, that table's row is checked again.
 - **Search** by table name.
 - Each table is one row: a dot for its status (red a problem, yellow something missing, green fine), then a column
   each for **Screens / Layout**, **MediaLoop settings** (MediaLoop set up in a way that will not show), your front
-  end's **menu** and **Playing**, with a red chip for problems and a yellow one for what is missing. Open it (**▸**) for the details:
+  end's **menu** and **Playing**, with a red chip for problems and a yellow one for what is missing. Open it (**▸**, one row at a time) for the details:
   - each problem, tagged with its kind, with **Show** to see it drawn on your screens
   - **What shows where and when**, one column per monitor: your front end's menu (while you choose and load a table)
     and **Playing**. For Popper, a screen with no file of its own is **Missing**, and one where Popper shows its
@@ -148,7 +148,6 @@ anywhere in the app, that table's row is checked again.
     backglass, a PuP pack, its own screen or MediaLoop): a window nothing draws, or that shows only the plain DMD, is
     missing. **Show … too** adds the other front end's menu row. Gaps with no screen of their own (Popper's Loading
     video, for example) are listed under the grid.
-  - **Next** opens the next table that needs something.
 - **Blank screens** (one click) lists only the tables with a screen that shows nothing, one row per table, with a
   **Menu** and a **Playing** column for each monitor. Each says what the screen shows (a file name, B2S backglass, PuP
   pack, MediaLoop, Table) or **\<blank\>**, **\<popper default\>** or **\<live DMD only\>**. Click one of those to open
@@ -200,7 +199,8 @@ section made it, and **Launch** starts the table.
   Popper's own DMD, GameSelect, Other1 and Other2), with the monitor it is on, the **VPX 10.9** file (`medias`, and the
   `.directb2s` as **B2S**), the **Popper** file (or **\<popper default\>**) and what draws it while **Playing**.
   **\<blank\>** marks what is missing. **Show priorities** adds each plugin's priority to the Playing column.
-  **Edit** opens a type (one at a time), with the **VPX 10.9** box on the left, the **Popper** box on the right and the
+  Drop a file on a **VPX 10.9** or **Popper** cell to add it there as that row's type (next to any file already
+  there). **Edit** opens a type (one at a time), with the **VPX 10.9** box on the left, the **Popper** box on the right and the
   copy between them:
   - click a file to see it: pictures, videos (muted, looping, with controls) and sounds play in the page; a file the
     browser cannot play (flv, avi and the like) is shown as a still frame made with ffmpeg
@@ -210,10 +210,10 @@ section made it, and **Launch** starts the table.
     table>.ext` in Popper (a table Popper does not list cannot be saved there). Popper's own folders (DMD,
     GameSelect, Other1, Other2) have no 10.9 side, so they have no arrow toward it
   - drag a file onto a box, or **Browse…** (Windows' own dialog, starting in the table's `medias` folder, made if
-    missing), to add it (beside a file already there, or **Replace** it); **also in Popper / also in 10.9** saves it on
+    missing), to add it (next to a file already there, or replacing it); **also in Popper / also in 10.9** saves it on
     the other side too
-  - when the name is taken, the file is **added beside it** as `<name> (2)` (then (3) ...): VPX, MediaLoop and Popper
-    all take more than one file of a type. Choose **Replace it** instead to swap it; the old file is kept in the table's
+  - when the name is taken, the file is **added to** what is there, as `<name> (2)` (then (3) ...): VPX, MediaLoop and Popper
+    all take more than one file of a type. Choose **Replace Existing** instead to swap it; the old file is kept in the table's
     `vpxwiz-backup` folder. **Undo last change** takes either back, on either side
   - **Open folder** opens that side's folder in Explorer
 - **Health**: the table's screen problems, with **Show** and **Fix**, each time you pick it. **Check health** runs it again.

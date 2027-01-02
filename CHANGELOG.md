@@ -1,5 +1,14 @@
 # Changelog
 
+## v2027.01.01.80
+
+- **The checks running in the background** (tables, media, the Media tab) show in the bar at the top, where an update
+  shows too.
+- **Inspect**: one row opens at a time, and the **Next** buttons are gone.
+- **Editor, Media**: drop a file straight onto a **VPX 10.9** or **Popper** cell to add it there as that row's type
+  (next to any file already there; Undo takes it back). The choice when a name is taken reads **Add to** /
+  **Replace Existing**.
+
 ## v2027.01.01.79
 
 - **Media can be added, not only replaced.** When a copy or a new file would get a name that is taken, it is added
