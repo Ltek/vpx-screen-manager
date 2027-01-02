@@ -1,5 +1,22 @@
 # Changelog
 
+## v2027.01.01.76
+
+- **Inspect and the Guide are one page.** The Guide tab is gone; its steps live in Inspect:
+  - At the top, choose the front end you fix the media for, **PinUP Popper** or **VPX 10.9's own front end**
+    (remembered), with the recommendation to let VPX draw every monitor during play.
+  - An opened row's **What shows where and when** grid shows your front end's menu and **Playing**. Each gap sits in
+    its cell as **Missing** or **Default media**, with its fix there: **Copy to Popper**, **Copy to 10.9**, **Edit
+    media** (the Media Editor, opened at that type), **Open in Editor** or **Set up MediaLoop**, and **Ignore**. Gaps
+    with no screen of their own (such as Popper's Loading video) are listed under the grid.
+  - **Show … too** adds the other front end's menu row.
+  - **Next table to fix** closes the row and opens the next one that needs something.
+  - **Copy everything that can be copied** does every copy in the rows shown.
+  - The Kind filter has your front end's menu media and Playing media; a table with gaps is **Review**. The separate
+    Medias lines and MediaLoop's "could play" suggestions are replaced by the grid.
+- **Media Editor**: a row per type with what 10.9 and Popper have, and **Edit** to open one row with its previews and
+  copy (one row at a time). **← Inspect** returns when you came from there.
+
 ## v2027.01.01.75
 
 - **Guide tab**: fixes one front end at a time. Pick **PinUP Popper** or **VPX 10.9's own front end**, then go through

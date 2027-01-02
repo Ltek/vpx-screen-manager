@@ -1046,9 +1046,11 @@ button.clear{padding:4px 9px;margin-left:4px;border-radius:50%;line-height:1}
 .gu-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.gu-table{border:1px solid var(--border);border-radius:8px;padding:6px 14px 10px;background:var(--card2)}.gu-table h3{margin:8px 0 4px}
 .gu-item{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}.gu-item.fine{opacity:.5}.gu-item .at-text{flex:1 1 320px}
 .tag.gu-default{color:var(--warn);border-color:var(--warn)}.tag.gu-none{color:var(--err);border-color:var(--err)}.gu-done{color:var(--ok);font-weight:600;padding:8px 0}.gu-todo{width:auto}.gu-todo td{padding:3px 14px 3px 0;font-size:13px}
+#me-grid th,#me-grid td{vertical-align:middle}#me-grid tr.me-row.open th,#me-grid tr.me-row.open td{background:#1d2a3f}#me-grid .me-edit-row>td{padding:8px;background:#151b25}
+.gu-cell{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}.gu-cell button.small{padding:2px 9px;font-size:12px}.at-views tr.gu-other th,.at-views tr.gu-other td{opacity:.75}
 .me-panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}.me-panel{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--card2);min-width:0}
 .me-ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.me-file{display:flex;gap:8px;align-items:center;padding:2px 6px;border-radius:5px;cursor:pointer}
-.me-file.sel{background:#1f4f8f}.me-file .nm{flex:1;min-width:0;overflow-wrap:anywhere}.me-view{margin-top:8px}.me-view img,.me-view video{max-width:100%;max-height:280px;display:block;background:#000;border-radius:4px}
+.me-file.sel{background:#1f4f8f}.me-file .nm{flex:1;min-width:0;overflow-wrap:anywhere}.me-view{margin-top:8px}.me-view img,.me-view video{width:auto;height:auto;max-width:100%;max-height:280px;display:block;background:#000;border-radius:4px}
 .me-view audio{width:100%}.me-foot{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.me-foot select{max-width:230px}.me-plan{flex-basis:100%;font-size:12.5px}
 .me-empty{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}.me-block h2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media(max-width:900px){.me-panels{grid-template-columns:1fr}}
@@ -1109,7 +1111,6 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <button id="stop-btn" title="Stop the app (it also stops by itself a few minutes after you close this page)">Stop</button></header>
 <nav id="bar">
 <button class="stepbtn" id="bar-all"><span class="t">Inspect</span><span class="n" id="at-sum">what needs fixing or a look</span></button>
-<button class="stepbtn" id="bar-guide"><span class="t">Guide</span><span class="n" id="gu-sum">fix one front end, step by step</span></button>
 <button class="stepbtn" id="bar-table"><span class="t">Editor</span><span class="n">one table: screens, media, MediaLoop</span></button>
 <button class="stepbtn" id="bar-media"><span class="t">Media</span><span class="n" id="mg-sum">what each table has, on both sides</span></button>
 <button class="stepbtn" id="bar-mediaedit"><span class="t">Media Editor</span><span class="n">one table: preview, copy between 10.9 and Popper</span></button>
@@ -1133,18 +1134,13 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 </div>
 <div id="tab-all" style="display:none">
-<div class="card" id="at-box"><h2>Inspect</h2> <div class="small muted">Every table, with what needs fixing (<b>Problem</b>), what could be better (<b>Review</b>) and what is fine (<b>Healthy</b>): its screens and layout, MediaLoop and its media. Open a row for the details; <b>Edit</b> opens the table in the Editor. A review item you want as it is can be ignored.</div>
+<div class="card" id="at-box"><h2>Inspect</h2> <div class="small muted">Every table, with what needs fixing (<b>Problem</b>), what it lacks for your front end (<b>Review</b>) and what is fine (<b>Healthy</b>). Open a row to see what shows where and when, with the fix for each gap; <b>Next table to fix</b> takes you through them one by one. <b>Edit</b> opens the table in the Editor.</div>
+ <div class="row" id="at-front"><span class="small muted">Fix the media for:</span><button class="pill" data-f="popper">PinUP Popper</button><button class="pill" data-f="vpx">VPX 10.9's own front end</button><label class="ck small"><input type="checkbox" id="at-other"> <span id="at-other-l">Show the other front end</span></label></div>
+ <div class="gu-rec small" id="at-rec"></div>
  <div class="row pills" id="at-status"></div>
  <div class="row pills" id="at-kinds"></div>
- <div class="row"><input type="text" id="at-search" placeholder="Search tables" style="min-width:240px"><button id="at-again">Check again</button><button class="primary" id="at-fix">Fix all shown</button><span id="at-busy" class="small muted"></span></div>
+ <div class="row"><input type="text" id="at-search" placeholder="Search tables" style="min-width:240px"><button id="at-again">Check again</button><button class="primary" id="at-fix">Fix all shown</button><button class="primary" id="at-copyall">Copy everything that can be copied</button><span id="at-busy" class="small muted"></span></div>
  <table id="at-table"><thead><tr><th style="width:24px"></th><th>Table</th><th>Status</th><th>What</th><th></th></tr></thead><tbody id="at-rows"></tbody></table>
-</div>
-</div>
-<div id="tab-guide" style="display:none">
-<div class="card" id="gu-box"><h2>Guide</h2>
- <div class="small muted">Gets one front end right, one step at a time: what its menu shows while you choose and load a table, then what every monitor shows while the table plays. Each step walks you through the tables that lack something, with the fix.</div>
- <div class="row pills" id="gu-steps"></div>
- <div id="gu-body"></div>
 </div>
 </div>
 <div id="tab-media" style="display:none">
@@ -1159,7 +1155,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 <div id="tab-mpick" style="display:none">
 <div class="card"><p style="margin:0"><button id="me-back" style="display:none">← Media</button> Table <span class="pick"><input type="text" id="me-table" placeholder="Select Table"></span><button id="me-none" class="clear" title="No table" aria-label="No table">✕</button> <button id="me-refresh" title="Read the table's files and Popper's again">Refresh table info</button> <button id="me-undo">Undo last change</button> <button id="me-launch">Launch</button> <span class="small muted" id="me-undo-what"></span></p>
- <div class="small muted">One table's media on both front ends. Click a file to see it. <b>Copy</b> puts the file selected on one side into the other, as any type; nothing is overwritten unless you tick <b>Replace</b>, and then the old file is kept. <b>Undo last change</b> takes a copy back on either side. Popper's files are named after the table's name in Popper's database.</div></div>
+ <div class="small muted">One table's media, a row per type. Nothing is overwritten unless you tick <b>Replace</b>, and then the old file is kept; <b>Undo last change</b> takes a copy back on either side.</div></div>
 </div>
 <div id="tab-mediaedit" style="display:none"><div id="me-blocks"></div></div>
 <div id="tab-pick" style="display:none">
@@ -1923,60 +1919,87 @@ let AT = null, AT_OPEN = new Set(), AT_TIMER = null;
 let AT_STATUS = new Set((store.getItem('fitter-at-status') || 'problem,review').split(',').filter(Boolean));
 let AT_KIND = new Set((store.getItem('fitter-at-kind') || '').split(',').filter(Boolean));
 const AT_LABEL = {problem: 'Problem', review: 'Review', healthy: 'Healthy'};
-const atShown = () => (AT ? AT.rows : []).filter(r => (!AT_STATUS.size || AT_STATUS.has(r.status))
-  && (!AT_KIND.size || r.kinds.some(k => AT_KIND.has(k)) || (r.status === 'healthy' && AT_STATUS.has('healthy')))
-  && (!$('at-search').value.trim() || r.table.toLowerCase().includes($('at-search').value.trim().toLowerCase())));
-function atItems(r) {  // the items shown for a row: those of the kinds picked (all when none is)
-  return r.items.filter(i => !AT_KIND.size || AT_KIND.has(i.kind));
+// a row as the page shows it: the server's problems, and the media gaps for the front end chosen
+const AT_KINDS = () => Object.assign({}, AT ? AT.kinds : {}, {menu: G.front === 'popper' ? 'Popper menu media' : 'VPX menu media', play: 'Playing media'});
+function atLive(r) {
+  const gr = guRow(r.table), menu = guOpenGaps(gr, 'menu').length, play = guOpenGaps(gr, 'play').length;
+  const kinds = [...r.kinds, ...(menu ? ['menu'] : []), ...(play ? ['play'] : [])];
+  const status = r.status === 'problem' ? 'problem' : r.status === 'review' || menu || play ? 'review' : 'healthy';
+  const media = [menu ? `${G.front === 'popper' ? 'Popper' : 'VPX'} menu: ${menu} missing` : '', play ? `Playing: ${play} missing` : ''].filter(Boolean).join(' · ');
+  const summary = [r.status === 'healthy' ? '' : r.summary, media].filter(Boolean).join(' · ') || 'All is fine.';
+  return {r, status, kinds, summary, menu, play};
+}
+const atLiveRows = () => (AT ? AT.rows : []).map(atLive);
+const atShown = () => atLiveRows().filter(x => (!AT_STATUS.size || AT_STATUS.has(x.status))
+  && (!AT_KIND.size || x.kinds.some(k => AT_KIND.has(k)) || (x.status === 'healthy' && AT_STATUS.has('healthy')))
+  && (!$('at-search').value.trim() || x.r.table.toLowerCase().includes($('at-search').value.trim().toLowerCase()))).map(x => x.r);
+function atItems(r) {  // the problem items shown for a row: those of the kinds picked (all when none is, or only media kinds are)
+  const picked = [...AT_KIND].filter(k => k !== 'menu' && k !== 'play');
+  return r.items.filter(i => !picked.length || picked.includes(i.kind));
 }
 function drawAll() {
   if (!AT) return;
-  const rows = AT.rows, n = st => rows.filter(r => r.status === st).length;
+  $('at-front').querySelectorAll('button[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === G.front));
+  $('at-other-l').textContent = `Show ${G.front === 'popper' ? "VPX 10.9's menu" : "Popper's menu"} too`;
+  $('at-rec').innerHTML = `<b>Recommended:</b> let VPX draw every monitor while a table plays (its B2S backglass, a PuP pack, the table's own screen or MediaLoop)${G.front === 'popper' ? ", and do not keep Popper's own screens on during play" : ''}. Then each screen has one owner, and MediaLoop lets you choose its files per table.`
+    + (G.front === 'popper' && G.data && !G.data.popper_ok ? ' <span class="warn">PinUP Popper was not found: set its folder under Setup.</span>' : '');
+  const live = atLiveRows(), kinds = AT_KINDS(), n = st => live.filter(x => x.status === st).length;
   const pill = (set, key, label, count, cls) => `<button class="pill ${set.has(key) ? 'on' : ''} ${cls || ''}" data-k="${key}">${esc(label)} (${count})</button>`;
   $('at-status').innerHTML = '<span class="small muted">Show:</span> ' + ['problem', 'review', 'healthy'].map(st => pill(AT_STATUS, st, AT_LABEL[st], n(st), 'st-' + st)).join('');
-  $('at-kinds').innerHTML = '<span class="small muted">Kind:</span> ' + Object.entries(AT.kinds).map(([k, l]) => pill(AT_KIND, k, l, rows.filter(r => r.kinds.includes(k)).length)).join('')
+  $('at-kinds').innerHTML = '<span class="small muted">Kind:</span> ' + Object.entries(kinds).map(([k, l]) => pill(AT_KIND, k, l, live.filter(x => x.kinds.includes(k)).length)).join('')
     + (AT_KIND.size ? ' <button class="small" id="at-kind-all">Every kind</button>' : '');
   const toggle = (set, key, store_key) => { set.has(key) ? set.delete(key) : set.add(key); store.setItem(store_key, [...set].join(',')); drawAll(); };
   $('at-status').querySelectorAll('button').forEach(b => b.onclick = () => toggle(AT_STATUS, b.dataset.k, 'fitter-at-status'));
   $('at-kinds').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => toggle(AT_KIND, b.dataset.k, 'fitter-at-kind'));
   if ($('at-kind-all')) $('at-kind-all').onclick = () => { AT_KIND.clear(); store.setItem('fitter-at-kind', ''); drawAll(); };
   const p = n('problem'), rv = n('review');
-  $('at-sum').textContent = !rows.length ? 'what needs fixing or a look' : p ? `${p} with a problem${rv ? `, ${rv} to review` : ''}` : rv ? `${rv} to review` : 'all healthy';
+  $('at-sum').textContent = !live.length ? 'what needs fixing or a look' : p ? `${p} with a problem${rv ? `, ${rv} to review` : ''}` : rv ? `${rv} to review` : 'all healthy';
   $('at-sum').className = p ? 'n warn' : 'n';
   const shown = atShown();
   const chip = st => `<span class="tag at-${st}">${AT_LABEL[st]}</span>`;
-  $('at-rows').innerHTML = shown.map(r => {
-    const open = AT_OPEN.has(r.table), items = atItems(r);
-    const what = r.status === 'healthy' ? 'All is fine.' : r.summary;
+  $('at-rows').innerHTML = shown.map((r, pos) => {
+    const x = atLive(r), open = AT_OPEN.has(r.table), items = atItems(r);
     let detail = '';
     if (open) {
-      // a Problem chip (a review item is plain: the row says Review), the kind, what can be done, then what it is about
-      const line = (i, k) => `<div class="at-item ${i.fine ? 'fine' : ''}">${i.level === 'problem' ? chip('problem') : ''}<span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>
+      const line = (i, k) => `<div class="at-item">${chip('problem')}<span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>
         ${i.kind === 'screens' ? `<button class="small at-show" data-t="${esc(r.table)}" data-k="${k}">Show</button>${i.fix ? ` <button class="small at-hfix" data-t="${esc(r.table)}" data-k="${k}">Fix</button>` : ''}` : ''}
-        ${i.copy ? `<button class="small at-copy" data-t="${esc(r.table)}" data-c="${esc(i.copy)}" data-to="${esc(i.copy_to || 'vpx')}">Copy to ${i.copy_to === 'popper' ? 'Popper' : '10.9'}</button>` : ''}
-        ${i.editor ? `<button class="small at-meditor" data-t="${esc(r.table)}">Open in Media Editor</button>` : ''}
-        ${i.level === 'review' ? `<button class="small at-fine" data-t="${esc(r.table)}" data-id="${esc(i.id)}" data-f="${i.fine ? '' : '1'}">${i.fine ? 'Stop ignoring' : 'Ignore'}</button>` : ''}
         <span class="at-text">${esc(i.text)}</span></div>`;
-      detail = `<tr class="at-detail"><td></td><td colspan="4">${items.map((i, k) => line(i, r.items.indexOf(i))).join('') || '<div class="ok small">Nothing to fix or look at.</div>'}
-        <div class="small muted" style="margin:8px 0 2px">What shows where and when</div><div style="overflow-x:auto"><table class="at-views" data-t="${esc(r.table)}"><tr><td class="muted small">Loading ...</td></tr></table></div></td></tr>`;
+      const next = shown.slice(pos + 1).find(y => atLive(y).status !== 'healthy');
+      detail = `<tr class="at-detail"><td></td><td colspan="4">${items.map(i => line(i, r.items.indexOf(i))).join('')}
+        <div class="small muted" style="margin:8px 0 2px">What shows where and when${G.data && G.data.running ? ' (checking the media ...)' : ''}</div><div style="overflow-x:auto"><table class="at-views" data-t="${esc(r.table)}"><tr><td class="muted small">Loading ...</td></tr></table></div>
+        <div class="at-lines" data-t="${esc(r.table)}"></div>
+        <div class="gu-nav">${x.menu || x.play || items.length ? '' : '<span class="gu-done">\u2713 Nothing left for this table.</span>'}${next ? `<button class="at-next" data-t="${esc(r.table)}" data-n="${esc(next.table)}">Next table to fix \u2192</button> <span class="small muted">${esc(next.table)}</span>` : '<span class="small muted">The last table to fix in this list.</span>'}</div></td></tr>`;
     }
-    return `<tr class="at-row" data-t="${esc(r.table)}"><td><button class="small at-open" data-t="${esc(r.table)}" title="Details">${open ? '▾' : '▸'}</button></td>
-      <td>${esc(r.table)}</td><td>${chip(r.status)}</td><td class="small">${esc(what)}</td><td><button class="at-edit" data-t="${esc(r.table)}">Edit</button></td></tr>${detail}`;
-  }).join('') || `<tr><td colspan="5" class="muted">${rows.length ? 'No table matches the filters.' : 'Not checked yet.'}</td></tr>`;
+    return `<tr class="at-row" data-t="${esc(r.table)}"><td><button class="small at-open" data-t="${esc(r.table)}" title="Details">${open ? '\u25BE' : '\u25B8'}</button></td>
+      <td>${esc(r.table)}</td><td>${chip(x.status)}</td><td class="small">${esc(x.summary)}</td><td><button class="at-edit" data-t="${esc(r.table)}">Edit</button></td></tr>${detail}`;
+  }).join('') || `<tr><td colspan="5" class="muted">${live.length ? 'No table matches the filters.' : 'Not checked yet.'}</td></tr>`;
   $('at-fix').disabled = !shown.some(r => atItems(r).some(i => i.kind === 'screens' && i.fix));
-  const row = t => rows.find(r => r.table === t);
+  const copies = shown.flatMap(r => guOpenGaps(guRow(r.table)).filter(g => g.fix && g.fix.action === 'copy')).length;
+  $('at-copyall').disabled = !copies; $('at-copyall').textContent = `Copy everything that can be copied${copies ? ` (${copies})` : ''}`;
+  const row = t => AT.rows.find(r => r.table === t);
   $('at-rows').querySelectorAll('.at-open').forEach(b => b.onclick = () => { AT_OPEN.has(b.dataset.t) ? AT_OPEN.delete(b.dataset.t) : AT_OPEN.add(b.dataset.t); drawAll(); });
   $('at-rows').querySelectorAll('.at-edit').forEach(b => b.onclick = () => guard(async () => { showTab('table'); await pickTable(b.dataset.t); }));
   $('at-rows').querySelectorAll('.at-show').forEach(b => b.onclick = () => showProblem(row(b.dataset.t).items[Number(b.dataset.k)]));
   $('at-rows').querySelectorAll('.at-hfix').forEach(b => b.onclick = () => fixHealth([row(b.dataset.t).items[Number(b.dataset.k)]]));
-  $('at-rows').querySelectorAll('.at-copy').forEach(b => b.onclick = () => guard(async () => {
-    const r = await api('/api/media-bulk', {items: [{table: b.dataset.t, types: [b.dataset.c]}], to: b.dataset.to}); banner(r.message, 'ok'); MG = r; await atOne(b.dataset.t); }));
-  $('at-rows').querySelectorAll('.at-meditor').forEach(b => b.onclick = () => openMediaEditor(b.dataset.t, ''));
-  $('at-rows').querySelectorAll('.at-fine').forEach(b => b.onclick = () => guard(async () => {
-    AT = Object.assign({rows: [], kinds: {}}, await api('/api/tables-fine', {table: b.dataset.t, id: b.dataset.id, fine: !!b.dataset.f})); drawAll(); }));
-  $('at-rows').querySelectorAll('.at-views').forEach(t => guard(async () => { const r = await api('/api/views', {table: t.dataset.t}); t.innerHTML = viewsHtml(r, false); }));
+  $('at-rows').querySelectorAll('.at-next').forEach(b => b.onclick = () => {
+    AT_OPEN.delete(b.dataset.t); AT_OPEN.add(b.dataset.n); drawAll();
+    const tr = $('at-rows').querySelector(`.at-row[data-t="${CSS.escape(b.dataset.n)}"]`); if (tr) tr.scrollIntoView({block: 'start', behavior: 'smooth'}); });
+  $('at-rows').querySelectorAll('.at-views').forEach(tb => guard(async () => {
+    const t = tb.dataset.t, r = VIEWS[t] || (VIEWS[t] = await api('/api/views', {table: t})), v = inspectViews(t, r);
+    tb.innerHTML = v.table;
+    const lines = $('at-rows').querySelector(`.at-lines[data-t="${CSS.escape(t)}"]`); if (lines) lines.innerHTML = v.lines;
+    const wire = root => {
+      root.querySelectorAll('.gu-fix').forEach(b => b.onclick = () => guard(() => guFix(b.dataset.t, b.dataset.g)));
+      root.querySelectorAll('.gu-fine').forEach(b => b.onclick = () => guard(async () => {
+        guMerge((await api('/api/guide-fine', {table: b.dataset.t, id: b.dataset.g, fine: !!b.dataset.f})).rows); drawAll(); }));
+    };
+    wire(tb); if (lines) wire(lines);
+  }));
 }
+const VIEWS = {};  // each opened table's What Shows Where & When, until it changes
 async function loadAll(start) {
+  if (!G.data || start) guard(() => loadGuide(!!start));
+  if (start) Object.keys(VIEWS).forEach(k => delete VIEWS[k]);
   const r = Object.assign({rows: [], kinds: {}}, await api('/api/tables', {start: !!start})); AT = r;
   if (!r.running && !r.rows.length && !r.when && !start) return loadAll(true);  // never checked: check now
   drawAll();
@@ -1985,9 +2008,12 @@ async function loadAll(start) {
   clearTimeout(AT_TIMER);
   if (r.running) AT_TIMER = setTimeout(() => guard(() => loadAll(false)), 700);
 }
-async function atOne(t) {  // a table changed: its row is checked again
+async function atOne(t) {  // a table changed: its row, its media and its grid are checked again
   if (!t) return;
-  try { AT = Object.assign({rows: [], kinds: {}}, await api('/api/tables-one', {table: t})); if (CUR_TAB === 'all') drawAll(); else $('at-sum').textContent = $('at-sum').textContent; } catch (e) { /* the row is checked again next time */ }
+  delete VIEWS[t];
+  try { AT = Object.assign({rows: [], kinds: {}}, await api('/api/tables-one', {table: t})); } catch (e) { /* the row is checked again next time */ }
+  await guOne(t);
+  if (CUR_TAB === 'all') drawAll();
 }
 $('at-again').onclick = () => guard(() => loadAll(true));
 $('at-search').oninput = () => drawAll();
@@ -2139,170 +2165,99 @@ async function mgOne(t) {  // a table's media changed: its row is checked again
   if (!t || !MG) return;
   try { MG = Object.assign({}, MG, await api('/api/media-grid-one', {table: t})); if (CUR_TAB === 'media') drawMediaGrid(); } catch (e) { /* checked again next time */ }
 }
-// ---------- Guide: one front end at a time, the menu first, then playing, a table at a time
-const G = {data: null, front: '', stage: 'front', queue: [], pos: 0};
+// ---------- Inspect's media check, for the front end chosen at the top (fitter_guide): the menu, then playing
+const G = {data: null, front: ['popper', 'vpx'].includes(store.getItem('fitter-guide-front')) ? store.getItem('fitter-guide-front') : 'popper'};
 let GU_TIMER = null;
-G.front = ['popper', 'vpx'].includes(store.getItem('fitter-guide-front')) ? store.getItem('fitter-guide-front') : '';
 const GU_FRONT = {popper: 'PinUP Popper', vpx: "VPX 10.9's own front end"};
-const GU_STAGE = {menu: 'Menu', play: 'Playing'};
-const guGaps = (r, stage) => stage === 'menu' ? (G.front === 'popper' ? (r.known ? r.popper_menu.gaps : []) : r.vpx_menu.gaps) : r.play.gaps;
-const guOpen = (r, stage) => guGaps(r, stage).filter(g => !g.fine);
-const guRows = stage => (G.data ? G.data.rows : []).filter(r => guOpen(r, stage).length);
 const guRow = t => (G.data ? G.data.rows : []).find(r => r.table === t);
-const guFixLabel = f => f.action === 'copy' ? 'Copy to ' + (f.to === 'popper' ? 'Popper' : '10.9') : f.action === 'media-editor' ? 'Open in Media Editor'
+const guMenu = (r, front) => !r ? [] : (front || G.front) === 'popper' ? (r.known ? r.popper_menu.gaps : []) : r.vpx_menu.gaps;
+const guAll = (r, front) => r ? [...guMenu(r, front), ...r.play.gaps] : [];
+const guOpenGaps = (r, part) => !r ? [] : (part === 'menu' ? guMenu(r) : part === 'play' ? r.play.gaps : guAll(r)).filter(g => !g.fine);
+const guFixLabel = f => f.action === 'copy' ? 'Copy to ' + (f.to === 'popper' ? 'Popper' : '10.9') : f.action === 'media-editor' ? 'Edit media'
   : f.action === 'editor' ? 'Open in Editor' : f.action === 'medialoop-setup' ? 'Set up MediaLoop' : '';
 function guMerge(rows) {
+  if (!G.data) return;
   rows.forEach(n => { const i = G.data.rows.findIndex(r => r.table === n.table); if (i >= 0) G.data.rows[i] = n; else G.data.rows.push(n); });
-  G.data.rows.sort((a, b) => a.table.toLowerCase() < b.table.toLowerCase() ? -1 : 1);
-}
-function guEnter(stage) {
-  G.stage = stage; G.pos = 0;
-  G.queue = stage === 'menu' || stage === 'play' ? guRows(stage).map(r => r.table) : [];
-  guDraw();
-}
-function guSteps() {
-  const n = st => G.data && G.front ? guRows(st).length : 0, on = k => G.stage === k ? 'on' : '';
-  $('gu-steps').innerHTML = `<button class="pill ${on('front')}" data-s="front">1 Front end${G.front ? ': ' + (G.front === 'popper' ? 'Popper' : '10.9') : ''}</button>`
-    + ['menu', 'play'].map((k, i) => `<button class="pill ${on(k)}" data-s="${k}" ${G.front && G.data ? '' : 'disabled'}>${i + 2} ${GU_STAGE[k]}${G.front && G.data ? ' (' + n(k) + ')' : ''}</button>`).join('')
-    + `<button class="pill ${on('done')}" data-s="done" ${G.front && G.data ? '' : 'disabled'}>4 Done</button>`;
-  $('gu-steps').querySelectorAll('button').forEach(b => b.onclick = () => guEnter(b.dataset.s));
-  const who = G.front === 'popper' ? 'Popper' : '10.9', m = n('menu'), pl = n('play');
-  $('gu-sum').textContent = !G.front ? 'fix one front end, step by step' : !G.data ? 'checking ...'
-    : m || pl ? `${who}: ${[m ? `${m} in the menu` : '', pl ? `${pl} while playing` : ''].filter(Boolean).join(', ')}` : `${who}: nothing left to fix`;
-}
-function guDraw() {
-  guSteps();
-  if (!G.data) { $('gu-body').innerHTML = '<p class="muted">Checking the tables ...</p>'; return; }
-  if (G.stage === 'front' || !G.front) return guDrawFront();
-  if (G.data.running) { $('gu-body').innerHTML = `<p class="muted">Checking ${G.data.n} of ${G.data.total || '?'} tables ...</p>`; return; }
-  if (G.stage === 'done') return guDrawDone();
-  guDrawStage();
-}
-function guDrawFront() {
-  const noPop = !G.data.popper_ok;
-  $('gu-body').innerHTML = `<p style="margin-bottom:0"><b>Which front end will you use to choose and start your tables?</b> The guide fixes one at a time; you can do the other afterwards.</p>
-    <div class="gu-fe"><button class="gu-pick ${G.front === 'popper' ? 'on' : ''}" data-f="popper"><b>PinUP Popper</b><span>Its menu shows a picture or video on each of its screens (backglass, FullDMD, wheel, loading ...). When a table has none of its own, Popper shows a default, and that counts as missing.</span></button>
-    <button class="gu-pick ${G.front === 'vpx' ? 'on' : ''}" data-f="vpx"><b>VPX 10.9's own front end</b><span>Its table selector shows the files in each table's <code>medias</code> folder. A window without one stays empty.</span></button></div>
-    ${noPop ? '<p class="warn small">PinUP Popper was not found: set its folder under Setup to check its menu.</p>' : ''}
-    <div class="gu-rec"><b>Recommended:</b> let VPX draw every monitor while a table plays (its B2S backglass, a PuP pack, the table's own screen or MediaLoop), and do not keep Popper's own screens on during play. VPX then owns each screen, MediaLoop lets you choose the files per table, and nothing sits over a VPX window. Step 3 checks that every monitor has something from VPX.</div>
-    <p><button class="primary" id="gu-start" ${G.front && !G.data.running ? '' : 'disabled'}>Start with ${G.front ? esc(GU_FRONT[G.front]) : 'the menu'}</button>
-    <button id="gu-again">Check again</button> <span class="small muted" id="gu-busy"></span></p>
-    <p class="small muted">Checked ${esc(G.data.when || 'not yet')}. Popper's and VPX's files are only read until you press a fix button.</p>`;
-  $('gu-body').querySelectorAll('.gu-pick').forEach(b => b.onclick = () => { G.front = b.dataset.f; store.setItem('fitter-guide-front', G.front); guDraw(); });
-  $('gu-start').onclick = () => guEnter('menu');
-  $('gu-again').onclick = () => guard(() => loadGuide(true));
-  guBusy();
-}
-function guBusy() {
-  if (!$('gu-busy')) return;
-  $('gu-busy').textContent = G.data.running ? `Checking ${G.data.n} of ${G.data.total || '?'} ${G.data.table ? '(' + G.data.table + ')' : ''} ...` : G.data.error ? 'The check stopped: ' + G.data.error : '';
-  if ($('gu-again')) $('gu-again').disabled = G.data.running;
-}
-function guItem(r, g, i) {
-  const fix = g.fix || {}, label = guFixLabel(fix);
-  const state = g.state === 'default' ? '<span class="tag gu-default">Default media</span>' : '<span class="tag gu-none">Missing</span>';
-  return `<div class="gu-item ${g.fine ? 'fine' : ''}"><span class="tag kind-medias">${esc(g.label)}</span>${state}
-    ${label && !g.fine ? `<button class="small ${fix.action === 'copy' ? 'primary ' : ''}gu-fix" data-i="${i}">${esc(label)}</button>` : ''}
-    <button class="small gu-fine" data-i="${i}" data-f="${g.fine ? '' : '1'}">${g.fine ? 'Stop ignoring' : 'Ignore'}</button><span class="at-text">${esc(g.text)}</span></div>`;
-}
-function guDrawStage() {
-  const stage = G.stage, rows = G.queue.map(guRow).filter(Boolean);
-  const intro = stage === 'menu' ? (G.front === 'popper' ? "PinUP Popper's menu: what each of its screens shows while you choose and load a table. Popper's default media counts as missing."
-    : "VPX 10.9's table selector: the files from each table's medias folder that it shows while you choose a table.")
-    : 'While a table plays, VPX draws every monitor. A window nothing draws, or that shows only the plain DMD, is missing.';
-  const copies = (G.data.rows).flatMap(r => guOpen(r, stage).filter(g => g.fix && g.fix.action === 'copy').map(g => ({table: r.table, fix: g.fix})));
-  const skipped = G.front === 'popper' && stage === 'menu' ? G.data.rows.filter(r => !r.known).length : 0;
-  let body;
-  if (!rows.length) body = `<p class="gu-done">\u2713 Nothing to fix here${stage === 'menu' ? ' for ' + esc(GU_FRONT[G.front]) : ''}.</p>`;
-  else {
-    G.pos = Math.min(Math.max(G.pos, 0), rows.length - 1);
-    const r = rows[G.pos], gaps = guGaps(r, stage), open = gaps.filter(g => !g.fine).length;
-    const advice = stage === 'play' && G.front === 'popper' && r.advice.length ? `<p class="warn small">Popper also keeps its ${esc(r.advice.join(' and '))} screen${r.advice.length > 1 ? 's' : ''} on while this table runs. Turn that off in Popper so VPX draws ${r.advice.length > 1 ? 'them' : 'it'}.</p>` : '';
-    body = `<div class="gu-nav"><button id="gu-prev" ${G.pos ? '' : 'disabled'}>\u2190 Back</button>
-      <select id="gu-jump">${rows.map((x, i) => `<option value="${i}" ${i === G.pos ? 'selected' : ''}>${i + 1}. ${esc(x.table)} (${guOpen(x, stage).length})</option>`).join('')}</select>
-      <b>Table ${G.pos + 1} of ${rows.length}</b><button id="gu-skip" ${G.pos < rows.length - 1 ? '' : 'disabled'}>Skip</button>
-      <button class="${open ? '' : 'primary'}" id="gu-next" ${G.pos < rows.length - 1 ? '' : 'disabled'}>Next \u2192</button></div>
-      <div class="gu-table"><h3>${esc(r.table)}</h3>${gaps.map((g, i) => guItem(r, g, i)).join('')}
-      ${open ? '' : '<div class="gu-done">\u2713 Nothing left for this table.</div>'}${advice}</div>
-      ${G.pos === rows.length - 1 ? `<p><button class="primary" id="gu-finish">${stage === 'menu' ? 'Go to Playing' : 'Finish'} \u2192</button></p>` : ''}`;
-  }
-  $('gu-body').innerHTML = `<h3 style="margin:10px 0 2px">${GU_STAGE[stage] === 'Menu' ? 'Menu: selecting and loading a table' : 'Playing a table'} <span class="small muted">${esc(GU_FRONT[G.front])}</span></h3>
-    <div class="small muted">${esc(intro)}${skipped ? ` ${skipped} table(s) Popper does not list are left out.` : ''}</div>
-    <div class="row"><button id="gu-all" class="primary" ${copies.length ? '' : 'disabled'}>Copy everything that can be copied (${copies.length})</button>
-    <button id="gu-next-stage">${stage === 'menu' ? 'Skip to Playing' : 'Skip to Done'}</button><span class="small muted" id="gu-busy2"></span></div>${body}`;
-  const root = $('gu-body'), r = rows[G.pos];
-  if ($('gu-prev')) $('gu-prev').onclick = () => { G.pos--; guDraw(); };
-  if ($('gu-next')) $('gu-next').onclick = () => { G.pos++; guDraw(); };
-  if ($('gu-skip')) $('gu-skip').onclick = () => { G.pos++; guDraw(); };
-  if ($('gu-jump')) $('gu-jump').onchange = () => { G.pos = Number($('gu-jump').value); guDraw(); };
-  if ($('gu-finish')) $('gu-finish').onclick = () => guEnter(stage === 'menu' ? 'play' : 'done');
-  $('gu-next-stage').onclick = () => guEnter(stage === 'menu' ? 'play' : 'done');
-  $('gu-all').onclick = () => guCopyAll(copies);
-  root.querySelectorAll('.gu-fix').forEach(b => b.onclick = () => guFix(r.table, guGaps(r, stage)[Number(b.dataset.i)]));
-  root.querySelectorAll('.gu-fine').forEach(b => b.onclick = () => guard(async () => {
-    const x = await api('/api/guide-fine', {table: r.table, id: guGaps(r, stage)[Number(b.dataset.i)].id, fine: !!b.dataset.f}); guMerge(x.rows); guDraw(); }));
-}
-async function guCopyAll(items) {
-  const n = {};
-  items.forEach(x => { const k = `${x.fix.to === 'popper' ? 'into Popper' : 'into medias'}: ${x.fix.type}`; n[k] = (n[k] || 0) + 1; });
-  const tables = new Set(items.map(x => x.table)).size;
-  if (!items.length || !confirm(`Copy for ${tables} table(s)?\n${Object.entries(n).map(([k, v]) => `${k} ${v}`).join('\n')}\nNothing is overwritten. Each table's Undo last change takes its copy back.`)) return;
-  $('gu-busy2').textContent = 'Copying ...';
-  try {
-    const r = await api('/api/guide-fix', {items}); guMerge(r.rows); banner(r.message, 'ok');
-    r.touched.forEach(t => { mgOne(t); }); if (r.touched.length <= 15) for (const t of r.touched) await atOne(t); else AT_DIRTY = true;
-    guDraw();
-  } finally { if ($('gu-busy2')) $('gu-busy2').textContent = ''; }
-}
-function guFix(table, g) {
-  const f = g.fix;
-  if (f.action === 'copy') return guard(() => guCopyAllQuiet([{table, fix: f}]));
-  if (f.action === 'media-editor') return openMediaEditor(table, 'guide');
-  if (f.action === 'editor') return guard(async () => { showTab('table'); await pickTable(table); });
-  if (f.action === 'medialoop-setup') return guard(async () => {
-    if (confirm('Switch MediaLoop on in VPinballX.ini and rank it above Nixie? The file is backed up first.')) { await mediaLoop('/api/medialoop-setup'); await loadGuide(true); }
-  });
-}
-async function guCopyAllQuiet(items) {  // one copy, from its own button: no confirm
-  const r = await api('/api/guide-fix', {items}); guMerge(r.rows); banner(r.message, 'ok');
-  r.touched.forEach(t => mgOne(t)); for (const t of r.touched) await atOne(t);
-  guDraw();
-}
-function guDrawDone() {
-  const sum = st => {
-    const rows = G.data.rows, open = rows.flatMap(r => guOpen(r, st).map(g => ({r, g})));
-    return {tables: new Set(open.map(x => x.r.table)).size, copy: open.filter(x => x.g.fix.action === 'copy').length, need: open.filter(x => x.g.fix.action === 'media-editor'),
-            other: open.filter(x => !['copy', 'media-editor'].includes(x.g.fix.action)).length, ignored: rows.flatMap(r => guGaps(r, st).filter(g => g.fine)).length};
-  };
-  const m = sum('menu'), p = sum('play'), kept = G.front === 'popper' ? G.data.rows.filter(r => r.advice.length) : [];
-  const line = (name, x) => x.tables || x.ignored ? `<li><b>${name}</b>: ${x.tables ? `${x.tables} table(s) still have gaps: ` + [x.copy ? `${x.copy} can be fixed with a copy` : '', x.need.length ? `${x.need.length} need a file` : '', x.other ? `${x.other} need MediaLoop or the Editor` : ''].filter(Boolean).join(', ') : 'no gaps left'}${x.ignored ? `, ${x.ignored} ignored` : ''}.</li>` : `<li><b>${name}</b>: <span class="ok">\u2713 nothing left.</span></li>`;
-  const todo = [...m.need.map(x => ({...x, st: 'Menu'})), ...p.need.map(x => ({...x, st: 'Playing'}))];
-  $('gu-body').innerHTML = `<h3 style="margin:10px 0 2px">Done with ${esc(GU_FRONT[G.front])}</h3><ul>${line('Menu', m)}${line('Playing', p)}</ul>
-    ${kept.length ? `<p class="warn small">Popper keeps screens on during play for ${kept.length} table(s) (${esc(kept.slice(0, 12).map(r => r.table).join(', '))}${kept.length > 12 ? ', ...' : ''}). Turn that off in Popper so VPX draws them.</p>` : ''}
-    ${todo.length ? `<h3 style="margin:14px 0 4px">Files still needed</h3><div class="small muted">Nothing on either side has these. Add a file, or copy another type in with the Media Editor.</div>
-    <table class="gu-todo"><tbody>${todo.map((x, i) => `<tr><td>${esc(x.r.table)}</td><td>${x.st}</td><td>${esc(x.g.label)}</td><td><button class="small gu-open" data-t="${esc(x.r.table)}">Open in Media Editor</button></td></tr>`).join('')}</tbody></table>
-    <p><button id="gu-copylist">Copy this list</button></p>` : ''}
-    <p><button id="gu-other" class="primary">Now do ${esc(GU_FRONT[G.front === 'popper' ? 'vpx' : 'popper'])}</button> <button id="gu-restart">Start over</button></p>`;
-  $('gu-body').querySelectorAll('.gu-open').forEach(b => b.onclick = () => openMediaEditor(b.dataset.t, 'guide'));
-  if ($('gu-copylist')) $('gu-copylist').onclick = () => guard(async () => {
-    await navigator.clipboard.writeText(todo.map(x => `${x.r.table}\t${x.st}\t${x.g.label}`).join('\n')); banner('The list is copied.', 'ok'); });
-  $('gu-other').onclick = () => { G.front = G.front === 'popper' ? 'vpx' : 'popper'; store.setItem('fitter-guide-front', G.front); guEnter('menu'); };
-  $('gu-restart').onclick = () => { G.stage = 'front'; guDraw(); };
 }
 async function loadGuide(start) {
-  const r = await api('/api/guide', {start: !!start}); const keep = G.data && !start ? G.data.rows : null;
-  G.data = r;
+  const r = await api('/api/guide', {start: !!start}); G.data = r;
   if (!r.running && !r.rows.length && !r.when && !start) return loadGuide(true);  // never checked: check now
-  if (G.stage !== 'front' && G.stage !== 'done' && !r.running) { G.queue = G.queue.length ? G.queue : guRows(G.stage).map(x => x.table); }
-  guDraw(); guBusy();
+  if (CUR_TAB === 'all') drawAll();
   clearTimeout(GU_TIMER);
   if (r.running) GU_TIMER = setTimeout(() => guard(() => loadGuide(false)), 700);
 }
-async function guBack() {  // back on the tab after the Editor or the Media Editor: the table being worked on is checked again
-  const t = G.data && G.queue[G.pos];
-  if (t && (G.stage === 'menu' || G.stage === 'play') && guRow(t)) { try { const x = await api('/api/guide-one', {table: t}); guMerge(x.rows); } catch (e) { /* next time */ } }
-  guDraw();
+async function guOne(t) {  // a table changed: its media check is done again
+  if (!t || !G.data) return;
+  try { guMerge((await api('/api/guide-one', {table: t})).rows); } catch (e) { /* checked again next time */ }
 }
+// the gap a cell of the What Shows Where & When grid stands for
+const GU_VPX = {Playfield: 'Playfield', Backglass: 'Backglass', FullDMD: 'ScoreView', Topper: 'Topper'};
+function guMatch(key, item, gaps) {
+  if (key === 'popper') return gaps.find(g => g.id.startsWith('popper:') && (item.label === 'Wheel' ? g.label === 'Wheel' : g.label === item.role));
+  if (key === 'vpx') return gaps.find(g => g.id === 'vpx:' + (item.label === 'Wheel' ? 'Wheel' : GU_VPX[item.role] || '-'));
+  if (key === 'play') return gaps.find(g => g.id === 'play:' + (GU_VPX[item.role] || '-'));
+}
+function guButtons(t, g) {
+  const label = guFixLabel(g.fix || {});
+  return `${label && !g.fine ? `<button class="small ${g.fix.action === 'copy' ? 'primary ' : ''}gu-fix" data-t="${esc(t)}" data-g="${esc(g.id)}">${esc(label)}</button> ` : ''}`
+    + `<button class="small gu-fine" data-t="${esc(t)}" data-g="${esc(g.id)}" data-f="${g.fine ? '' : '1'}">${g.fine ? 'Stop ignoring' : 'Ignore'}</button>`;
+}
+function guChip(g) {
+  return g.fine ? '<span class="tag label">Ignored</span>' : g.state === 'default' ? '<span class="tag default">Default media</span>' : '<span class="tag blank">Missing</span>';
+}
+// the grid for one table, with the gaps in their cells: the menu of the front end chosen (both, with the toggle), then playing
+function inspectViews(t, r) {
+  const gr = guRow(t), other = G.front === 'popper' ? 'vpx' : 'popper', show = $('at-other').checked;
+  const gapsOf = key => !gr ? [] : key === 'popper' ? guMenu(gr, 'popper') : key === 'vpx' ? guMenu(gr, 'vpx') : gr.play.gaps;
+  const keys = [[G.front, G.front === 'popper' ? 'Popper menu' : 'VPX menu'], ...(show ? [[other, other === 'popper' ? 'Popper menu' : 'VPX menu']] : []), ['play', 'Playing']]
+    .filter(x => x[0] !== 'popper' || r.popper);
+  const used = new Set(), list = r.screens || [];
+  const cell = (s, key) => {
+    const items = s[key] || [], gaps = gapsOf(key);
+    return (items.length ? items : [{role: '', text: '', tag: 'blank', title: 'Nothing is set for this screen'}]).map(i => {
+      const g = guMatch(key, i, gaps), otherRole = i.role && !s.roles.includes(i.role);
+      if (g) used.add(key + '|' + g.id);
+      const tag = g ? guChip(g) : i.tag ? `<span class="tag ${i.tag}">${{blank: 'Blank', default: 'Default media'}[i.tag]}</span>` : '';
+      return `<div class="vw" title="${esc(g ? g.text : i.title)}">${otherRole ? `<span class="tag other">${esc(i.role)}</span> ` : ''}${tag} ${i.label ? `<span class="tag label">${esc(i.label)}</span> ` : ''}${esc(i.text)}`
+        + `${i.file ? `<div class="small muted">${esc(i.file)}</div>` : ''}${g ? `<div class="gu-cell">${guButtons(t, g)}</div>` : ''}</div>`;
+    }).join('');
+  };
+  const head = `<tr><th></th>${list.map(s => `<th>${esc(s.roles.join(' + ') || 'Not used')}<div class="small muted">${esc(shortName(s.id))}</div></th>`).join('')}</tr>`;
+  const body = keys.map(([key, label]) => `<tr class="${key === other ? 'gu-other' : ''}"><th>${label}</th>${list.map(s => `<td>${cell(s, key)}</td>`).join('')}</tr>`).join('');
+  // gaps with no cell of their own: Popper's Loading video, a missing playfield preview, a screen not on a monitor
+  const rest = keys.flatMap(([key, label]) => gapsOf(key).filter(g => !used.has(key + '|' + g.id)).map(g => ({key, label, g})));
+  const lines = rest.map(x => `<div class="at-item ${x.g.fine ? 'fine' : ''}"><span class="tag kind-medias">${esc(x.label)}: ${esc(x.g.label)}</span>${guChip(x.g)} ${guButtons(t, x.g)}<span class="at-text">${esc(x.g.text)}</span></div>`).join('');
+  return {table: head + body, lines};
+}
+async function guFix(t, id) {
+  const g = guAll(guRow(t), G.front).concat(guAll(guRow(t), G.front === 'popper' ? 'vpx' : 'popper')).find(x => x.id === id);
+  if (!g) return;
+  const f = g.fix;
+  if (f.action === 'copy') {
+    const r = await api('/api/guide-fix', {items: [{table: t, fix: f}]}); guMerge(r.rows); banner(r.message, 'ok'); mgOne(t); await atOne(t); return;
+  }
+  if (f.action === 'media-editor') return openMediaEditor(t, 'inspect', GU_KEY[g.label] || g.label);
+  if (f.action === 'editor') { showTab('table'); await pickTable(t); return; }
+  if (f.action === 'medialoop-setup' && confirm('Switch MediaLoop on in VPinballX.ini and rank it above Nixie? The file is backed up first.')) {
+    await mediaLoop('/api/medialoop-setup'); await loadGuide(true);
+  }
+}
+const GU_KEY = {FullDMD: 'ScoreView', 'FullDMD (ScoreView)': 'ScoreView', 'Playfield preview': 'Playfield', 'Game Select': 'Wheel'};  // a gap's label -> the Media Editor's row
+async function guCopyAll() {
+  const items = atShown().flatMap(r => guOpenGaps(guRow(r.table)).filter(g => g.fix && g.fix.action === 'copy').map(g => ({table: r.table, fix: g.fix})));
+  const n = {}; items.forEach(x => { const k = `${x.fix.to === 'popper' ? 'into Popper' : 'into medias'}: ${x.fix.type}`; n[k] = (n[k] || 0) + 1; });
+  if (!items.length || !confirm(`Copy for ${new Set(items.map(x => x.table)).size} table(s)?\n${Object.entries(n).map(([k, v]) => `${k} ${v}`).join('\n')}\nNothing is overwritten. Each table's Undo last change takes its copy back.`)) return;
+  $('at-busy').textContent = 'Copying ...';
+  try {
+    const r = await api('/api/guide-fix', {items}); guMerge(r.rows); banner(r.message, 'ok');
+    r.touched.forEach(t => mgOne(t)); if (r.touched.length <= 15) for (const t of r.touched) await atOne(t); else await loadAll(true);
+  } finally { $('at-busy').textContent = ''; }
+  drawAll();
+}
+$('at-copyall').onclick = () => guard(guCopyAll);
+$('at-front').querySelectorAll('button[data-f]').forEach(b => b.onclick = () => { G.front = b.dataset.f; store.setItem('fitter-guide-front', G.front); drawAll(); });
+$('at-other').checked = store.getItem('fitter-at-other') === '1';
+$('at-other').onchange = () => { store.setItem('fitter-at-other', $('at-other').checked ? '1' : ''); drawAll(); };
 // bulk: what one side has and the other lacks, in the rows and types shown, copied by the default pairs (nothing is overwritten)
 function mgBulk(to) {
   const items = [], count = {};
@@ -2367,17 +2322,29 @@ function mePanel(b, side) {
   const nothere = !here && !b.target.ok ? `<div class="warn small">${esc(b.target.reason)}</div>` : '';
   return `<div class="me-panel" data-side="${side}"><div class="me-ph">${head} <button class="small me-folder" data-b="${esc(b.key)}" data-s="${side}">Open folder</button></div>${rows}${view}${nothere}${foot}</div>`;
 }
+let ME_EDIT = '';  // the type whose row is open for editing
+function meCellHtml(files, b2s, side) {
+  if (!files.length && !b2s) return '<span class="tag blank">Missing</span>';
+  const own = files.filter(f => f.from !== 'b2s');
+  return (own.length ? esc(own[0].name) + (own.length > 1 ? ` <span class="muted small">+${own.length - 1} more</span>` : '') : '')
+    + (b2s ? `${own.length ? ' ' : ''}<span class="tag other">B2S</span>${own.length ? '' : ' <span class="muted small">the .directb2s backglass</span>'}` : '');
+}
 function drawEditor() {
   if (!ME) { $('me-blocks').innerHTML = ''; return; }
   $('me-undo').disabled = !ME.undo; $('me-launch').disabled = !SWT;
   $('me-undo-what').textContent = ME.undo ? 'Last change: ' + ME.undo : '';
-  $('me-blocks').innerHTML = `<div class="small muted" style="margin:0 0 8px">${ME.known ? `Popper calls this table <b>${esc(ME.game)}</b>.` : '<span class="warn">Popper has no entry for this table\'s .vpx, so nothing can be copied into Popper for it.</span>'}</div>`
-    + ME.blocks.map(b => {
-      const [cls, label0] = meState[b.state], label = !b.vpx && b.state === 'both' ? 'has files' : label0, title = b.vpx ? `${esc(b.key)} <span class="small muted">10.9 (${esc(b.vpx)}) \u2194 Popper ${esc(b.popper)}</span>` : `${esc(b.key)} <span class="small muted">Popper only</span>`;
-      if (b.state === 'none') return `<div class="me-empty"><b>${title}</b> <span class="tag at-problem">${label}</span></div>`;
-      return `<div class="card me-block" data-k="${esc(b.key)}"><h2>${title} <span class="tag at-${cls}">${label}</span></h2><div class="me-panels">${mePanel(b, 'vpx')}${mePanel(b, 'popper')}</div></div>`;
-    }).join('');
+  const rows = ME.blocks.map(b => {
+    const [cls, label0] = meState[b.state], label = !b.vpx && b.state === 'both' ? 'has files' : label0, open = ME_EDIT === b.key;
+    const vpx = b.vpx ? meCellHtml(b.vpx_files, b.b2s, 'vpx') : '<span class="muted small">Popper only</span>';
+    const pop = meCellHtml(b.popper_files, false, 'popper');
+    const main = `<tr class="me-row ${open ? 'open' : ''}" data-k="${esc(b.key)}"><th>${esc(b.key)}<div class="small muted">${b.vpx ? `10.9 (${esc(b.vpx)}) \u2194 ${esc(b.popper)}` : esc(b.popper)}</div></th>
+      <td>${vpx}</td><td>${pop}</td><td><span class="tag at-${cls}">${label}</span></td><td><button class="me-edit ${open ? 'primary' : ''}" data-k="${esc(b.key)}">${open ? 'Close' : 'Edit'}</button></td></tr>`;
+    return main + (open ? `<tr class="me-edit-row"><td colspan="5"><div class="me-block" data-k="${esc(b.key)}"><div class="me-panels">${mePanel(b, 'vpx')}${mePanel(b, 'popper')}</div></div></td></tr>` : '');
+  }).join('');
+  $('me-blocks').innerHTML = `<div class="card"><div class="small muted" style="margin:0 0 8px">${ME.known ? `Popper calls this table <b>${esc(ME.game)}</b>.` : '<span class="warn">Popper has no entry for this table\'s .vpx, so nothing can be copied into Popper for it.</span>'} <b>Edit</b> opens a type: see each file, and copy between the two sides.</div>
+    <table id="me-grid" class="at-views" style="width:100%"><thead><tr><th>Type</th><th>VPX 10.9 <span class="small muted">medias</span></th><th>Popper <span class="small muted">POPMedia</span></th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   const root = $('me-blocks');
+  root.querySelectorAll('.me-edit').forEach(b => b.onclick = () => { ME_EDIT = ME_EDIT === b.dataset.k ? '' : b.dataset.k; drawEditor(); });
   root.querySelectorAll('.me-file').forEach(d => d.onclick = () => {
     const k = d.dataset.b + ':' + d.dataset.s; ME_SEL[k] = d.dataset.p; ME_OPEN[k] = d.dataset.p; drawEditor(); });
   root.querySelectorAll('.me-as').forEach(sel => sel.onchange = () => { ME_AS[sel.dataset.b + ':' + sel.dataset.s] = sel.value; mePlan([[sel.dataset.b, sel.dataset.s]]); });
@@ -2385,8 +2352,11 @@ function drawEditor() {
   root.querySelectorAll('.me-do').forEach(btn => btn.onclick = () => meCopy(btn.dataset.b, btn.dataset.s));
   root.querySelectorAll('.me-folder').forEach(btn => btn.onclick = () => guard(async () => { const r = await api('/api/media-open', {table: SWT, side: btn.dataset.s, key: btn.dataset.b}); banner(r.message, 'ok'); }));
   root.querySelectorAll('.me-view').forEach(v => meShow(v));
-  mePlan(ME.blocks.filter(b => b.state !== 'none').flatMap(b => ['vpx', 'popper'].map(s => [b.key, s])));
+  if (ME_EDIT) mePlan([[ME_EDIT, 'vpx'], [ME_EDIT, 'popper']]);
+  const opened = root.querySelector('.me-edit-row');
+  if (opened && ME_SCROLL_TO) { opened.previousElementSibling.scrollIntoView({block: 'start', behavior: 'smooth'}); ME_SCROLL_TO = false; }
 }
+let ME_SCROLL_TO = false;
 function meShow(v) {  // the file shown big: a picture, a video or a sound the browser plays; a still frame of one it cannot
   const b = ME.blocks.find(x => x.key === v.dataset.b), f = (v.dataset.s === 'vpx' ? b.vpx_files : b.popper_files).find(x => x.path === v.dataset.p);
   if (!f) return;
@@ -2444,14 +2414,15 @@ async function loadMediaEditor() {
 }
 function drawMediaEditorHead() {
   $('me-table').classList.toggle('empty', !SWT); $('me-table').value = SWT || '';
-  $('me-none').style.visibility = SWT ? '' : 'hidden'; $('me-back').style.display = ME_FROM ? '' : 'none'; $('me-back').textContent = '\u2190 ' + (ME_FROM === 'guide' ? 'Guide' : 'Media');
+  $('me-none').style.visibility = SWT ? '' : 'hidden'; $('me-back').style.display = ME_FROM ? '' : 'none'; $('me-back').textContent = '\u2190 ' + (ME_FROM === 'inspect' ? 'Inspect' : 'Media');
   $('me-undo').disabled = !(ME && ME.undo); $('me-launch').disabled = !SWT; $('me-refresh').disabled = !SWT;
 }
 async function pickMediaEditorTable(t) {
   SWT = t; hideTableHealth(); store.setItem('fitter-swap-table', t); drawMediaEditorHead(); await loadMediaEditor();
 }
-async function openMediaEditor(t, from) {  // from a row of the Media tab: the back button brings the tab back as it was
-  ME_SCROLL = window.scrollY; SWT = t; store.setItem('fitter-swap-table', t); showTab('mediaedit'); ME_FROM = from || ''; drawMediaEditorHead();
+async function openMediaEditor(t, from, key) {  // from Inspect or the Media tab (the back button brings it back as it was); key: the type to open
+  ME_SCROLL = window.scrollY; if (SWT !== t) ME = null; SWT = t; store.setItem('fitter-swap-table', t); ME_EDIT = key || ''; ME_SCROLL_TO = !!key;
+  showTab('mediaedit'); ME_FROM = from || ''; drawMediaEditorHead(); if (ME && ME.table === t) drawEditor();
 }
 async function startMediaEditor() {
   if (!ME_TABLES) { const r = await api('/api/screens', {}); ME_TABLES = r.tables; }
@@ -2463,9 +2434,9 @@ $('me-none').onclick = () => { SWT = ''; SW = null; ME = null; ME_FROM = ''; sto
 $('me-refresh').onclick = () => guard(loadMediaEditor);
 $('me-undo').onclick = () => guard(async () => { const r = await api('/api/screens-undo', {table: SWT}); banner(r.message, 'ok'); await loadMediaEditor(); mgOne(SWT); atOne(SWT); });
 $('me-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
-$('me-back').onclick = () => { const to = ME_FROM === 'guide' ? 'guide' : 'media'; ME_FROM = ''; showTab(to); setTimeout(() => window.scrollTo(0, ME_SCROLL), 50); };
+$('me-back').onclick = () => { const to = ME_FROM === 'inspect' ? 'all' : 'media'; ME_FROM = ''; showTab(to); setTimeout(() => window.scrollTo(0, ME_SCROLL), 50); };
 // Inspect first (what needs fixing anywhere), then the Editor (everything about one table, and where it is changed)
-const TABS = {all: ['tab-all'], guide: ['tab-guide'], table: ['tab-pick', 'tab-table'], media: ['tab-media'], mediaedit: ['tab-mpick', 'tab-mediaedit'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
+const TABS = {all: ['tab-all'], table: ['tab-pick', 'tab-table'], media: ['tab-media'], mediaedit: ['tab-mpick', 'tab-mediaedit'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
 let CUR_TAB = '';
 function showTab(t) {
   if (!TABS[t]) t = 'dmd';
@@ -2475,7 +2446,6 @@ function showTab(t) {
   if (t === 'table') { drawEditorHead(); loadScreens(); }
   if (t === 'all') { loadAll(AT_DIRTY); AT_DIRTY = false; }
   if (t === 'media') guard(() => loadMediaGrid(false));
-  if (t === 'guide') guard(async () => { if (G.data) await guBack(); await loadGuide(false); });
   if (t === 'mediaedit') guard(startMediaEditor);
   if (t === 'setup') loadChanges();
 }
@@ -2491,7 +2461,7 @@ function drawEditorHead() {
 $('ed-undo').onclick = () => guard(async () => { await screensFor('/api/screens-undo', {table: SWT}); await loadLoop(); });
 $('ed-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
 Object.keys(TABS).forEach(k => $('bar-' + k).onclick = () => showTab(k));
-showTab(['all', 'guide', 'table', 'media', 'mediaedit', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
+showTab(['all', 'table', 'media', 'mediaedit', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
 $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));
 $('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
 $('sw-undo').onclick = () => guard(() => screensFor('/api/screens-undo', {table: SWT}));
