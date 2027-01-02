@@ -1,5 +1,15 @@
 # Changelog
 
+## v2027.01.02.85
+
+- **Drop a file from File Explorer onto a cell** on Files, in Inspect's grids (Compact's detail and Full) and in the
+  Editor, and **drag a picture from one cell to another cell of the same table** to copy it. Every drop asks first:
+  the type (when the screen has more than one), VPX and/or Popper, **Replace**, and for a copy the name it would get.
+  Nothing is overwritten; **Undo last change** takes it back. Under **Setup** each of the two can be switched off.
+  The Editor's drops on its cells ask now too.
+- **Files**: the **VPX = Popper** caption and the **same as** note no longer wrap and clip; grid captions say **VPX**
+  instead of 10.9.
+
 ## v2027.01.02.84
 
 - **The same picture is drawn once.** The app compares the files' content (read only when two have the same size), so

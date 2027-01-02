@@ -271,6 +271,9 @@ The Overview is now two pages, **Inspect** and **Files**, first in the top bar. 
   picture to see it larger, here, on Inspect and in the Editor, where a file also says which other file it equals.
   Video pictures need ffmpeg.
 - **Edit** is a pencil, left of the status dot on Inspect and Files.
+- **Drop a file on a cell** (Files, Inspect's grids and the Editor) to add it for that table and type, or **drag a
+  picture to another cell of the same table** to copy it. Both ask first (type, VPX and/or Popper, **Replace**, and
+  what the copy would be called) and **Undo last change** takes either back. Each can be switched off under **Setup**.
 - **Per page** (25 to All) keeps a long list quick to draw. Both pages use the whole window.
 
 ---
