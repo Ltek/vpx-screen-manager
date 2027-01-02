@@ -1,5 +1,17 @@
 # Changelog
 
+## v2027.01.01.79
+
+- **Media can be added, not only replaced.** When a copy or a new file would get a name that is taken, it is added
+  beside it as `<name> (2)` (then (3) ...), since VPX, MediaLoop and Popper all take more than one file of a type.
+  **Replace it** is the other choice, and keeps the old file. Undo takes either back.
+- **Editor, Media**: the copy between the boxes is a big **→** / **←** arrow with the type under it (**Choose a type**
+  only in the list) and, when the name is taken, **Add beside it** or **Replace it**. A direction with nothing to copy
+  is not shown, and Popper's own folders (DMD, GameSelect, Other1, Other2) have no arrow toward 10.9. Each file has
+  **Show** / **Hide**, and clicking a shown file hides it.
+- **Inspect**: the column chips look like the ones in the opened row (colored text and border on a dark background),
+  and the MediaLoop column is **MediaLoop settings**.
+
 ## v2027.01.01.78
 
 - **Inspect only shows; the Editor fixes.**

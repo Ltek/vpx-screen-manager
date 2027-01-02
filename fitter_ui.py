@@ -698,7 +698,7 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         if not src.is_file():
             raise ValueError("That file is not there any more.")
         pinup = media.find_popper(tables, getattr(a, "popper_dir", "") or "")
-        made = media.place(folder, media.Popper(pinup), src, _targets(body.get("targets")), bool(body.get("replace")))
+        made = media.place(folder, media.Popper(pinup), src, _targets(body.get("targets")), bool(body.get("replace")), bool(body.get("add")))
         return {"message": "Saved as " + ", ".join(f"{p.parent.name}\\{p.name}" for p in made) + "."}
     if path in ("/api/media-table", "/api/media-plan", "/api/media-copy2", "/api/media-open"):  # the Media Editor: one table, both sides
         tables = Path(a.tables)
@@ -717,13 +717,13 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                 plan = media.plan_copy(folder, popper, src, str(item.get("to_side") or ""), str(item.get("to_key") or "")) if src else \
                     {"ok": False, "error": "Choose a file.", "dest": None, "old": None}
                 plans[str(item.get("id") or "")] = {"ok": plan["ok"], "error": plan["error"], "dest": plan["dest"].name if plan["dest"] else "",
-                                                    "exists": plan["old"] is not None}
+                                                    "exists": plan["old"] is not None, "extra": plan["extra"].name if plan.get("extra") else ""}
             return {"plans": plans}
         if path == "/api/media-copy2":
             src = media.sources(folder, popper).get(str(body.get("file") or ""))
             if src is None:
                 raise ValueError("Choose a file.")
-            dest = media.copy_one(folder, popper, src, str(body.get("to_side") or ""), str(body.get("to_key") or ""), bool(body.get("replace")))
+            dest = media.copy_one(folder, popper, src, str(body.get("to_side") or ""), str(body.get("to_key") or ""), bool(body.get("replace")), bool(body.get("add")))
             out["message"] = f"Copied to {dest.parent.name}\\{dest.name}."
             popper = media.Popper(pinup)  # Popper's folders are read once: read them again after the copy
         elif path == "/api/media-open":
@@ -959,7 +959,7 @@ def upload(st: State, req: BaseHTTPRequestHandler) -> dict[str, Any]:
         if left:
             raise ValueError("The file did not arrive whole: try again.")
         pinup = media.find_popper(tables, getattr(st.a, "popper_dir", "") or "")
-        made = media.place(folder, media.Popper(pinup), tmp, targets, (q.get("replace") or [""])[0] == "1")
+        made = media.place(folder, media.Popper(pinup), tmp, targets, (q.get("replace") or [""])[0] == "1", (q.get("add") or [""])[0] == "1")
     finally:
         tmp.unlink(missing_ok=True)
     return {"message": "Saved as " + ", ".join(f"{p.parent.name}\\{p.name}" for p in made) + "."}
@@ -1156,12 +1156,13 @@ button.clear{padding:4px 9px;margin-left:4px;border-radius:50%;line-height:1}
 .bl-prev img,.bl-prev video{width:auto;height:auto;max-width:320px;max-height:180px;display:block;margin:6px 0;border-radius:4px;background:#000}
 details.sec>summary{cursor:pointer;list-style:none}details.sec>summary::-webkit-details-marker{display:none}details.sec>summary h2{display:inline}details.sec>summary::before{content:"\25B8  ";color:var(--muted)}details.sec[open]>summary::before{content:"\25BE  "}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle}.dot.problem{background:#e5534b}.dot.review{background:#e3b341}.dot.healthy{background:#3fb950}
-.tag.c-problem{background:#c93c37;color:#fff;border-color:#c93c37}.tag.c-missing{background:#9a6700;color:#fff;border-color:#9a6700}
+.tag.c-problem{color:var(--err);border-color:var(--err);background:var(--bg)}.tag.c-missing{color:var(--warn);border-color:var(--warn);background:var(--bg)}
 .me-dirs{display:flex;flex-direction:column;gap:14px;justify-content:center;align-items:stretch;min-width:230px;max-width:280px}.me-dirs .me-foot{flex-direction:column;align-items:stretch;border:1px solid var(--border);border-radius:8px;padding:8px;margin:0}
 .me-dirs .me-foot select{max-width:none;width:100%}.me-three{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start}@media(max-width:1000px){.me-three{grid-template-columns:1fr}}
 .me-dropz{border:2px dashed var(--border);border-radius:8px;padding:8px;text-align:center;color:var(--muted);margin-top:8px;font-size:12.5px}.me-dropz.over{border-color:var(--accent);color:var(--fg)}
 #fx{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50}#fx .box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px;max-width:900px;width:92%;max-height:85vh;overflow:auto}
 #fx-list label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid var(--border);font-size:13px}
+.me-dirs:empty{min-width:0}.me-dirs .me-foot{align-items:center;text-align:center}.me-arrow{font-size:34px;line-height:1;padding:4px 26px;font-weight:700}.me-eye{color:var(--accent);margin-left:8px}
 .me-panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}.me-panel{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--card2);min-width:0}
 .me-ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.me-file{display:flex;gap:8px;align-items:center;padding:2px 6px;border-radius:5px;cursor:pointer}
 .me-file.sel{background:#1f4f8f}.me-file .nm{flex:1;min-width:0;overflow-wrap:anywhere}.me-view{margin-top:8px}.me-view img,.me-view video{width:auto;height:auto;max-width:100%;max-height:280px;display:block;background:#000;border-radius:4px}
@@ -2068,7 +2069,7 @@ function drawAll() {
   const dot = st => `<span class="dot ${st}" title="${AT_LABEL[st]}"></span>`;
   const chip = (n, what, cls) => n ? `<span class="tag ${cls}">${n} ${what}</span>` : '';
   const prob = (r, k) => r.items.filter(i => i.kind === k && i.level === 'problem').length;
-  $('at-head').innerHTML = `<tr><th style="width:24px"></th><th style="width:24px"><input type="checkbox" id="at-selpage" title="Select all shown"></th><th style="width:24px"></th><th>Table</th><th>Screens / Layout</th><th>MediaLoop</th><th>${menuName}</th><th>Playing</th><th></th></tr>`;
+  $('at-head').innerHTML = `<tr><th style="width:24px"></th><th style="width:24px"><input type="checkbox" id="at-selpage" title="Select all shown"></th><th style="width:24px"></th><th>Table</th><th>Screens / Layout</th><th>MediaLoop settings</th><th>${menuName}</th><th>Playing</th><th></th></tr>`;
   $('at-rows').innerHTML = shown.map((r, pos) => {
     const x = atLive(r), open = AT_OPEN.has(r.table), items = atItems(r);
     let detail = '';
@@ -2528,9 +2529,9 @@ function mePanel(b, side) {  // one side's box: its files (click to see one), Op
   const type = here ? b.vpx : b.key, can = here ? !!b.vpx : b.target.ok;
   const head = here ? `<b>VPX 10.9</b> <span class="muted small">${b.vpx ? 'medias\\(' + esc(b.vpx) + ')' : 'no 10.9 type for this folder'}</span>`
     : `<b>Popper</b> <span class="muted small">${esc(b.popper_folder)}</span>`;
-  const rows = files.map(f => `<div class="me-file ${sel && sel.path === f.path ? 'sel' : ''}" data-p="${esc(f.path)}" data-b="${esc(b.key)}" data-s="${side}"><span class="nm">${esc(f.name)}</span><span class="muted small">${meSize(f.size)}</span></div>`).join('')
-    || `<div class="muted small">${here && b.note ? esc(b.note) : 'none'}</div>`;
   const open = ME_OPEN[b.key + ':' + side];
+  const rows = files.map(f => `<div class="me-file ${sel && sel.path === f.path ? 'sel' : ''}" data-p="${esc(f.path)}" data-b="${esc(b.key)}" data-s="${side}" title="${open === f.path ? 'Hide it' : 'Show it, and pick it to copy'}"><span class="nm">${esc(f.name)}</span><span class="muted small">${meSize(f.size)}</span><span class="me-eye small">${open === f.path ? 'Hide' : 'Show'}</span></div>`).join('')
+    || `<div class="muted small">${here && b.note ? esc(b.note) : 'none'}</div>`;
   const view = open && files.some(f => f.path === open) ? `<div class="me-view" data-p="${esc(open)}" data-b="${esc(b.key)}" data-s="${side}"></div>` : '';
   const nothere = !here && !b.target.ok ? `<div class="warn small">${esc(b.target.reason)}</div>` : '';
   const other = here ? (b.target.ok ? 'Popper' : '') : (b.vpx ? '10.9' : '');
@@ -2539,14 +2540,15 @@ function mePanel(b, side) {  // one side's box: its files (click to see one), Op
       <div class="me-newfile small"></div></div>` : '';
   return `<div class="me-panel" data-side="${side}"><div class="me-ph">${head} <button class="small me-folder" data-b="${esc(b.key)}" data-s="${side}">Open folder</button></div>${rows}${view}${nothere}${drop}</div>`;
 }
-function meDir(b, dest) {  // the copy between the boxes, one direction: the file selected on the other side, saved here as a type
+function meDir(b, dest) {  // one direction of the copy between the boxes: a big arrow, the type it is saved as, and Add or Replace when the name is taken
   const from = dest === 'vpx' ? 'popper' : 'vpx', f = meSel(b, from), a = meAsOptions(b, dest);
-  const can = dest === 'vpx' ? true : b.target.ok, arrow = dest === 'popper' ? 'Copy \u2192' : '\u2190 Copy';
-  if (!f || !can) return `<div class="me-foot" data-b="${esc(b.key)}" data-s="${dest}"><span class="muted small">${!can ? 'Popper cannot take a file for this table.' : `Nothing on the ${from === 'vpx' ? '10.9' : 'Popper'} side to copy ${dest === 'popper' ? 'right' : 'left'}.`}</span></div>`;
-  return `<div class="me-foot" data-b="${esc(b.key)}" data-s="${dest}"><span class="small">${esc(f.name)} as</span>
-    <select class="me-as" data-b="${esc(b.key)}" data-s="${dest}">${a.cur ? '' : '<option value="">Choose a type</option>'}${a.opts.map(o => `<option value="${esc(o.key)}" ${o.key === a.cur ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
-    <label class="ck small me-rw" style="display:none"><input type="checkbox" class="me-repl" data-b="${esc(b.key)}" data-s="${dest}"> Replace</label>
-    <button class="primary me-do" data-b="${esc(b.key)}" data-s="${dest}" data-arrow="${arrow}" disabled>${arrow}</button><span class="me-plan small muted"></span></div>`;
+  if (!f || (dest === 'popper' && !b.target.ok) || (dest === 'vpx' && !b.vpx)) return '';  // nothing to copy, or no place for it on that side
+  const arrow = dest === 'popper' ? '\u2192' : '\u2190', to = dest === 'popper' ? 'Popper' : '10.9';
+  return `<div class="me-foot" data-b="${esc(b.key)}" data-s="${dest}">
+    <button class="primary me-do me-arrow" data-b="${esc(b.key)}" data-s="${dest}" title="Copy the ${from === 'vpx' ? '10.9' : 'Popper'} file picked to ${to}" disabled>${arrow}</button>
+    <select class="me-as" data-b="${esc(b.key)}" data-s="${dest}" title="Saved in ${to} as">${a.cur ? '' : '<option value="">Choose a type</option>'}${a.opts.map(o => `<option value="${esc(o.key)}" ${o.key === a.cur ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
+    <select class="me-how" data-b="${esc(b.key)}" data-s="${dest}" style="display:none"><option value="add">Add beside it</option><option value="replace">Replace it</option></select>
+    <span class="me-plan small muted"></span></div>`;
 }
 let ME_EDIT = '', ME_SCROLL_TO = false, ED_VIEWS = null;
 const ME_ROLE = {Playfield: 'Playfield', Backglass: 'Backglass', FullDMD: 'ScoreView', Topper: 'Topper', DMD: 'DMD', Other1: 'Other1', Other2: 'Other2'};
@@ -2583,10 +2585,10 @@ function drawEditor() {
     <table id="me-grid" class="at-views" style="width:100%"><thead><tr><th>Type</th><th>VPX 10.9 <span class="small muted">medias</span></th><th>Popper <span class="small muted">POPMedia</span></th><th>Playing</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
   const root = $('me-blocks');
   root.querySelectorAll('.me-edit').forEach(b => b.onclick = () => { ME_EDIT = ME_EDIT === b.dataset.k ? '' : b.dataset.k; drawEditor(); });
-  root.querySelectorAll('.me-file').forEach(d => d.onclick = () => {
-    const k = d.dataset.b + ':' + d.dataset.s; ME_SEL[k] = d.dataset.p; ME_OPEN[k] = d.dataset.p; drawEditor(); });
+  root.querySelectorAll('.me-file').forEach(d => d.onclick = () => {  // pick it (for a copy), and show it, or hide it when it is shown
+    const k = d.dataset.b + ':' + d.dataset.s; ME_SEL[k] = d.dataset.p; ME_OPEN[k] = ME_OPEN[k] === d.dataset.p ? '' : d.dataset.p; drawEditor(); });
   root.querySelectorAll('.me-as').forEach(sel => sel.onchange = () => { ME_AS[sel.dataset.b + ':' + sel.dataset.s] = sel.value; mePlan([[sel.dataset.b, sel.dataset.s]]); });
-  root.querySelectorAll('.me-repl').forEach(c => c.onchange = () => { ME_REPL[c.dataset.b + ':' + c.dataset.s] = c.checked; mePlan([[c.dataset.b, c.dataset.s]]); });
+  root.querySelectorAll('.me-how').forEach(c => c.onchange = () => { ME_HOW[c.dataset.b + ':' + c.dataset.s] = c.value; mePlan([[c.dataset.b, c.dataset.s]]); });
   root.querySelectorAll('.me-do').forEach(btn => btn.onclick = () => meCopy(btn.dataset.b, btn.dataset.s));
   root.querySelectorAll('.me-folder').forEach(btn => btn.onclick = () => guard(async () => { const r = await api('/api/media-open', {table: SWT, side: btn.dataset.s, key: btn.dataset.b}); banner(r.message, 'ok'); }));
   root.querySelectorAll('.me-dropz').forEach(z => {
@@ -2607,17 +2609,17 @@ function meAdd(k, side, x) {  // a dropped or browsed file: shown, then Save (in
   const ext = (/\.[^.]+$/.exec(x.name) || [''])[0].toLowerCase(), url = x.file ? URL.createObjectURL(x.file) : meUrl(x.path);
   const pic = ME_PLAYS.image.includes(ext), vid = ME_PLAYS.video.includes(ext), snd = ME_PLAYS.audio.includes(ext);
   box.innerHTML = `<div><b>${esc(x.name)}</b>${x.file ? ` ${meSize(x.file.size)}` : ''}</div><div class="bl-prev">${pic ? `<img alt="" src="${url}">` : vid ? `<video muted loop autoplay playsinline controls src="${url}"></video>` : snd ? `<audio controls src="${url}"></audio>` : ''}</div>
-    <label class="ck small"><input type="checkbox" class="me-addrepl"> Replace a file already there (it is kept)</label> <button class="primary small me-addsave">Save</button>`;
+    <label class="ck small" title="Otherwise it is added beside a file already there, as (2)"><input type="checkbox" class="me-addrepl"> Replace the file there instead (it is kept)</label> <button class="primary small me-addsave">Save</button>`;
   box.querySelector('.me-addsave').onclick = () => guard(async () => {
     const b = ME.blocks.find(y => y.key === k), both = box.parentNode.querySelector('.me-both'), replace = box.querySelector('.me-addrepl').checked;
     const targets = [{side, key: side === 'vpx' ? b.vpx : b.key}];
     if (both && both.checked) targets.push(side === 'vpx' ? {side: 'popper', key: b.key} : {side: 'vpx', key: b.vpx});
     let r;
     if (x.file) {
-      const q = `table=${encodeURIComponent(SWT)}&name=${encodeURIComponent(x.name)}&targets=${encodeURIComponent(JSON.stringify(targets))}&replace=${replace ? 1 : 0}`;
+      const q = `table=${encodeURIComponent(SWT)}&name=${encodeURIComponent(x.name)}&targets=${encodeURIComponent(JSON.stringify(targets))}&replace=${replace ? 1 : 0}&add=${replace ? 0 : 1}`;
       const res = await fetch('/api/media-upload?' + q, {method: 'POST', headers: {'X-Token': TOKEN, 'Content-Type': 'application/octet-stream'}, body: x.file});
       r = await res.json(); if (!res.ok) throw new Error(r.error || res.statusText);
-    } else r = await api('/api/media-place', {table: SWT, path: x.path, targets, replace});
+    } else r = await api('/api/media-place', {table: SWT, path: x.path, targets, replace, add: !replace});
     banner(r.message, 'ok'); await meChanged();
   });
 }
@@ -2641,13 +2643,13 @@ function meShow(v) {  // the file shown big: a picture, a video or a sound the b
   } else if (f.kind === 'audio') v.innerHTML = '<div class="warn small">This browser cannot play this sound file.</div>';
   else still(`this browser cannot show a ${ext || 'file'} file.`);
 }
-async function mePlan(pairs) {  // what each panel's Copy would do: its target name, and whether it would replace a file
+const ME_HOW = {};  // per box and direction: 'add' (beside the file there, the default) or 'replace'
+async function mePlan(pairs) {  // what each arrow would do: the name the file gets, and Add or Replace when it is taken
   const items = [];
   for (const [k, s] of pairs) {
     const b = ME.blocks.find(x => x.key === k), other = s === 'vpx' ? 'popper' : 'vpx', f = b && meSel(b, other), as = b ? meAsOptions(b, s).cur : '';
     const foot = $('me-blocks').querySelector(`.me-foot[data-b="${CSS.escape(k)}"][data-s="${s}"]`);
-    if (!foot || !f) continue;
-    if (!as) { foot.querySelector('.me-plan').textContent = 'Choose a type to copy it as.'; continue; }
+    if (!foot || !f || !as) continue;
     items.push({id: k + ':' + s, file: f.path, to_side: s, to_key: as});
   }
   if (!items.length) return;
@@ -2657,11 +2659,11 @@ async function mePlan(pairs) {  // what each panel's Copy would do: its target n
     const [k, s] = [it.id.slice(0, it.id.lastIndexOf(':')), it.id.slice(it.id.lastIndexOf(':') + 1)], p = r.plans[it.id];
     const foot = $('me-blocks').querySelector(`.me-foot[data-b="${CSS.escape(k)}"][data-s="${s}"]`);
     if (!foot || !p) continue;
-    const repl = !!ME_REPL[it.id], btn = foot.querySelector('.me-do'), rw = foot.querySelector('.me-rw'), note = foot.querySelector('.me-plan');
-    rw.style.display = p.ok && p.exists ? '' : 'none'; foot.querySelector('.me-repl').checked = repl && p.exists;
-    btn.disabled = !p.ok || (p.exists && !repl); btn.textContent = p.exists && repl ? btn.dataset.arrow.replace('Copy', 'Replace') : btn.dataset.arrow;
-    note.className = 'me-plan small ' + (p.ok ? (p.exists && !repl ? 'warn' : 'muted') : 'warn');
-    note.textContent = !p.ok ? p.error : p.exists ? (repl ? `Replaces ${p.dest}; the old file is kept and Undo puts it back.` : `${p.dest} is already there: tick Replace to swap it.`) : `Will be saved as ${p.dest}.`;
+    const how = ME_HOW[it.id] || 'add', sel = foot.querySelector('.me-how'), note = foot.querySelector('.me-plan');
+    sel.style.display = p.ok && p.exists ? '' : 'none'; sel.value = how;
+    foot.querySelector('.me-do').disabled = !p.ok;
+    note.className = 'me-plan small ' + (p.ok ? 'muted' : 'warn');
+    note.textContent = !p.ok ? p.error : !p.exists ? `Saved as ${p.dest}` : how === 'replace' ? `Replaces ${p.dest} (the old one is kept; Undo puts it back)` : `Added as ${p.extra}, beside ${p.dest}`;
   }
 }
 async function meCopy(k, s) {
@@ -2669,8 +2671,9 @@ async function meCopy(k, s) {
   const b = ME.blocks.find(x => x.key === k), other = s === 'vpx' ? 'popper' : 'vpx', f = meSel(b, other), as = meAsOptions(b, s).cur;
   ME_BUSY = true;
   try {
-    const r = await api('/api/media-copy2', {table: SWT, file: f.path, to_side: s, to_key: as, replace: !!ME_REPL[k + ':' + s]});
-    banner(r.message, 'ok'); delete ME_REPL[k + ':' + s]; await meChanged();
+    const how = ME_HOW[k + ':' + s] || 'add';
+    const r = await api('/api/media-copy2', {table: SWT, file: f.path, to_side: s, to_key: as, add: how === 'add', replace: how === 'replace'});
+    banner(r.message, 'ok'); await meChanged();
   } catch (e) { banner(e.message, 'err'); } finally { ME_BUSY = false; }
 }
 async function loadMediaEditor() { await loadViews(); }

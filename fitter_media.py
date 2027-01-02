@@ -312,7 +312,7 @@ def popper_target(folder: Path, popper: Popper, key: str) -> dict[str, Any]:
 def plan_copy(folder: Path, popper: Popper, source: Path, to_side: str, to_key: str) -> dict[str, Any]:
     """What ``copy_one`` would do: ``{ok, error, dest, old}``.  ``old`` is the file already there under that name (Replace would swap it)."""
     def no(why: str) -> dict[str, Any]:
-        return {"ok": False, "error": why, "dest": None, "old": None}
+        return {"ok": False, "error": why, "dest": None, "old": None, "extra": None}
 
     if not source.is_file():
         return no("That file is not there any more.")
@@ -334,24 +334,34 @@ def plan_copy(folder: Path, popper: Popper, source: Path, to_side: str, to_key: 
         if not info["ok"]:
             return no(info["reason"])
         dest = info["dir"] / f"{info['game']}{source.suffix}"
-    old = next((f for f in _files(dest.parent) if f.name.casefold() == dest.name.casefold()), None)
+    here = {f.name.casefold(): f for f in _files(dest.parent)}
+    old = here.get(dest.name.casefold())
     if old is not None and source.resolve() == old.resolve():
         return no("That file is already there.")
-    return {"ok": True, "error": "", "dest": dest, "old": old}
+    extra = None  # the name an added file gets beside the one there: "<name> (2).ext", then (3) ...
+    if old is not None:
+        n = 2
+        while f"{dest.stem} ({n}){dest.suffix}".casefold() in here:
+            n += 1
+        extra = dest.with_name(f"{dest.stem} ({n}){dest.suffix}")
+    return {"ok": True, "error": "", "dest": dest, "old": old, "extra": extra}
 
 
-def copy_one(folder: Path, popper: Popper, source: Path, to_side: str, to_key: str, replace: bool = False) -> Path:
+def copy_one(folder: Path, popper: Popper, source: Path, to_side: str, to_key: str, replace: bool = False, add: bool = False) -> Path:
     """Copy one file into a column (``to_side`` is ``vpx`` or ``popper``, ``to_key`` a column key).  Written through ``.part``.
 
-    Nothing is overwritten unless ``replace``; then the old file is kept in the table's backup folder first.  The copy is
-    recorded so the table's Undo takes it back, whichever side it went to.
+    When the name is taken, ``add`` saves it beside the one there as ``<name> (2)`` (VPX, MediaLoop and Popper all take
+    more than one file of a type), and ``replace`` swaps it, keeping the old file in the table's backup folder first.
+    Otherwise nothing is written.  The copy is recorded so the table's Undo takes it back, whichever side it went to.
     """
     plan = plan_copy(folder, popper, source, to_side, to_key)
     if not plan["ok"]:
         raise ValueError(plan["error"])
     dest, old = plan["dest"], plan["old"]
+    if old is not None and add:
+        dest, old = plan["extra"], None
     if old is not None and not replace:
-        raise ValueError(f"{old.name} is already in {dest.parent.name}: choose Replace to swap it (the old one is kept).")
+        raise ValueError(f"{old.name} is already in {dest.parent.name}: choose Add to keep both, or Replace (the old one is kept).")
     swapped: list[tuple[Path, Path]] = []
     if old is not None:
         keep = folder / ini_file.BACKUP_DIR / f"media-{datetime.now().strftime('%Y%m%d-%H%M%S')}" / f"{to_side}__{old.name}"
@@ -455,7 +465,7 @@ def copy_to_popper(folder: Path, popper: Popper, types: list[str]) -> list[str]:
     return [p.name for p in made]
 
 
-def place(folder: Path, popper: Popper, source: Path, targets: list[tuple[str, str]], replace: bool = False) -> list[Path]:
+def place(folder: Path, popper: Popper, source: Path, targets: list[tuple[str, str]], replace: bool = False, add: bool = False) -> list[Path]:
     """Save one file (dropped or browsed) as media of this table in each target ``(side, key)``, e.g. the menu's
     ``[("popper", "Backglass"), ("vpx", "Backglass")]``.  Each target is checked first, so nothing is written when one
     cannot take it (an unlisted table in Popper, a name taken without ``replace``, the wrong kind of file)."""
@@ -466,10 +476,10 @@ def place(folder: Path, popper: Popper, source: Path, targets: list[tuple[str, s
         plan = plan_copy(folder, popper, source, side, key)
         if not plan["ok"]:
             raise ValueError(plan["error"])
-        if plan["old"] is not None and not replace:
-            raise ValueError(f"{plan['old'].name} is already in {plan['dest'].parent.name}: tick Replace to swap it (the old one is kept).")
+        if plan["old"] is not None and not replace and not add:
+            raise ValueError(f"{plan['old'].name} is already in {plan['dest'].parent.name}: choose Add to keep both, or Replace (the old one is kept).")
         plans.append((side, key))
-    return [copy_one(folder, popper, source, side, key, replace) for side, key in plans]
+    return [copy_one(folder, popper, source, side, key, replace, add) for side, key in plans]
 
 
 def self_test() -> None:
@@ -639,6 +649,19 @@ def _matrix_test() -> None:
         assert pic is not None
         got = copy_one(folder, popper, pic, "vpx", "Backglass")
         assert got.name == "(Backglass) AFM.png" and got.read_bytes() == png, got
+        # add: beside the one there, as "<name> (2)", then (3); Undo removes it
+        (folder / "medias" / "(Wheel) AFM.png").write_bytes(b"mine wheel")
+        extra = Path(td) / "extra.png"
+        extra.write_bytes(b"extra")
+        a1 = copy_one(folder, popper, extra, "vpx", "Wheel", add=True)
+        a2 = copy_one(folder, popper, extra, "popper", "Wheel", add=True)
+        a3 = copy_one(folder, popper, extra, "popper", "Wheel", add=True)
+        assert a1.name == "(Wheel) AFM (2).png" and a2.name == "Attack from Mars (2).png" and a3.name == "Attack from Mars (3).png", (a1, a2, a3)
+        assert {f.name for f in popper_files(folder, Popper(find_popper(tables)), "Wheel")} >= {"Attack from Mars (2).png", "Attack from Mars (3).png"}
+        assert plan_copy(folder, popper, extra, "vpx", "Wheel")["extra"].name == "(Wheel) AFM (3).png"
+        for _ in range(3):
+            ini_file.undo(folder)
+        assert not a1.exists() and not a2.exists() and not a3.exists()
         # replace keeps the old file, and Undo puts everything back, on both sides
         (folder / "medias" / "(Wheel) AFM.png").write_bytes(b"mine wheel")
         src = folder / "medias" / "new.png"

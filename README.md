@@ -139,8 +139,8 @@ anywhere in the app, that table's row is checked again.
 - **Kind**: Screens and layout, MediaLoop, your front end's menu media, Playing media; pick one or more.
 - **Search** by table name.
 - Each table is one row: a dot for its status (red a problem, yellow something missing, green fine), then a column
-  each for **Screens / Layout**, **MediaLoop**, your front end's **menu** and **Playing**, with a red chip for problems
-  and a yellow one for what is missing. Open it (**▸**) for the details:
+  each for **Screens / Layout**, **MediaLoop settings** (MediaLoop set up in a way that will not show), your front
+  end's **menu** and **Playing**, with a red chip for problems and a yellow one for what is missing. Open it (**▸**) for the details:
   - each problem, tagged with its kind, with **Show** to see it drawn on your screens
   - **What shows where and when**, one column per monitor: your front end's menu (while you choose and load a table)
     and **Playing**. For Popper, a screen with no file of its own is **Missing**, and one where Popper shows its
@@ -204,13 +204,17 @@ section made it, and **Launch** starts the table.
   copy between them:
   - click a file to see it: pictures, videos (muted, looping, with controls) and sounds play in the page; a file the
     browser cannot play (flv, avi and the like) is shown as a still frame made with ffmpeg
-  - **Copy →** and **← Copy** copy the selected file to the other side **as** any type (it starts on the matching
+  - click a file to pick it (**Show** / **Hide** shows it or hides it); the big **→** and **←** arrows between the
+    boxes copy the picked file to the other side **as** the type chosen under the arrow (it starts on the matching
     type). The line below says the name it gets: `medias\(Type) <table>.ext`, or `<Popper's name for the
-    table>.ext` in Popper (a table Popper does not list cannot be saved there)
+    table>.ext` in Popper (a table Popper does not list cannot be saved there). Popper's own folders (DMD,
+    GameSelect, Other1, Other2) have no 10.9 side, so they have no arrow toward it
   - drag a file onto a box, or **Browse…** (Windows' own dialog, starting in the table's `medias` folder, made if
-    missing), to add it; **also in Popper / also in 10.9** saves it on the other side too
-  - **Replace** appears only when the name is taken; the old file is kept in the table's `vpxwiz-backup` folder and
-    **Undo last change** puts it back, on either side
+    missing), to add it (beside a file already there, or **Replace** it); **also in Popper / also in 10.9** saves it on
+    the other side too
+  - when the name is taken, the file is **added beside it** as `<name> (2)` (then (3) ...): VPX, MediaLoop and Popper
+    all take more than one file of a type. Choose **Replace it** instead to swap it; the old file is kept in the table's
+    `vpxwiz-backup` folder. **Undo last change** takes either back, on either side
   - **Open folder** opens that side's folder in Explorer
 - **Health**: the table's screen problems, with **Show** and **Fix**, each time you pick it. **Check health** runs it again.
   With no problems, the Health section is hidden and a **Healthy** chip shows next to the table's name.
