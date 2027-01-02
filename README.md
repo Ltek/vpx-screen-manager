@@ -132,8 +132,9 @@ after you close the page.
 
 The app opens here. First choose the front end you start your tables from under **Recommend fixes for**: **PinUP
 Popper** or **VPX 10.9's own front end** (remembered). The media check then looks only at what that one shows, and each
-table is a **Problem**, **Review** or **Healthy**. The checks run by themselves at start and their results are kept for
-the next start; **Check again** runs them anew. After a change anywhere in the app, that table's row is checked again.
+table is a **Problem**, **Review** or **Healthy**. The checks run once each time the app starts, in the background: the
+last result shows meanwhile, and **Cancel** in the status bar stops them (the last complete result stays). **Check
+again** runs them anew. After a change anywhere in the app (Fix selected included), only that table is checked again.
 
 - **Problem** (red): something does not work as set (the screen checks below, MediaLoop set where it will not show),
   or a screen shows nothing (the playfield, backglass, ScoreView or topper; the wheel aside). **Review** (amber): other
@@ -198,7 +199,7 @@ The screen checks (**Show** draws your screens with the problem one marked in re
 
 Every table's media at a glance: one row per table, one column per type, for the front end you choose (**PinUP Popper**
 or **VPX 10.9**, the same choice as on Inspect), as a picture of each file. It is checked by itself at start and the
-result is kept; **Check again** runs it anew.
+result is kept (it runs with Inspect's checks when the app starts); **Check again** runs it anew.
 
 - **Cells**: a picture with **✓** when the table has its own file for your front end, a faded one marked **copy** when
   only the other side has it, **\<blank\>** when neither does. **Show both sides** shows VPX and Popper side by side.

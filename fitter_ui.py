@@ -75,6 +75,10 @@ CONFIG = {"tables": "tables", "dmddevice": "dmddevice", "origin": "dmd_origin", 
 _save_lock = threading.Lock()
 
 
+class Cancelled(Exception):
+    """Cancel was pressed: a check stops after the table it is on, and the last complete result stays."""
+
+
 class State:
     def __init__(self, a: argparse.Namespace) -> None:
         self.a = a
@@ -86,6 +90,8 @@ class State:
         self.stop = threading.Event()
         self.restart = False
         self.auto_update = False  # set by serve(): check for an app update when the page first opens
+        self.cancel = threading.Event()  # Cancel on the page: the table, media and guide checks stop
+        self.checked = False  # the checks ran once since the app started (the first page open starts them)
         a.table_settings = core.load_table_settings()
         self.app = load_app_settings()
         # Inspect: the last check, kept between runs so the page opens with it
@@ -582,6 +588,8 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         elif body.get("start") and not st.tables["running"]:
             def work() -> None:
                 def progress(n: int, total: int, name: str) -> None:
+                    if st.cancel.is_set():
+                        raise Cancelled
                     with st.lock:
                         st.tables.update(n=n, total=total, table=name)
                 try:
@@ -589,6 +597,9 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                     with st.lock:
                         st.tables.update(rows=rows, when=datetime.now().strftime("%Y-%m-%d %H:%M"), error="")
                     save()
+                except Cancelled:
+                    with st.lock:
+                        st.tables["cancelled"] = True
                 except Exception as exc:  # noqa: BLE001 - shown on the page
                     with st.lock:
                         st.tables["error"] = f"{type(exc).__name__}: {exc}"
@@ -596,7 +607,8 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                     with st.lock:
                         st.tables["running"] = False
             with st.lock:
-                st.tables.update(running=True, n=0, total=0, table="", error="")
+                st.tables.update(running=True, n=0, total=0, table="", error="", cancelled=False)
+            st.cancel.clear()
             threading.Thread(target=work, daemon=True).start()
         with st.lock:
             return {**st.tables, "kinds": alltables.KINDS}
@@ -693,6 +705,8 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         if body.get("start") and not st.guide["running"]:
             def work_guide() -> None:
                 def progress(n: int, total: int, name: str) -> None:
+                    if st.cancel.is_set():
+                        raise Cancelled
                     with st.lock:
                         st.guide.update(n=n, total=total, table=name)
                 try:
@@ -700,6 +714,9 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                     with st.lock:
                         st.guide.update(rows=rows, when=datetime.now().strftime("%Y-%m-%d %H:%M"), error="")
                     save_guide()
+                except Cancelled:
+                    with st.lock:
+                        st.guide["cancelled"] = True
                 except Exception as exc:  # noqa: BLE001 - shown on the page
                     with st.lock:
                         st.guide["error"] = f"{type(exc).__name__}: {exc}"
@@ -707,7 +724,8 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                     with st.lock:
                         st.guide["running"] = False
             with st.lock:
-                st.guide.update(running=True, n=0, total=0, table="", error="")
+                st.guide.update(running=True, n=0, total=0, table="", error="", cancelled=False)
+            st.cancel.clear()
             threading.Thread(target=work_guide, daemon=True).start()
         with st.lock:
             return {**st.guide, "popper_ok": bool(pinup), "popper": str(pinup or "")}
@@ -824,6 +842,8 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         elif body.get("start") and not st.media["running"]:
             def work_media() -> None:
                 def progress(n: int, total: int, name: str) -> None:
+                    if st.cancel.is_set():
+                        raise Cancelled
                     with st.lock:
                         st.media.update(n=n, total=total, table=name)
                 try:
@@ -831,6 +851,9 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                     with st.lock:
                         st.media.update(rows=rows, when=datetime.now().strftime("%Y-%m-%d %H:%M"), error="")
                     save_media()
+                except Cancelled:
+                    with st.lock:
+                        st.media["cancelled"] = True
                 except Exception as exc:  # noqa: BLE001 - shown on the page
                     with st.lock:
                         st.media["error"] = f"{type(exc).__name__}: {exc}"
@@ -838,7 +861,8 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
                     with st.lock:
                         st.media["running"] = False
             with st.lock:
-                st.media.update(running=True, n=0, total=0, table="", error="")
+                st.media.update(running=True, n=0, total=0, table="", error="", cancelled=False)
+            st.cancel.clear()
             threading.Thread(target=work_media, daemon=True).start()
         with st.lock:
             return {**st.media, "popper": str(pinup or ""), "columns": media.columns()}
@@ -893,7 +917,11 @@ def handle(st: State, path: str, body: dict[str, Any]) -> dict[str, Any]:
         return {"changes": health.changes(Path(a.tables))}
     if path == "/api/start":  # what happens when the page opens: off the internet unless checks at start are on
         auto, st.auto_update = st.auto_update, False
-        return {"auto": auto, "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root, online=False)}
+        check, st.checked = not st.checked, True  # the tables are checked once per run of the app, in the background
+        return {"auto": auto, "check": check, "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root, online=False)}
+    if path == "/api/checks-cancel":  # Cancel: the checks running stop after their current table
+        st.cancel.set()
+        return {"message": "Cancelled: the last complete check stays. Check again runs it anew."}
     if path == "/api/app-update":  # "Check for app update": install a newer version and restart into it
         info = upd.check(VERSION)
         out = {"status": info["status"], "restart": False, "message": info["text"], "medialoop": ml.status(Path(st.a.tables), st.a.vpx_root)}
@@ -2154,7 +2182,7 @@ async function loadAll(start) {
   if (!G.data || start) guard(() => loadGuide(!!start));
   if (start) Object.keys(VIEWS).forEach(k => delete VIEWS[k]);
   const r = Object.assign({rows: [], kinds: {}}, await api('/api/tables', {start: !!start})); AT = r;
-  if (!r.running && !r.rows.length && !r.when && !start) return loadAll(true);  // never checked: check now
+  if (!r.running && !r.rows.length && !r.when && !r.cancelled && !start) return loadAll(true);  // never checked: check now
   inDraw();
   hdrBusy();
   $('in-again').disabled = r.running;
@@ -2232,13 +2260,21 @@ $('fx-go').onclick = () => guard(async () => {
       const by = {};
       bulk.filter(x => x.to === to).forEach(x => (by[x.table] = by[x.table] || []).push(x.type));
       const items = Object.entries(by).map(([table, types]) => ({table, types}));
-      if (items.length) { const r = await api('/api/media-bulk', {items, to}); MG = r; said.push(r.message); AT_DIRTY = true; }
+      if (items.length) { const r = await api('/api/media-bulk', {items, to}); MG = r; said.push(r.message); }
     }
   } finally { say('fix', ''); }
   banner(said.join(' '), 'ok');
-  if (CUR_TAB === 'files') await loadMediaGrid(false); else await loadAll(true);
-  if (CUR_TAB === 'inspect') await loadMediaGrid(false);
+  // only the tables changed are checked again (in the background); switching MediaLoop on touches every table's guide
+  if (pick.some(x => x.kind === 'setup')) guard(() => loadGuide(true));
+  recheck([...new Set(pick.map(x => x.table).filter(t => t && t !== 'All tables'))]);
 });
+async function recheck(list) {  // tables changed: their rows on Inspect and Files, one at a time, shown in the status bar
+  for (let i = 0; i < list.length; i++) {
+    say('recheck', `Checking the tables changed: ${i + 1} of ${list.length} (${list[i]})`);
+    try { await atOne(list[i]); await mgOne(list[i]); } catch (e) { /* checked again next time */ }
+  }
+  say('recheck', '');
+}
 $('pp-show').checked = store.getItem('fitter-popper') === '1';
 $('vw-prio').checked = store.getItem('fitter-priorities') === '1';
 $('vw-prio').onchange = () => { store.setItem('fitter-priorities', $('vw-prio').checked ? '1' : ''); drawEditor(); };
@@ -2352,7 +2388,7 @@ const mgRowState = r => { const st = mgCells(r).map(c => mgState(r, c)); return 
 const mgHas = (r, s) => s === 'ok' ? mgRowState(r) === 'ok' : mgCells(r).some(c => mgState(r, c) === s);
 async function loadMediaGrid(start) {
   const r = await api('/api/media-grid', {start: !!start}); MG = r;
-  if (!r.running && !r.rows.length && !r.when && !start) return loadMediaGrid(true);  // never checked: check now
+  if (!r.running && !r.rows.length && !r.when && !r.cancelled && !start) return loadMediaGrid(true);  // never checked: check now
   inDraw(); flDraw(); statDraw();
   hdrBusy();
   clearTimeout(MG_TIMER);
@@ -2391,12 +2427,17 @@ function statDraw() {  // Inspect's counts (a blank screen is a Problem, other m
 }
 function hdrBusy() {
   statDraw();
-  const jobs = [[AT, 'Checking tables'], [G.data, 'Checking media'], [MG, 'Checking the Media Map']].filter(x => x[0] && x[0].running)
+  const jobs = [[AT, 'Checking tables'], [G.data, 'Checking media'], [MG, 'Checking files']].filter(x => x[0] && x[0].running)
     .map(([x, what]) => ({text: `${what}: ${x.n || 0} of ${x.total || '?'}${x.table ? ' (' + x.table + ')' : ''}`, f: x.total ? (x.n || 0) / x.total : -1}))
     .concat(Object.values(BUSY).map(text => ({text, f: -1})));
   const bar = $('jobbar');
   if (!jobs.length) { if (bar.innerHTML) bar.innerHTML = ''; bar.dataset.n = ''; return; }
-  if (bar.dataset.n !== '1') { bar.innerHTML = '<span class="spin"></span><span id="jt"></span><progress id="jp"></progress>'; bar.dataset.n = '1'; }
+  if (bar.dataset.n !== '1') {
+    bar.innerHTML = '<span class="spin"></span><span id="jt"></span><progress id="jp"></progress><button class="small" id="jc" title="Stop the checks; the last complete result stays">Cancel</button>'; bar.dataset.n = '1';
+    $('jc').onclick = () => guard(async () => { $('jc').disabled = true; const r = await api('/api/checks-cancel'); banner(r.message, 'ok'); });
+  }
+  const checking = [AT, G.data, MG].some(x => x && x.running);
+  $('jc').style.display = checking ? '' : 'none'; if (checking) $('jc').disabled = false;
   $('jt').textContent = jobs.map(j => j.text).join(' \u00B7 ');
   const known = jobs.filter(j => j.f >= 0);
   if (known.length === jobs.length) $('jp').value = known.reduce((a, j) => a + j.f, 0) / known.length; else $('jp').removeAttribute('value');
@@ -2417,7 +2458,7 @@ function guMerge(rows) {
 }
 async function loadGuide(start) {
   const r = await api('/api/guide', {start: !!start}); G.data = r; hdrBusy();
-  if (!r.running && !r.rows.length && !r.when && !start) return loadGuide(true);  // never checked: check now
+  if (!r.running && !r.rows.length && !r.when && !r.cancelled && !start) return loadGuide(true);  // never checked: check now
   inDraw(); statDraw();
   clearTimeout(GU_TIMER);
   if (r.running) GU_TIMER = setTimeout(() => guard(() => loadGuide(false)), 700);
@@ -3177,7 +3218,11 @@ $('stop-btn').onclick = () => guard(async () => {
 setInterval(() => api('/api/ping').catch(() => {}), 10000);
 api('/api/ping').catch(() => {});
 guard(refresh);
-guard(async () => { const r = await api('/api/start'); if (r.medialoop) showMediaLoop(r.medialoop); if (r.auto) await appUpdate(false); });
+guard(async () => {
+  const r = await api('/api/start'); if (r.medialoop) showMediaLoop(r.medialoop);
+  if (r.check) { loadAll(true); guard(() => loadMediaGrid(true)); }  // once per run of the app, in the background: the last result shows meanwhile
+  if (r.auto) await appUpdate(false);
+});
 </script></body></html>"""
 
 
@@ -3305,7 +3350,11 @@ def self_test() -> None:
                 sv = handle(st, "/api/export-save", {"tables": [r["table"]]})
                 assert Path(sv["path"]).parent == sd and Path(sv["path"]).read_bytes()[:2] == b"PK", sv
                 handle(st, "/api/settings", {"save_dir": ""})
-                assert not handle(st, "/api/start", {})["auto"]  # off the internet unless asked
+                first = handle(st, "/api/start", {})
+                assert not first["auto"] and first["check"]  # off the internet unless asked; the checks once per run
+                assert not handle(st, "/api/start", {})["check"]
+                assert "Cancelled" in handle(st, "/api/checks-cancel", {})["message"] and st.cancel.is_set()
+                st.cancel.clear()
                 assert handle(st, "/api/settings", {"check_at_start": True})["settings"]["check_at_start"]
                 handle(st, "/api/settings", {"check_at_start": False})
                 # what you choose is kept for the next start: App config values and the page's filters

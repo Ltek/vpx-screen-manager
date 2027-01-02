@@ -1,5 +1,13 @@
 # Changelog
 
+## v2027.01.02.89
+
+- **The tables are checked less often.** The checks (tables, media, files) run once each time the app starts, in the
+  background, with the last result shown meanwhile; opening the page again does not start them again. After **Fix
+  selected**, only the tables it changed are checked again (one at a time, in the status bar), not every table.
+- **Cancel** in the status bar stops the checks after the table they are on; the last complete result stays, and a
+  cancelled check does not start again by itself.
+
 ## v2027.01.02.88
 
 - **Fix selected** is split into **Fix VPX**, **Fix Popper** and **Screens and settings**, each with its count and
