@@ -250,7 +250,9 @@ def matrix(folder: Path, popper: Popper, types: list[str] | None = None) -> dict
             continue
         mine = [f.name for f in medias_files(folder, vpx_type)]
         sub, files = popper_pick(found, vpx_type)
+        first = medias_files(folder, vpx_type)
         cell = {"key": vpx_type, "vpx": vpx_type, "popper": pop, "vpx_files": mine, "b2s": vpx_type == "Backglass" and has_b2s,
+                "vpx_path": str(first[0]) if first else "", "popper_path": str(files[0]) if files else "",
                 "popper_files": [f.name for f in files], "popper_folder": files[0].parent.name if files else pop}
         here = bool(mine) or cell["b2s"]
         cell["state"] = "both" if here and files else "one" if here or files else "none"
@@ -261,6 +263,7 @@ def matrix(folder: Path, popper: Popper, types: list[str] | None = None) -> dict
             continue
         files = _named(found.get(pop.casefold(), []), key)
         cells.append({"key": key, "vpx": "", "popper": pop, "vpx_files": [], "b2s": False, "popper_files": [f.name for f in files],
+                      "vpx_path": "", "popper_path": str(files[0]) if files else "",
                       "popper_folder": files[0].parent.name if files else pop, "state": "both" if files else "none"})
     return {"table": folder.name, "stem": stem, "game": games[0][0] if games else "", "known": bool(games), "cells": cells}
 
@@ -558,6 +561,8 @@ def _matrix_test() -> None:
         assert m["game"] == "Attack from Mars" and m["known"], m
         assert [c["key"] for c in m["cells"]] == [v for v, _ in PAIRS] + list(POPPER_ONLY) + [SYSTEM], [c["key"] for c in m["cells"]]
         assert cells["Wheel"]["state"] == "both" and cells["Wheel"]["vpx_files"] == ["(Wheel) AFM.png"], cells["Wheel"]
+        assert cells["Wheel"]["vpx_path"].endswith("(Wheel) AFM.png") and cells["Wheel"]["popper_path"].endswith("Attack from Mars.png"), cells["Wheel"]
+        assert cells["DMD"]["popper_path"] and not cells["DMD"]["vpx_path"] and not cells["Topper"]["popper_path"], cells["DMD"]
         assert cells["Backglass"]["state"] == "both" and cells["Backglass"]["b2s"] and not cells["Backglass"]["vpx_files"], cells["Backglass"]
         assert cells["ScoreView"]["popper"] == "Menu" and cells["ScoreView"]["popper_folder"] == "Menu" and cells["ScoreView"]["state"] == "one"
         assert cells["Loading"]["state"] == "one" and not cells["Loading"]["popper_files"], cells["Loading"]

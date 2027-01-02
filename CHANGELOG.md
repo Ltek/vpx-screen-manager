@@ -1,5 +1,14 @@
 # Changelog
 
+## v2027.01.01.82
+
+- **Overview tab (trial)**: Inspect, Blank screens and the Media Map on one page; the separate pages are unchanged.
+  - Views: **Inspect**, **Screens** and **Files**, sharing the front end, search, status filter, ticks and **Fix
+    selected**.
+  - **Files** shows every table and type with thumbnails of the 10.9 and Popper files side by side (**✓** / **✗**), a
+    larger picture on hover, **Large thumbnails**, and a click through to the Editor. Video thumbnails need ffmpeg.
+  - **Fix selected** there also offers, unticked, copies into the other front end.
+
 ## v2027.01.01.81
 
 - **Media is now the Media Map**, worded like Inspect and the Editor:

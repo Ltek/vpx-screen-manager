@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import subprocess
+import threading
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -80,19 +81,19 @@ def chunks(path: Path, first: int, last: int) -> Iterator[bytes]:
             yield data
 
 
-def poster(src: Path, ffmpeg: str, cache: Path) -> Path:
+def poster(src: Path, ffmpeg: str, cache: Path, width: int = 1280) -> Path:
     """A still frame of a video as a PNG in ``cache`` (made once per file and change); says what is missing when it cannot."""
     if not ffmpeg:
         raise ValueError("ffmpeg was not found, so this file cannot be previewed: set it under Setup.")
     st = src.stat()
-    out = cache / (hashlib.sha1(f"{src}|{st.st_size}|{st.st_mtime_ns}".encode("utf-8", errors="replace")).hexdigest()[:20] + ".png")
+    out = cache / (hashlib.sha1(f"{src}|{st.st_size}|{st.st_mtime_ns}|{width}".encode("utf-8", errors="replace")).hexdigest()[:20] + ".png")
     if out.is_file() and out.stat().st_size:
         return out
     cache.mkdir(parents=True, exist_ok=True)
-    for seek in ("1", "0"):  # a clip shorter than a second has no frame at 1 s
-        tmp = out.with_suffix(".part.png")
+    for seek in ("0",) if kind(src) == "image" else ("1", "0"):  # a clip shorter than a second has no frame at 1 s
+        tmp = out.with_name(f"{out.stem}.{threading.get_ident()}.part.png")  # two requests for one file may run at once
         try:
-            subprocess.run([ffmpeg, "-y", "-v", "error", "-ss", seek, "-i", str(src), "-frames:v", "1", "-vf", "scale='min(1280,iw)':-2", str(tmp)],
+            subprocess.run([ffmpeg, "-y", "-v", "error", "-ss", seek, "-i", str(src), "-frames:v", "1", "-vf", f"scale='min({width},iw)':-2", str(tmp)],
                            capture_output=True, stdin=subprocess.DEVNULL, timeout=60, creationflags=NO_WINDOW if hasattr(subprocess, "STARTUPINFO") else 0, check=False)
         except (OSError, subprocess.SubprocessError):
             break

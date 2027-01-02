@@ -30,6 +30,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 - 👀 **What Shows Where & When**: what each screen shows in the PinUP Popper menu, in VPX's table selector and while the table runs, with blank and default screens marked
 - 🎞️ **MediaLoop per table**: see which tables use VPX MediaLoop and which could, switch it on or off per window, pick the videos and pictures it plays on each window, give each one a run time (seconds, to its end, stay, random, loop, once), shuffle, crossfade, and show it instead of the table's B2S or PuP pack only where you say so
 - 📜 **Last run**: which monitor each window really opened on and which files were missing, read from VPX's log
+- 🧪 **Overview** (trial): the three above on one page, with a thumbnail of every file
 - 🗂️ **Media Map**: every table against every media type for your front end: its own file, one you can copy, or blank. Click a cell to fix it, or copy many at once after approving the list
 - 🎯 **DMD position found for you**: scans your tables and measures each one's own FullDMD video or picture, whatever its shape
 - 🎞️ **PuP packs, Popper media and backglass (B2S) art** are all measured
@@ -48,6 +49,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 - [Quick install](#-quick-install-5-minutes)
 - [Inspect](#-inspect)
 - [Editor](#%EF%B8%8F-editor)
+- [Overview](#-overview-trial)
 - [Media Map](#%EF%B8%8F-media-map)
 - [DMD Position](#-dmd-position)
 - [Setup](#%EF%B8%8F-setup): folders, MediaLoop, changes, updates
@@ -83,6 +85,12 @@ The screenshots show a made-up vPin.
   <tr>
     <td width="50%" valign="top">
       <a href="screenshots/blank-screens.png"><img src="screenshots/blank-screens.png" width="100%" alt="Blank screens: every table with a screen showing nothing"></a><br><sub>Blank screens: each table's screens in the menu and while playing (made-up tables)</sub>
+    </td>
+    <td></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="screenshots/overview.png"><img src="screenshots/overview.png" width="100%" alt="Overview, Files view: a thumbnail of every table's files, 10.9 and Popper"></a><br><sub>Overview, Files view: every table's files with thumbnails (made-up tables)</sub>
     </td>
     <td></td>
   </tr>
@@ -245,6 +253,20 @@ section made it, and **Launch** starts the table.
 - **Refresh table info**, next to the table picker, reads the table's files again.
 
 A monitor is listed once VPX has used it (on Windows, **Screen Defaults** under Setup also lists the others).
+
+---
+
+## 🧪 Overview (trial)
+
+Inspect, Blank screens and the Media Map on one page, to compare with the separate pages. The front end, search, status
+filter, ticks and **Fix selected** stay as you switch views:
+
+- **Inspect**: the same rows and **What shows where and when** grid.
+- **Screens**: every table's monitors, in the menu and while playing.
+- **Files**: every table against every type, with a thumbnail of each file, 10.9 and Popper side by side (**✓** has
+  one, **✗** none). Hover for a larger picture and the file names, click a cell to open it in the Editor, or tick
+  **Large thumbnails**. Video thumbnails need ffmpeg; without it a video shows **▶**.
+- **Fix selected** also offers, unticked, copies into the other front end, in case you switch later.
 
 ---
 
