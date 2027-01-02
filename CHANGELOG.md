@@ -1,5 +1,16 @@
 # Changelog
 
+## v2027.01.01.81
+
+- **Media is now the Media Map**, worded like Inspect and the Editor:
+  - choose the front end (shared with Inspect); each cell is **✓** (has its own file), **copy** (only the other side
+    has one) or **\<blank\>** (neither), with **Show both sides** for the detail;
+  - click a cell or **Edit** to open the table in the Editor at that type (**← Media Map** goes back);
+  - **Show**: Blank / Can be copied / Complete; **Type** starts on Playfield, Backglass, ScoreView and Wheel;
+  - **Select all / none** and **Fix selected**, with the list to approve, replace **To Popper** / **To 10.9**.
+- **Status bar** under the page buttons shows what is running (checks, Fix selected, app update, MediaLoop install)
+  with a progress bar, and hides when nothing is.
+
 ## v2027.01.01.80
 
 - **The checks running in the background** (tables, media, the Media tab) show in the bar at the top, where an update

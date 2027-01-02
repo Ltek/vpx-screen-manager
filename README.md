@@ -30,7 +30,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 - 👀 **What Shows Where & When**: what each screen shows in the PinUP Popper menu, in VPX's table selector and while the table runs, with blank and default screens marked
 - 🎞️ **MediaLoop per table**: see which tables use VPX MediaLoop and which could, switch it on or off per window, pick the videos and pictures it plays on each window, give each one a run time (seconds, to its end, stay, random, loop, once), shuffle, crossfade, and show it instead of the table's B2S or PuP pack only where you say so
 - 📜 **Last run**: which monitor each window really opened on and which files were missing, read from VPX's log
-- 🗂️ **Media**: every table's media on both front ends in one grid (10.9's `medias` folder and the `.directb2s` backglass against PinUP Popper's POPMedia), green, amber or red, with one-press copy of everything one side lacks
+- 🗂️ **Media Map**: every table against every media type for your front end: its own file, one you can copy, or blank. Click a cell to fix it, or copy many at once after approving the list
 - 🎯 **DMD position found for you**: scans your tables and measures each one's own FullDMD video or picture, whatever its shape
 - 🎞️ **PuP packs, Popper media and backglass (B2S) art** are all measured
 - ✋ **Adjust by hand** on a large picture: drag, resize or draw the DMD box, arrow keys, per-edge nudges
@@ -48,7 +48,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 - [Quick install](#-quick-install-5-minutes)
 - [Inspect](#-inspect)
 - [Editor](#%EF%B8%8F-editor)
-- [Media](#%EF%B8%8F-media)
+- [Media Map](#%EF%B8%8F-media-map)
 - [DMD Position](#-dmd-position)
 - [Setup](#%EF%B8%8F-setup): folders, MediaLoop, changes, updates
 - [Safe by default](#%EF%B8%8F-safe-by-default)
@@ -88,7 +88,7 @@ The screenshots show a made-up vPin.
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="screenshots/media.png"><img src="screenshots/media.png" width="100%" alt="Media: every table's media on 10.9 and Popper"></a><br><sub>Media: each table's files on 10.9 and Popper, green, amber or red (made-up tables)</sub>
+      <a href="screenshots/media.png"><img src="screenshots/media.png" width="100%" alt="Media Map: every table against every media type"></a><br><sub>Media Map: each table's media for your front end (made-up tables)</sub>
     </td>
     <td width="50%" valign="top">
       <a href="screenshots/media-editor.png"><img src="screenshots/media-editor.png" width="100%" alt="Editor, Media: a row per type, one opened with previews and copy"></a><br><sub>Editor, Media: a row per type, one opened to preview and copy (made-up media)</sub>
@@ -248,25 +248,21 @@ A monitor is listed once VPX has used it (on Windows, **Screen Defaults** under 
 
 ---
 
-## 🗂️ Media
+## 🗂️ Media Map
 
-Each table's media on both front ends, in one grid. It is checked by itself at start (file names only, so it is quick) and
-the result is kept for the next start; **Check again** runs it anew.
+Every table's media at a glance: one row per table, one column per type, for the front end you choose (**PinUP Popper**
+or **VPX 10.9**, the same choice as on Inspect). It is checked by itself at start and the result is kept; **Check
+again** runs it anew.
 
-- **Columns**: the types VPX 10.9 reads from a table's `medias` folder, each paired with the PinUP Popper folder that
-  holds the same thing: Playfield, Backglass (`BackGlass`), ScoreView (FullDMD, in Popper's `Menu`), Wheel, Topper,
-  Audio, AudioLaunch, Loading, GameInfo and GameHelp. DMD, GameSelect, Other1 and Other2 exist only in Popper, and
-  System gets a column when a file there is named after a table.
-- **Cells**: the first mark is 10.9 and the second is Popper. **●** has a file, **○** has none. A table's
-  `.directb2s` counts as a 10.9 backglass and shows **B2S**. **Green**: both sides have one. **Amber**: one side only.
-  **Red**: neither. Hover a cell for the file names.
-- **Filters**: **Missing on both sides**, **One side only** and **Complete**, with counts, and the types to show;
-  search by name.
-- **To Popper** and **To 10.9** copy every one-sided type in the rows and columns shown, by the pairs above. A confirm
-  lists how many of each first. Nothing is overwritten, a table Popper does not list is skipped, and a backglass that
-  is only a `.directb2s` is copied out as its picture.
-- **Edit** opens the table in the Editor; **← Media** brings you back with the filters and scroll as they were
-  (the same from Inspect, with **← Inspect**).
+- **Cells**: **✓** the table has its own file for your front end, **copy** it has none but the other side does,
+  **\<blank\>** neither side has one. Hover a cell for the file names. **Show both sides** adds what 10.9 and Popper
+  each have.
+- **Click a cell** (or **Edit**) to open the table in the Editor at that type; **← Media Map** brings you back.
+- **Show**: **Blank**, **Can be copied** and **Complete**, with counts. **Type**: starts on Playfield, Backglass,
+  ScoreView and Wheel; pick others, **All types** or **Main types**. **Search** by name.
+- **Fix selected**: tick tables, then approve the list of copies into your front end for the types shown. Nothing is
+  overwritten, and each table's **Undo last change** takes its copy back. A **\<blank\>** has no file on either side:
+  add one in the Editor.
 
 ---
 
@@ -346,7 +342,7 @@ up MediaLoop** when needed. Each asks first and keeps a copy of what it changes.
 - Windows with **Visual Pinball X 10.9**, one folder per table
 - **ffmpeg**. The app searches `tools\ffmpeg.exe` next to it, `PATH`, then your vPin folders (PinUP Popper installs a
   copy). If it finds none, put `ffmpeg.exe` in the `tools` folder or enter its path under Setup.
-- **PinUP Popper** only if you want to compare and copy its media on the Media tab and in the Editor
+- **PinUP Popper** only if you want to compare and copy its media on the Media Map and in the Editor
 - **MediaLoop**, for DMD positions on tables without a PuP pack or backglass art
 
 ---
