@@ -157,8 +157,9 @@ the next start; **Check again** runs them anew. After a change anywhere in the a
   and **Per page** (25 to All) filter the list; the page uses the whole window.
 - Point at a file name to see its picture, **drop a file** on a cell to add it, or **drag a picture** to another cell of
   the table to copy it (see [Files](#%EF%B8%8F-files)).
-- **Fix selected**: tick tables (or **Select all shown**), then **Fix selected** lists every fix the app can make for
-  them: the screen fixes, copies from the side that has a file, MediaLoop put first where it has the file but another
+- **Fix selected**: tick tables (or **Select all shown**), or press **Fix this table** in an opened row, to list every
+  fix the app can make, in a section each for **VPX**, **Popper** and **Screens and settings** (each with **Select all**
+  / **Select none**): the screen fixes, copies from the side that has a file, MediaLoop put first where it has the file but another
   plugin wins, and switching MediaLoop on. Untick what you do not want, then **Fix these**. Each file is backed up
   first, nothing is overwritten, and each table's Undo takes its change back. Media no side has yet is added in the
   Editor.

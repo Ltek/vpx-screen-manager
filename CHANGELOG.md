@@ -1,5 +1,15 @@
 # Changelog
 
+## v2027.01.02.88
+
+- **Fix selected** is split into **Fix VPX**, **Fix Popper** and **Screens and settings**, each with its count and
+  **Select all** / **Select none**; a line no longer repeats what its section says, and copies for the other front end
+  are marked *optional* (unticked, as before). Its checkboxes sit beside their lines again.
+- **Inspect**: an opened row has **Fix this table** (the same list, for that table) where the heading was.
+- **Editor, Media**: each type's row has its screen's colour (as on Inspect), the VPX, Popper and Playing columns have
+  their own, and the opened VPX and Popper boxes take their column's colour.
+- The status bar is filled in when the app starts on another page than Inspect or Files.
+
 ## v2027.01.02.87
 
 - **The old Inspect, Media Map and Overview pages are gone**: Inspect and Files replace them. A page you had open

@@ -1201,7 +1201,9 @@ details.sec>summary{cursor:pointer;list-style:none}details.sec>summary::-webkit-
 .me-dirs .me-foot select{max-width:none;width:100%}.me-three{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start}@media(max-width:1000px){.me-three{grid-template-columns:1fr}}
 .me-dropz{border:2px dashed var(--border);border-radius:8px;padding:8px;text-align:center;color:var(--muted);margin-top:8px;font-size:12.5px}.me-dropz.over{border-color:var(--accent);color:var(--fg)}
 #fx,#dz{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50}#fx .box,#dz .box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px;max-width:900px;width:92%;max-height:85vh;overflow:auto}
-#fx-list label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid var(--border);font-size:13px}
+#fx-list label.fx-row{display:flex;flex-direction:row;gap:10px;align-items:flex-start;padding:5px 2px;border-bottom:1px solid var(--border);font-size:13.5px;color:var(--fg)}#fx-list label.fx-row input{margin-top:3px}
+.fx-sec{border:1px solid var(--border);border-left:4px solid var(--fxc,var(--muted));border-radius:8px;padding:8px 12px;margin:10px 0;background:var(--card2)}.fx-sec.fx-vpx{--fxc:var(--c-vpx)}.fx-sec.fx-popper{--fxc:var(--c-popper)}.fx-sec.fx-settings{--fxc:var(--warn)}
+.fx-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:4px}.fx-h b{color:var(--fxc);font-size:15px}.fx-btns{margin-left:auto;display:flex;gap:6px;align-items:center;white-space:nowrap}.fx-n{color:var(--muted);margin-right:4px}.fx-t{font-weight:600;margin:8px 0 2px;font-size:13px}
 .me-dirs:empty{min-width:0}.me-dirs .me-foot{align-items:center;text-align:center}.me-arrow{font-size:34px;line-height:1;padding:4px 26px;font-weight:700}.me-eye{color:var(--accent);margin-left:8px}#me-grid td.me-cell.over{outline:2px dashed var(--accent);outline-offset:-3px;background:#1d2a3f}
 #jobbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1364px;margin:6px auto 0;padding:10px 14px;border-radius:8px;background:var(--card);border:2px solid var(--warn);position:sticky;top:61px;z-index:6;box-sizing:border-box;width:calc(100% - 36px)}
 #jobbar progress{flex:1;min-width:160px}#jobbar:empty{display:none}.spin{width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
@@ -1226,6 +1228,11 @@ details.sec>summary{cursor:pointer;list-style:none}details.sec>summary::-webkit-
 .scm{font-size:11px;font-weight:400;color:var(--muted);margin-left:4px}.at-views tr.vw-menu>th{color:#7cc4ff;border-left:3px solid #4aa3ff}.at-views tr.vw-play>th{color:#ffb86b;border-left:3px solid #fb923c}.at-views tr>th:first-child{white-space:nowrap;font-size:12.5px}
 .at-views .vw .small.muted{color:#aab6c8}.at-views .tag.label{background:#2a3547;color:var(--fg)}
 .ibadge{display:inline-block;width:15px;height:15px;line-height:13px;border:1.5px solid currentColor;border-radius:50%;font-size:10px;font-weight:700;text-align:center;font-style:normal;margin-right:3px}
+.at-views .sc-Wheel,#me-grid .sc-Wheel{--sc:250,204,21}#me-grid .sc-Playfield{--sc:74,163,255}#me-grid .sc-Backglass{--sc:190,60,255}#me-grid .sc-FullDMD{--sc:45,212,191}#me-grid .sc-Topper{--sc:244,114,182}#me-grid .sc-none{--sc:154,166,184}
+#me-grid tr.me-row>th{border-left:4px solid rgb(var(--sc));background:rgba(var(--sc),.24);color:var(--fg);font-size:13px}#me-grid tr.me-row>td{background:rgba(var(--sc),.08);color:var(--fg);font-size:12.5px}
+#me-grid thead th.me-hv{color:var(--c-vpx);border-top:3px solid var(--c-vpx)}#me-grid thead th.me-hp{color:#6ea2ff;border-top:3px solid var(--c-popper)}#me-grid thead th.me-hpl{color:#ffb86b;border-top:3px solid #fb923c}
+#me-grid td.me-open-td{background:var(--card)}.me-panel[data-side="vpx"]{border:2px solid var(--c-vpx);background:rgba(190,60,255,.07)}.me-panel[data-side="popper"]{border:2px solid var(--c-popper);background:rgba(40,120,255,.07)}
+.me-panel[data-side="vpx"] .me-ph b{color:var(--c-vpx)}.me-panel[data-side="popper"] .me-ph b{color:#6ea2ff}
 .dz-over{outline:2px dashed var(--accent);outline-offset:-2px;background:rgba(74,163,255,.18)!important}#dz-prev img{max-width:260px;max-height:150px;display:block;background:#000;border-radius:4px;margin:6px 0}
 .ov-s small{white-space:nowrap}.ov-s.both{width:115px}.ov-s.note{width:115px}.ov-s.note .fl-same{white-space:normal;text-align:center}#fl-table.big .ov-s.both,#fl-table.big .ov-s.note{width:227px}[data-dgt]{cursor:grab}
 .bigbtn{border:2px solid var(--bc,#4aa3ff);background:transparent;color:var(--fg);border-radius:10px;padding:7px 16px;font-size:14px;font-weight:600;cursor:pointer}.bigbtn:hover{background:rgba(255,255,255,.08)}
@@ -1351,7 +1358,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 <div id="tab-table" style="display:none">
 <div class="card" id="vw-box" style="display:none"><h2>Media <label class="ck small" style="font-weight:400;margin-left:10px"><input type="checkbox" id="vw-prio"> Show priorities</label></h2>
- <div class="small muted">What the table has for each type: 10.9's <b>medias</b> folder, PinUP Popper's POPMedia, and what draws its screen while playing. Drop a file on a VPX or Popper cell to add it there as that type (it asks first), or press a type's pencil to see its files, add one, or copy between the two sides. Nothing is overwritten unless you tick <b>Replace</b>, and then the old file is kept.</div>
+ <div class="small muted">What the table has for each type: VPX's <b>medias</b> folder, PinUP Popper's POPMedia, and what draws its screen while playing. Drop a file on a VPX or Popper cell to add it there as that type (it asks first), or press a type's pencil to see its files, add one, or copy between the two sides. Nothing is overwritten unless you tick <b>Replace</b>, and then the old file is kept.</div>
  <div id="me-blocks"></div>
 </div>
 <details class="card sec" id="sw-box" open><summary><h2>Screen Layout &amp; Swapper</h2></summary> <div class="small muted" id="sw-caption">Your screens, left to right</div>
@@ -2177,10 +2184,36 @@ function fxItems(sel) {  // what Fix selected would do, one line each
   return out;
 }
 let FX = [];
+// which section an item goes in: the side a file is copied to, or the screens and settings
+const fxSec = x => x.kind === 'bulk' ? x.to : x.kind === 'gap' && x.fix.action === 'copy' ? x.fix.to : 'settings';
+const FX_SECS = [['vpx', 'Fix VPX', "the table's medias folder"], ['popper', 'Fix Popper', "Popper's POPMedia"], ['settings', 'Screens and settings', 'table .ini, MediaLoop, VPinballX.ini']];
+function fxText(x) {  // the line without what its section already says
+  if (x.kind === 'bulk') return `${x.type}: copy from ${x.to === 'popper' ? 'VPX' : 'Popper'}`;
+  if (x.kind === 'gap' && x.fix.action === 'copy') return x.text.replace(/^[^:]+: Copy to (10\.9|VPX|Popper)\. /, '');
+  return x.text;
+}
 function fxShow(tables, none) {
+  const front = G.front === 'popper' ? 'popper' : 'vpx';
   $('fx-note').textContent = FX.length ? `For the ${tables} table(s) selected. Untick anything you do not want. Each file is backed up first, nothing is overwritten, and each table's Undo last change takes its change back. A file no side has yet is not on this list: add it in the Editor.` : none;
-  $('fx-list').innerHTML = FX.map((x, i) => `${x.off && !(FX[i - 1] || {}).off ? `<div class="small muted" style="margin:10px 0 2px"><b>Optional:</b> also copy into ${x.to === 'popper' ? 'Popper' : 'VPX'}, in case you change front end later</div>` : ''}<label><input type="checkbox" class="fx-c" data-i="${i}" ${x.off ? '' : 'checked'}><span><b>${esc(x.table)}</b> ${esc(x.text)}</span></label>`).join('');
-  $('fx-go').disabled = !FX.length; $('fx-busy').textContent = ''; $('fx').style.display = 'flex';
+  $('fx-list').innerHTML = FX_SECS.map(([sec, title, where]) => {
+    const items = FX.map((x, i) => ({x, i})).filter(({x}) => fxSec(x) === sec);
+    if (!items.length) return '';
+    const other = sec !== 'settings' && sec !== front && items.some(({x}) => x.off);
+    const byTable = [...new Set(items.map(({x}) => x.table))];
+    const body = byTable.map(t => `${byTable.length > 1 || tables > 1 ? `<div class="fx-t">${esc(t)}</div>` : ''}`
+      + items.filter(({x}) => x.table === t).map(({x, i}) => `<label class="fx-row"><input type="checkbox" class="fx-c" data-i="${i}" data-s="${sec}" ${x.off ? '' : 'checked'}><span>${esc(fxText(x))}${x.off ? ' <i class="small muted">optional</i>' : ''}</span></label>`).join('')).join('');
+    return `<div class="fx-sec fx-${sec}"><div class="fx-h"><b>${title}</b> <span class="small muted">${esc(where)}${other ? ` \u00B7 <i>optional</i> ones: your front end is ${front === 'popper' ? 'Popper' : 'VPX'}, in case you change it later` : ''}</span>
+      <span class="fx-btns"><span class="fx-n small" data-s="${sec}"></span><button class="small fx-all" data-s="${sec}">Select all</button><button class="small fx-none" data-s="${sec}">Select none</button></span></div>${body}</div>`;
+  }).join('');
+  const count = () => {
+    FX_SECS.forEach(([sec]) => { const n = $('fx-list').querySelector(`.fx-n[data-s="${sec}"]`); if (!n) return;
+      const all = [...document.querySelectorAll(`.fx-c[data-s="${sec}"]`)]; n.textContent = `${all.filter(c => c.checked).length} of ${all.length}`; });
+    $('fx-go').disabled = ![...document.querySelectorAll('.fx-c')].some(c => c.checked);
+  };
+  $('fx-list').querySelectorAll('.fx-all, .fx-none').forEach(btn => btn.onclick = () => { document.querySelectorAll(`.fx-c[data-s="${btn.dataset.s}"]`).forEach(c => c.checked = btn.classList.contains('fx-all')); count(); });
+  $('fx-list').querySelectorAll('.fx-c').forEach(c => c.onchange = count);
+  $('fx-busy').textContent = ''; $('fx').style.display = 'flex';
+  count();
 }
 $('fx-cancel').onclick = () => { $('fx').style.display = 'none'; };
 $('fx-go').onclick = () => guard(async () => {
@@ -2536,14 +2569,14 @@ function meDup(b, f) {  // the same picture in another box of this table: named,
 function mePanel(b, side) {  // one side's box: its files (click to see one), Open folder, and a place to drop or browse a new file
   const here = side === 'vpx', files = here ? b.vpx_files : b.popper_files, sel = meSel(b, side);
   const type = here ? b.vpx : b.key, can = here ? !!b.vpx : b.target.ok;
-  const head = here ? `<b>VPX 10.9</b> <span class="muted small">${b.vpx ? 'medias\\(' + esc(b.vpx) + ')' : 'no 10.9 type for this folder'}</span>`
+  const head = here ? `<b>VPX</b> <span class="muted small">${b.vpx ? 'medias\\(' + esc(b.vpx) + ')' : 'no 10.9 type for this folder'}</span>`
     : `<b>Popper</b> <span class="muted small">${esc(b.popper_folder)}</span>`;
   const open = ME_OPEN[b.key + ':' + side];
   const rows = files.map(f => `<div class="me-file ${sel && sel.path === f.path ? 'sel' : ''}" data-p="${esc(f.path)}" data-b="${esc(b.key)}" data-s="${side}" ${f.kind === 'image' || f.kind === 'video' ? `data-hv="${esc(f.path)}" data-hvn="${esc(f.name)}"` : ''} title="${open === f.path ? 'Hide it' : 'Show it, and pick it to copy'}"><span class="nm">${esc(f.name)}</span><span class="muted small">${meSize(f.size)}</span>${meDup(b, f)}<span class="me-eye small">${open === f.path ? 'Hide' : 'Show'}</span></div>`).join('')
     || `<div class="muted small">${here && b.note ? esc(b.note) : 'none'}</div>`;
   const view = open && files.some(f => f.path === open) ? `<div class="me-view" data-p="${esc(open)}" data-b="${esc(b.key)}" data-s="${side}"></div>` : '';
   const nothere = !here && !b.target.ok ? `<div class="warn small">${esc(b.target.reason)}</div>` : '';
-  const other = here ? (b.target.ok ? 'Popper' : '') : (b.vpx ? '10.9' : '');
+  const other = here ? (b.target.ok ? 'Popper' : '') : (b.vpx ? 'VPX' : '');
   const drop = can ? `<div class="me-dropz" data-b="${esc(b.key)}" data-s="${side}">Drag a file here to add it as ${here ? '(' + esc(type) + ')' : esc(b.popper_folder)}
       <div><button class="small me-browse" data-b="${esc(b.key)}" data-s="${side}">Browse...</button>${other ? ` <label class="ck small"><input type="checkbox" class="me-both" data-b="${esc(b.key)}" data-s="${side}" ${(here ? b.popper_files : b.vpx_files).length ? '' : 'checked'}> also in ${other}</label>` : ''}</div>
       <div class="me-newfile small"></div></div>` : '';
@@ -2577,6 +2610,7 @@ function meCellHtml(files, b2s, def) {
     + (b2s ? `${own.length ? ' ' : ''}<span class="tag other">B2S</span>${own.length ? '' : ' <span class="muted small">.directb2s backglass</span>'}` : '');
   return pic ? `<span data-hv="${esc(pic.path)}" data-hvn="${esc(pic.name)}">${html}</span>` : html;
 }
+const ME_SC = {Playfield: 'Playfield', Backglass: 'Backglass', ScoreView: 'FullDMD', Topper: 'Topper', Wheel: 'Wheel', DMD: 'FullDMD'};
 function drawEditor() {
   if (!ME) { $('me-blocks').innerHTML = ''; return; }
   const prio = $('vw-prio').checked;
@@ -2587,13 +2621,13 @@ function drawEditor() {
     const play = !['Playfield', 'Backglass', 'ScoreView', 'Topper'].includes(b.key) ? '<span class="muted small">-</span>'
       : sc.play.length ? sc.play.map(it => `<div>${it.tag === 'blank' ? '<span class="err">&lt;blank&gt;</span>' : esc(it.text)}${it.file ? `<div class="small muted">${esc(it.file)}</div>` : ''}${prio && it.priority ? `<div class="small muted">${esc(it.priority)}</div>` : ''}</div>`).join('')
       : '<span class="muted small">not on a monitor</span>';
-    const main = `<tr class="me-row ${open ? 'open' : ''}" data-k="${esc(b.key)}"><th>${esc(b.key)}<div class="small muted">${sc.monitor ? esc(shortName(sc.monitor)) : ''}</div></th>
+    const main = `<tr class="me-row ${open ? 'open' : ''} sc-${ME_SC[b.key] || 'none'}" data-k="${esc(b.key)}"><th>${esc(b.key)}<div class="small muted">${sc.monitor ? esc(shortName(sc.monitor)) : ''}</div></th>
       <td ${b.vpx ? `class="me-cell" data-dz="ed" data-b="${esc(b.key)}" data-s="vpx" title="Drop a file here to add it as (${esc(b.vpx)})"` : ''}>${vpx}</td>
       <td ${b.target.ok ? `class="me-cell" data-dz="ed" data-b="${esc(b.key)}" data-s="popper" title="Drop a file here to add it to Popper ${esc(b.popper_folder)}"` : ''}>${pop}</td><td>${play}</td><td><button class="me-edit ${open ? 'primary' : 'pencil'}" data-k="${esc(b.key)}" title="${open ? 'Close' : 'Edit'}" aria-label="${open ? 'Close' : 'Edit'}">${open ? 'Close' : '\u270E'}</button></td></tr>`;
-    return main + (open ? `<tr class="me-edit-row"><td colspan="5"><div class="me-block" data-k="${esc(b.key)}"><div class="me-three">${mePanel(b, 'vpx')}<div class="me-dirs">${meDir(b, 'popper')}${meDir(b, 'vpx')}</div>${mePanel(b, 'popper')}</div></div></td></tr>` : '');
+    return main + (open ? `<tr class="me-edit-row"><td colspan="5" class="me-open-td"><div class="me-block" data-k="${esc(b.key)}"><div class="me-three">${mePanel(b, 'vpx')}<div class="me-dirs">${meDir(b, 'popper')}${meDir(b, 'vpx')}</div>${mePanel(b, 'popper')}</div></div></td></tr>` : '');
   }).join('');
   $('me-blocks').innerHTML = `<div class="small muted" style="margin:6px 0">${ME.known ? `Popper calls this table <b>${esc(ME.game)}</b>.` : '<span class="warn">Popper has no entry for this table\'s .vpx, so nothing can be saved in Popper for it.</span>'}</div>
-    <table id="me-grid" class="at-views" style="width:100%"><thead><tr><th>Type</th><th>VPX 10.9 <span class="small muted">medias</span></th><th>Popper <span class="small muted">POPMedia</span></th><th>Playing</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+    <table id="me-grid" class="at-views" style="width:100%"><thead><tr><th>Type</th><th class="me-hv">VPX <span class="scm">(medias)</span></th><th class="me-hp">Popper <span class="scm">(POPMedia)</span></th><th class="me-hpl">Playing</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
   const root = $('me-blocks');
   root.querySelectorAll('.me-edit').forEach(b => b.onclick = () => { ME_EDIT = ME_EDIT === b.dataset.k ? '' : b.dataset.k; drawEditor(); });
   root.querySelectorAll('.me-file').forEach(d => d.onclick = () => {  // pick it (for a copy), and show it, or hide it when it is shown
@@ -2799,7 +2833,7 @@ function inCompact(rows) {
   $('in-rows').innerHTML = rows.map(x => {
     const r = x.r, gr = guRow(r.table), open = IN.open === r.table, sp = prob(r, 'screens'), mp = prob(r, 'medialoop');
     const detail = !open ? '' : `<tr class="at-detail"><td></td><td colspan="7">${r.items.map((i, k) => `<div class="at-item" data-kind="${i.kind}"><span class="tag c-problem">Problem</span><span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>${i.kind === 'screens' ? `<button class="small in-show" data-k="${k}">Show</button>` : ''}<span class="at-text">${esc(i.text)}</span></div>`).join('')}
-      <div class="small muted" style="margin:8px 0 2px">What shows where and when</div><div style="overflow-x:auto"><table class="at-views" id="in-views-t"><tr><td class="muted small">Loading ...</td></tr></table></div><div id="in-lines"></div></td></tr>`;
+      <div style="margin:8px 0 4px"><button class="primary small in-fixone" data-t="${esc(r.table)}" title="Every fix the app can make for this table, listed first for approval">Fix this table</button></div><div style="overflow-x:auto"><table class="at-views" id="in-views-t"><tr><td class="muted small">Loading ...</td></tr></table></div><div id="in-lines"></div></td></tr>`;
     return `<tr class="at-row"><td><button class="small mag in-open ${open ? 'on' : ''}" data-t="${esc(r.table)}" title="${open ? 'Close the details' : 'Show the details'}" aria-label="${open ? 'Close the details' : 'Show the details'}">${MAG}</button></td><td>${inTick(r.table)}</td><td class="nw">${pencilBtn('in-edit', r.table)}${ovDot(x.status)}</td><td>${esc(r.table)}</td>
       <td>${chip(sp, sp > 1 ? 'problems' : 'problem', 'c-problem', r.table, 'screens', kindTip(r, 'screens'))}</td><td>${chip(mp, mp > 1 ? 'problems' : 'problem', 'c-problem', r.table, 'medialoop', kindTip(r, 'medialoop'))}</td>
       <td>${chip(x.menuBlank, 'blank', 'c-problem', r.table, 'menu', blankTip(gr, G.front))}${chip(x.menuMiss, 'missing', 'c-missing', r.table, 'menu', missTip(gr, 'menu'))}</td><td>${chip(x.playBlank, 'blank', 'c-problem', r.table, 'play', blankTip(gr, 'play'))}${chip(x.playMiss, 'missing', 'c-missing', r.table, 'play', missTip(gr, 'play'))}</td></tr>${detail}`;
@@ -2820,6 +2854,7 @@ function inCompact(rows) {
   focus();
   const opened = rows.find(x => x.r.table === IN.open);
   if (!opened) return;
+  $('in-rows').querySelectorAll('.in-fixone').forEach(b => b.onclick = () => fixSelected(new Set([b.dataset.t])));
   $('in-rows').querySelectorAll('.in-show').forEach(b => b.onclick = () => showProblem(opened.r.items[Number(b.dataset.k)]));
   guard(async () => {
     const t = IN.open, r = VIEWS[t] || (VIEWS[t] = await api('/api/views', {table: t}));
@@ -3112,6 +3147,7 @@ $('ed-undo').onclick = () => guard(async () => { await screensFor('/api/screens-
 $('ed-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
 Object.keys(TABS).forEach(k => $('bar-' + k).onclick = () => showTab(k));
 showTab(store.getItem('fitter-tab') || 'inspect');
+if (!['inspect', 'files'].includes(CUR_TAB)) guard(async () => { await loadAll(false); await loadMediaGrid(false); });  // the status bar shows them on every page
 $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));
 $('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
 $('sw-undo').onclick = () => guard(() => screensFor('/api/screens-undo', {table: SWT}));
