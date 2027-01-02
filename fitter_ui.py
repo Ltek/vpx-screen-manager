@@ -1208,11 +1208,17 @@ details.sec>summary{cursor:pointer;list-style:none}details.sec>summary::-webkit-
 #mg-table th.mg-first,#mg-table td.mg-first{position:sticky;left:0;top:auto;width:1%;z-index:1;background:var(--card);text-align:left;white-space:nowrap}#mg-table td.mg-first button{margin-left:8px}
 #mg-table td.mm{cursor:pointer;white-space:nowrap}#mg-table td.mm:hover{outline:2px solid var(--accent);outline-offset:-2px}.mm-ok{color:var(--ok);font-weight:700}.mm-copy{color:var(--warn)}.mm-blank{color:var(--err)}.mm-side{display:block;font-size:11.5px;color:var(--muted)}
 .bl-grid{border-collapse:collapse;width:100%}.bl-grid th,.bl-grid td{position:static;border:1px solid var(--border);padding:4px 6px;font-size:12.5px;vertical-align:top;text-align:left}.bl-grid thead th{background:var(--card2)}.bl-grid .bl-name{white-space:nowrap}.bl-grid td.bl-bad{background:rgba(255,107,107,.12)}
-.ov-wrap{overflow:auto;max-height:75vh}#ov-ft{border-collapse:separate;border-spacing:0}#ov-ft th,#ov-ft td{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:3px 4px;text-align:center;font-size:12px;position:static;background:var(--card)}
-#ov-ft thead th{position:sticky;top:0;z-index:2}#ov-ft th.ov-first,#ov-ft td.ov-first{position:sticky;left:0;z-index:1;text-align:left;white-space:nowrap;min-width:230px}#ov-ft thead th.ov-first{z-index:3}#ov-ft td.ov-first button{margin-left:6px}
-#ov-ft td.ov-c{cursor:pointer}#ov-ft td.ov-c:hover{background:#1d2a3f}.ov-pair{display:flex;gap:3px;justify-content:center}.ov-s{width:56px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:4px;overflow:hidden}
+.ov-wrap{overflow:auto;max-height:75vh}#ov-ft,#fl-table{border-collapse:separate;border-spacing:0}#ov-ft th,#ov-ft td,#fl-table th,#fl-table td{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:3px 4px;text-align:center;font-size:12px;position:static;background:var(--card)}
+#ov-ft thead th,#fl-table thead th{position:sticky;top:0;z-index:2}#ov-ft th.ov-first,#ov-ft td.ov-first,#fl-table th.ov-first,#fl-table td.ov-first{position:sticky;left:0;z-index:1;text-align:left;white-space:nowrap;min-width:230px}#ov-ft thead th.ov-first,#fl-table thead th.ov-first{z-index:3}#ov-ft td.ov-first button,#fl-table td.ov-first button{margin-left:6px}
+#ov-ft td.ov-c,#fl-table td.ov-c{cursor:pointer}#ov-ft td.ov-c:hover,#fl-table td.ov-c:hover{background:#1d2a3f}.ov-pair{display:flex;gap:3px;justify-content:center}.ov-s{width:56px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:4px;overflow:hidden}
 .ov-s img{max-width:56px;max-height:34px;display:block;background:#000}.ov-s small{font-size:10px;line-height:1.2;color:var(--muted)}.ov-y{color:var(--ok);font-weight:700}.ov-n{color:var(--err);font-weight:700;font-size:15px}
-#ov-ft.big .ov-s{width:112px;height:86px}#ov-ft.big .ov-s img{max-width:112px;max-height:72px}
+#ov-ft.big .ov-s,#fl-table.big .ov-s{width:112px;height:86px}#ov-ft.big .ov-s img,#fl-table.big .ov-s img{max-width:112px;max-height:72px}
+.bigbtn{border:2px solid var(--bc,#4aa3ff);background:transparent;color:var(--fg);border-radius:10px;padding:7px 16px;font-size:14px;font-weight:600;cursor:pointer}.bigbtn:hover{background:rgba(255,255,255,.08)}
+.bigbtn.v{--bc:#a78bfa}.bigbtn.f{--bc:#fb923c}.bigbtn.on{background:var(--bc);color:#111}
+.bl-grid .sc-Playfield{--sc:74,163,255}.bl-grid .sc-Backglass{--sc:190,60,255}.bl-grid .sc-FullDMD{--sc:45,212,191}.bl-grid .sc-Topper{--sc:244,114,182}.bl-grid .sc-none{--sc:154,166,184}
+.bl-grid td[class*="sc-"]{background:rgba(var(--sc),.10)}.bl-grid thead th[class*="sc-"]{background:rgba(var(--sc),.28);border-top:3px solid rgb(var(--sc));color:var(--fg)}.bl-grid td.bl-bad[class*="sc-"]{background:rgba(255,107,107,.22)}
+.fl-same{font-size:11px;color:var(--muted);font-style:italic}.fl-copy .ov-s{opacity:.55}#fl-table td.ov-c small.mm-copy{display:block}
+#pv-zoom{position:fixed;right:16px;bottom:16px;z-index:40;display:none;background:var(--card);border:2px solid var(--accent);border-radius:8px;padding:8px;max-width:440px;font-size:12.5px;pointer-events:none}#pv-zoom img{max-width:420px;max-height:320px;display:block;background:#000;margin-bottom:4px}
 #ov-zoom{position:fixed;right:16px;bottom:16px;z-index:40;display:none;background:var(--card);border:2px solid var(--accent);border-radius:8px;padding:8px;max-width:440px;font-size:12.5px;pointer-events:none}#ov-zoom img{max-width:420px;max-height:320px;display:block;background:#000}
 .me-panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}.me-panel{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--card2);min-width:0}
 .me-ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.me-file{display:flex;gap:8px;align-items:center;padding:2px 6px;border-radius:5px;cursor:pointer}
@@ -1274,15 +1280,17 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 <button id="ml-set" style="display:none" title="Switch the plugin on and rank it above Nixie in VPinballX.ini">Set up MediaLoop</button>
 <button id="stop-btn" title="Stop the app (it also stops by itself a few minutes after you close this page)">Stop</button></header>
 <nav id="bar">
-<button class="stepbtn" id="bar-all"><span class="t">Inspect</span><span class="n" id="at-sum">what needs fixing or a look</span></button>
+<button class="stepbtn" id="bar-inspect"><span class="t">Inspect</span><span class="n">what needs fixing or a look</span></button>
 <button class="stepbtn" id="bar-table"><span class="t">Editor</span><span class="n">one table: media, screens, MediaLoop</span></button>
-<button class="stepbtn" id="bar-media"><span class="t">Media Map</span><span class="n" id="mg-sum">every table's media at a glance</span></button>
+<button class="stepbtn" id="bar-files"><span class="t">Files</span><span class="n">every table's media, as pictures</span></button>
 <button class="stepbtn" id="bar-dmd"><span class="t">DMD Position</span><span class="n">put the DMD in its box</span></button>
-<button class="stepbtn" id="bar-overview"><span class="t">Overview</span><span class="n">new: Inspect, screens and files in one</span></button>
 <button class="stepbtn" id="bar-setup"><span class="t">Setup</span><span class="n" id="cfg-sum">folders, MediaLoop</span></button>
+<button class="stepbtn" id="bar-all"><span class="t">Inspect (old)</span><span class="n" id="at-sum">what needs fixing or a look</span></button>
+<button class="stepbtn" id="bar-media"><span class="t">Media Map (old)</span><span class="n" id="mg-sum">every table's media at a glance</span></button>
+<button class="stepbtn" id="bar-overview"><span class="t">Overview (old)</span><span class="n">now Inspect and Files</span></button>
 </nav>
 <div id="jobbar" role="status" aria-live="polite"></div>
-<main>
+<main id="main">
 <div id="banner"></div>
 <div id="tab-dmd">
 <div class="card"><h2>Scan</h2>
@@ -1299,7 +1307,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 </div>
 <div id="tab-all" style="display:none">
-<div class="card" id="at-box"><h2>Inspect</h2> <div class="small muted">Every table, with what needs fixing (<b>Problem</b>), what it lacks for your front end (<b>Review</b>) and what is fine (<b>Healthy</b>). Open a row to see what shows where and when. <b>Edit</b> opens the table in the Editor, where it is fixed. Tick tables and press <b>Fix selected</b> to do every fix the app can make for them, after you see the list.</div>
+<div class="card" id="at-box"><h2>Inspect (old)</h2> <div class="small muted">Every table, with what needs fixing (<b>Problem</b>), what it lacks for your front end (<b>Review</b>) and what is fine (<b>Healthy</b>). Open a row to see what shows where and when. <b>Edit</b> opens the table in the Editor, where it is fixed. Tick tables and press <b>Fix selected</b> to do every fix the app can make for them, after you see the list.</div>
  <div class="row" id="at-front"><span class="small muted">Fix the media for:</span><button class="pill" data-f="popper">PinUP Popper</button><button class="pill" data-f="vpx">VPX 10.9's own front end</button><label class="ck small"><input type="checkbox" id="at-other"> <span id="at-other-l">Show the other front end</span></label></div>
  <div class="gu-rec small" id="at-rec"></div>
  <div class="row pills" id="at-status"></div>
@@ -1312,7 +1320,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 </div>
 <div id="tab-media" style="display:none">
-<div class="card" id="mg-box"><h2>Media Map</h2> <div class="small muted">Every table's media, one column per type, for your front end. <span class="mm-ok">✓</span> it has its own file · <span class="mm-copy">copy</span> it has none, but the other side does · <span class="mm-blank">&lt;blank&gt;</span> neither side has one. Click a cell or <b>Edit</b> to open the table in the Editor.</div>
+<div class="card" id="mg-box"><h2>Media Map (old)</h2> <div class="small muted">Every table's media, one column per type, for your front end. <span class="mm-ok">✓</span> it has its own file · <span class="mm-copy">copy</span> it has none, but the other side does · <span class="mm-blank">&lt;blank&gt;</span> neither side has one. Click a cell or <b>Edit</b> to open the table in the Editor.</div>
  <div class="row" id="mg-front"><span class="small muted">Fix the media for:</span><button class="pill" data-f="popper">PinUP Popper</button><button class="pill" data-f="vpx">VPX 10.9's own front end</button><label class="ck small"><input type="checkbox" id="mg-both"> Show both sides</label></div>
  <p class="small" id="mg-popper"></p>
  <div class="row pills" id="mg-status"></div>
@@ -1323,7 +1331,7 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 </div>
 <div id="tab-overview" style="display:none">
-<div class="card" id="ov-box"><h2>Overview</h2> <div class="small muted">Every table in three views: <b>Inspect</b> (what needs work), <b>Screens</b> (what each monitor shows in the menu and while playing) and <b>Files</b> (a picture of every file, 10.9 and Popper). Filters, ticks and <b>Fix selected</b> stay as you switch.</div>
+<div class="card" id="ov-box"><h2>Overview (old)</h2> <div class="small muted">Every table in three views: <b>Inspect</b> (what needs work), <b>Screens</b> (what each monitor shows in the menu and while playing) and <b>Files</b> (a picture of every file, 10.9 and Popper). Filters, ticks and <b>Fix selected</b> stay as you switch.</div>
  <div class="row" id="ov-views"><span class="small muted">View:</span><button class="pill" data-v="inspect">Inspect</button><button class="pill" data-v="screens">Screens</button><button class="pill" data-v="files">Files</button></div>
  <div class="row" id="ov-front"><span class="small muted">Fix the media for:</span><button class="pill" data-f="popper">PinUP Popper</button><button class="pill" data-f="vpx">VPX 10.9's own front end</button></div>
  <div class="row pills" id="ov-status"></div>
@@ -1336,6 +1344,29 @@ input[type=color]{width:26px;height:20px;padding:0;border:1px solid var(--border
 </div>
 <div id="ov-zoom"></div>
 </div>
+<div id="tab-inspect" style="display:none">
+<div class="card" id="in-box"><h2>Inspect</h2> <div class="small muted">Every table: what needs fixing (<b>Problem</b>), what it lacks for your front end (<b>Review</b>) and what is fine (<b>Healthy</b>). <b>Compact</b> lists the tables and opens one for its detail. <b>Full</b> shows every table's screens side by side, in the menu and while playing. Tick tables and press <b>Fix selected</b> to do every fix the app can make for them, after you see the list.</div>
+ <div class="row" id="in-views"><span class="small muted">View:</span><button class="bigbtn v" data-v="compact" title="One row per table; open a row for its detail">Compact</button><button class="bigbtn v" data-v="full" title="Every table's screens side by side, in the menu and while playing">Full</button><span class="small muted" style="margin-left:18px">Recommend fixes for:</span><button class="bigbtn f" data-f="popper">PinUP Popper</button><button class="bigbtn f" data-f="vpx">VPX 10.9's own front end</button><label class="ck small" style="margin-left:14px"><input type="checkbox" id="in-other"> <span id="in-other-l">Show VPX 10.9's menu too</span></label></div>
+ <div class="row pills" id="in-status"></div>
+ <div class="row pills" id="in-kinds"></div>
+ <div class="row"><input type="text" id="in-search" placeholder="Search tables" style="min-width:240px"><button id="in-again">Check again</button><span class="small muted">Per page:</span><select id="in-size"></select><span id="in-pager"><button id="in-prev" title="Previous page">&#9664;</button> <span class="small" id="in-range"></span> <button id="in-next" title="Next page">&#9654;</button></span><span class="small muted" id="in-when"></span></div>
+ <div class="row"><button id="in-selall">Select all shown</button><button id="in-selnone">Select none</button><button class="primary" id="in-fixsel" disabled>Fix selected</button><span class="small muted" id="in-selnote"></span></div>
+ <div id="in-compact"><table id="in-table"><thead id="in-head"></thead><tbody id="in-rows"></tbody></table></div>
+ <div id="in-full" style="display:none;overflow-x:auto"><table id="in-bl" class="at-views bl-grid"><thead id="in-bl-head"></thead><tbody id="in-bl-rows"></tbody></table></div>
+</div>
+</div>
+<div id="tab-files" style="display:none">
+<div class="card" id="fl-box"><h2>Files</h2> <div class="small muted">Every table's media, one column per type, as pictures of the files, for your front end. <span class="mm-ok">✓</span> it has its own file · <span class="mm-copy">copy</span> it has none, but the other side does · <span class="mm-blank">&lt;blank&gt;</span> neither side has one. Click a picture or <b>Edit</b> to open the table in the Editor. Point at a picture to see it larger.</div>
+ <div class="row" id="fl-front"><span class="small muted">Recommend fixes for:</span><button class="bigbtn f" data-f="popper">PinUP Popper</button><button class="bigbtn f" data-f="vpx">VPX 10.9's own front end</button><label class="ck small" style="margin-left:14px"><input type="checkbox" id="fl-both"> Show both sides</label><label class="ck small"><input type="checkbox" id="fl-big"> Large thumbnails</label></div>
+ <p class="small" id="fl-popper"></p>
+ <div class="row pills" id="fl-status"></div>
+ <div class="row pills" id="fl-types"></div>
+ <div class="row"><input type="text" id="fl-search" placeholder="Search tables" style="min-width:240px"><button id="fl-again">Check again</button><span class="small muted">Per page:</span><select id="fl-size"></select><span id="fl-pager"><button id="fl-prev" title="Previous page">&#9664;</button> <span class="small" id="fl-range"></span> <button id="fl-next" title="Next page">&#9654;</button></span><span class="small muted" id="fl-busy"></span></div>
+ <div class="row"><button id="fl-selall">Select all shown</button><button id="fl-selnone">Select none</button><button class="primary" id="fl-fixsel" disabled>Fix selected</button><span class="small muted" id="fl-selnote"></span></div>
+ <div class="ov-wrap"><table id="fl-table"><thead id="fl-head"></thead><tbody id="fl-rows"></tbody></table></div>
+</div>
+</div>
+<div id="pv-zoom"></div>
 <div id="tab-pick" style="display:none">
 <div class="card"><p style="margin:0"><button id="ed-back" style="display:none">← Inspect</button> Table <span class="pick"><input type="text" id="sw-table" placeholder="Select Table"></span><button id="sw-none" class="clear" title="No table" aria-label="No table">✕</button> <span id="ed-healthy" class="tag at-healthy" style="display:none" title="Health check: no problems found">Healthy</span> <button id="sw-refresh" title="Read the table's files again: after you change them, or after playing it">Refresh table info</button> <button id="sw-health">Check health</button> <button id="ed-undo">Undo last change</button> <button id="ed-launch">Launch</button> <span class="small muted" id="ed-undo-what"></span></p>
  <div class="small muted">Everything about one table: what its screens show, its health, MediaLoop and media. Pick one here, or with <b>Edit</b> on Inspect or Media Map. A change goes only into the chosen table's .ini and medias folder, backed up first. Close VPX first.</div></div>
@@ -2194,7 +2225,7 @@ async function atOne(t) {  // a table changed: its row, its media and its grid a
   try { AT = Object.assign({rows: [], kinds: {}}, await api('/api/tables-one', {table: t})); } catch (e) { /* the row is checked again next time */ }
   await guOne(t);
   if (CUR_TAB === 'all') drawAll();
-  ovDraw();
+  ovDraw(); inDraw();
 }
 // ---------- Fix selected: every fix the app can make for the tables ticked, listed first for approval
 const AT_SEL = new Set((store.getItem('fitter-at-sel') || '').split('\n').filter(Boolean));
@@ -2245,8 +2276,8 @@ $('fx-go').onclick = () => guard(async () => {
     }
   } finally { say('fix', ''); }
   banner(said.join(' '), 'ok');
-  if (CUR_TAB === 'media') await loadMediaGrid(false); else await loadAll(true);
-  if (CUR_TAB === 'overview') await loadMediaGrid(false);
+  if (CUR_TAB === 'media' || CUR_TAB === 'files') await loadMediaGrid(false); else await loadAll(true);
+  if (CUR_TAB === 'overview' || CUR_TAB === 'inspect') await loadMediaGrid(false);
 });
 $('at-selall').onclick = () => { atShown().forEach(r => AT_SEL.add(r.table)); drawAll(); };
 $('at-selnone').onclick = () => { AT_SEL.clear(); drawAll(); };
@@ -2411,7 +2442,7 @@ async function loadMediaGrid(start) {
   const r = await api('/api/media-grid', {start: !!start}); MG = r;
   if (!r.running && !r.rows.length && !r.when && !start) return loadMediaGrid(true);  // never checked: check now
   drawMediaGrid();
-  ovDraw();
+  ovDraw(); inDraw(); flDraw();
   $('mg-busy').textContent = r.running ? '' : r.error ? 'The check stopped: ' + r.error : r.when ? `Checked ${r.when}` : '';
   hdrBusy();
   $('mg-again').disabled = r.running;
@@ -2420,7 +2451,7 @@ async function loadMediaGrid(start) {
 }
 async function mgOne(t) {  // a table's media changed: its row is checked again
   if (!t || !MG) return;
-  try { MG = Object.assign({}, MG, await api('/api/media-grid-one', {table: t})); if (CUR_TAB === 'media') drawMediaGrid(); ovDraw(); } catch (e) { /* checked again next time */ }
+  try { MG = Object.assign({}, MG, await api('/api/media-grid-one', {table: t})); if (CUR_TAB === 'media') drawMediaGrid(); ovDraw(); inDraw(); flDraw(); } catch (e) { /* checked again next time */ }
 }
 // what is running, in the status bar under the page buttons: a check, an update, a copy
 const BUSY = {};  // a one-off job: key -> text
@@ -2454,7 +2485,7 @@ async function loadGuide(start) {
   const r = await api('/api/guide', {start: !!start}); G.data = r; hdrBusy();
   if (!r.running && !r.rows.length && !r.when && !start) return loadGuide(true);  // never checked: check now
   if (CUR_TAB === 'all') drawAll();
-  ovDraw();
+  ovDraw(); inDraw();
   clearTimeout(GU_TIMER);
   if (r.running) GU_TIMER = setTimeout(() => guard(() => loadGuide(false)), 700);
 }
@@ -2559,15 +2590,19 @@ function drawBlank() {
   blTable(rows, $('bl-head'), $('bl-rows'), 'inspect', t => { BL = false; AT_OPEN.clear(); AT_OPEN.add(t); drawAll();
     const tr = $('at-rows').querySelector(`.at-row[data-t="${CSS.escape(t)}"]`); if (tr) tr.scrollIntoView({block: 'start'}); });
 }
-function blTable(rows, head, body, from, openRow) {  // every screen of every table given, in the menu and while playing
+function blTable(rows, head, body, from, openRow, opt = {}) {  // every screen of every table given, in the menu and while playing
+  // opt.other: also the other front end's menu; opt.tweaks: colours per screen, no Playing under the playfield, no Table heading, a picture on hover
   const first = rows.find(r => r.views && (r.views.screens || []).length), cols = first ? first.views.screens : [];
-  const menu = G.front === 'popper' ? 'Popper menu' : 'VPX menu';
-  head.innerHTML = `<tr><th rowspan="2">Table</th>${cols.map(c => `<th colspan="2">${esc(c.roles.join(' + ') || 'Not used')}<div class="small muted">${esc(shortName(c.id))}</div></th>`).join('')}</tr>`
-    + `<tr>${cols.map(() => `<th>${menu}</th><th>Playing</th>`).join('')}</tr>`;
+  const other = opt.other ? (G.front === 'popper' ? 'vpx' : 'popper') : '';
+  const keysOf = c => [G.front, ...(other ? [other] : []), ...(opt.tweaks && c.roles.includes('Playfield') ? [] : ['play'])];
+  const label = k => k === 'play' ? 'Playing' : k === 'popper' ? 'Popper menu' : 'VPX menu';
+  const sc = c => opt.tweaks ? ` class="sc-${esc(c.roles[0] || 'none')}"` : '';
+  head.innerHTML = `<tr><th rowspan="2"${opt.tweaks ? ' aria-label="Table"' : ''}>${opt.tweaks ? '' : 'Table'}</th>${cols.map(c => `<th colspan="${keysOf(c).length}"${sc(c)}>${esc(c.roles.join(' + ') || 'Not used')}<div class="small muted">${esc(shortName(c.id))}</div></th>`).join('')}</tr>`
+    + `<tr>${cols.map(c => keysOf(c).map(k => `<th${sc(c)}>${label(k)}</th>`).join('')).join('')}</tr>`;
   body.innerHTML = rows.map(gr => {
     const cells = cols.map(c => {
       const sc = ((gr.views && gr.views.screens) || []).find(x => x.id === c.id) || {[G.front]: [], play: []};
-      return [G.front, 'play'].map(key => {
+      return keysOf(c).map(key => {
         if (key === 'popper' && !gr.known) return '<td><span class="muted small">not in Popper</span></td>';
         // a monitor where nothing is set at all shows nothing: a blank of the monitor's own kind
         const items = sc[key] && sc[key].length ? sc[key] : (sc.roles || []).slice(0, 1).map(role => ({role, text: '', tag: 'blank', title: 'Nothing is set for this screen'}));
@@ -2575,19 +2610,20 @@ function blTable(rows, head, body, from, openRow) {  // every screen of every ta
         const html = items.map((it, i) => {
           const st = blState(gr, key, it);
           const label = it.label && it.label !== 'Popper, kept on' ? `<span class="tag label">${esc(it.label)}</span> ` : it.role && !sc.roles.includes(it.role) ? `<span class="tag other">${esc(it.role)}</span> ` : '';
-          return `<span class="bl-it ${st}" ${st ? `data-t="${esc(gr.table)}" data-c="${esc(c.id)}" data-k="${key}" data-i="${i}"` : ''} title="${esc(it.title || it.file || it.text)}">${label}${esc(blText(gr, key, it, st))}</span>`;
+          return `<span class="bl-it ${st}" ${st ? `data-t="${esc(gr.table)}" data-c="${esc(c.id)}" data-k="${key}" data-i="${i}"` : ''} ${opt.tweaks && it.path ? `data-path="${esc(it.path)}"` : ''} title="${esc(it.title || it.file || it.text)}">${label}${esc(blText(gr, key, it, st))}</span>`;
         }).join('') || '<span class="muted small">-</span>';
         const bad = items.some(it => blState(gr, key, it));
-        return `<td class="${bad ? 'bl-bad' : ''}">${html}</td>`;
+        return `<td class="${[bad ? 'bl-bad' : '', opt.tweaks ? 'sc-' + (c.roles[0] || 'none') : ''].filter(Boolean).join(' ')}">${html}</td>`;
       }).join('');
     }).join('');
-    return `<tr><td class="bl-name"><a href="#" class="bl-open" data-t="${esc(gr.table)}">${esc(gr.table)}</a></td>${cells}</tr>`
+    return `<tr><td class="bl-name"><a href="#t=${encodeURIComponent(gr.table)}" class="bl-open" data-t="${esc(gr.table)}">${esc(gr.table)}</a></td>${cells}</tr>`
 
-  }).join('') || `<tr><td colspan="${1 + cols.length * 2}" class="muted">${G.data && G.data.running ? 'Checking ...' : 'No table has a blank screen.'}</td></tr>`;
+  }).join('') || `<tr><td colspan="${1 + cols.reduce((n, c) => n + keysOf(c).length, 0)}" class="muted">${G.data && G.data.running ? 'Checking ...' : 'No table has a blank screen.'}</td></tr>`;
   body.querySelectorAll('.bl-it[data-t]').forEach(x => x.onclick = () => {
     const gr = guRow(x.dataset.t), sc = ((gr.views && gr.views.screens) || []).find(y => y.id === x.dataset.c), it = sc && sc[x.dataset.k][Number(x.dataset.i)];
     guard(() => openMediaEditor(x.dataset.t, from, it ? blType(x.dataset.k, it) : '')); });
   body.querySelectorAll('.bl-open').forEach(a => a.onclick = e => { e.preventDefault(); openRow(a.dataset.t); });
+  if (opt.tweaks) body.querySelectorAll('.bl-it[data-path]').forEach(x => { x.onmouseenter = () => pvShow(x.dataset.path, x.textContent); x.onmouseleave = pvHide; });
 }
 $('at-blank').onclick = () => { BL = !BL; BL_SEL = null; store.setItem('fitter-at-blank', BL ? '1' : ''); drawBlank(); };
 BL = store.getItem('fitter-at-blank') === '1';
@@ -2796,7 +2832,7 @@ async function openMediaEditor(t, from, key) {  // the Editor's media, at one ty
   ED_SCROLL = window.scrollY; ED_FROM = from || ''; ME_EDIT = key || ''; ME_SCROLL_TO = !!key;
   showTab('table'); await pickTable(t); drawEditorHead();
 }
-$('ed-back').onclick = () => { const to = ED_FROM === 'media' || ED_FROM === 'overview' ? ED_FROM : 'all'; ED_FROM = ''; showTab(to); setTimeout(() => window.scrollTo(0, ED_SCROLL), 50); };
+$('ed-back').onclick = () => { const to = ['media', 'overview', 'inspect', 'files'].includes(ED_FROM) ? ED_FROM : 'all'; ED_FROM = ''; showTab(to); setTimeout(() => window.scrollTo(0, ED_SCROLL), 50); };
 // ---------- Overview: Inspect, the screens and the files of every table on one page
 let OV_VIEW = 'inspect', OV_OPEN = '';
 const OV_SEL = new Set(), OV_STATUS = new Set(), OV_KIND = new Set();
@@ -2910,12 +2946,13 @@ $('ov-big').onchange = () => { store.setItem('fitter-ov-big', $('ov-big').checke
 $('ov-again').onclick = () => guard(async () => { await loadAll(true); await loadMediaGrid(true); });
 $('ov-selall').onclick = () => { ovRows().forEach(x => OV_SEL.add(x.r.table)); ovDraw(); };
 $('ov-selnone').onclick = () => { OV_SEL.clear(); ovDraw(); };
-$('ov-fixsel').onclick = () => {
-  FX = fxItems(OV_SEL);
+$('ov-fixsel').onclick = () => fixSelected(OV_SEL);
+function fixSelected(sel) {  // every fix and copy for the tables ticked, listed for approval
+  FX = fxItems(sel);
   const mine = G.front === 'popper' ? 'popper' : 'vpx', other = mine === 'popper' ? 'vpx' : 'popper', name = s => s === 'popper' ? 'Popper' : '10.9';
   const have = new Set(FX.filter(x => x.kind === 'gap' && x.fix.action === 'copy').map(x => `${x.table}|${x.fix.to}|${x.fix.type}`));
   const optional = [];
-  for (const r of (MG ? MG.rows : []).filter(r => OV_SEL.has(r.table))) {
+  for (const r of (MG ? MG.rows : []).filter(r => sel.has(r.table))) {
     for (const c of r.cells.filter(c => c.vpx)) {
       const vpx = c.vpx_files.length > 0 || c.b2s, pop = c.popper_files.length > 0;
       for (const to of [mine, other]) {
@@ -2926,10 +2963,218 @@ $('ov-fixsel').onclick = () => {
     }
   }
   FX.push(...optional);
-  fxShow((AT ? AT.rows : []).filter(r => OV_SEL.has(r.table)).length, 'Nothing the app can fix or copy for the tables selected. A file no side has is added in the Editor.');
+  fxShow((AT ? AT.rows : []).filter(r => sel.has(r.table)).length, 'Nothing the app can fix or copy for the tables selected. A file no side has is added in the Editor.');
+}
+// ---------- Inspect and Files: the two new pages made from the Overview (Overview, Inspect and Media Map above stay, marked old)
+const PAGE_SIZES = [25, 50, 100, 250, 0];  // 0: all
+const pageSizeOf = key => { const v = store.getItem(key); return v !== null && PAGE_SIZES.includes(Number(v)) ? Number(v) : 50; };
+function pageOf(list, st) {  // the slice of list on the page st.page at st.size per page
+  const pages = st.size ? Math.max(1, Math.ceil(list.length / st.size)) : 1;
+  st.page = Math.min(Math.max(st.page, 0), pages - 1);
+  return {pages, rows: st.size ? list.slice(st.page * st.size, (st.page + 1) * st.size) : list, total: list.length,
+    from: list.length ? (st.size ? st.page * st.size + 1 : 1) : 0, to: st.size ? Math.min(list.length, (st.page + 1) * st.size) : list.length};
+}
+function pagerDraw(id, st, pg) {
+  $(id + '-range').textContent = pg.total ? `${pg.from}\u2013${pg.to} of ${pg.total}` : 'no tables';
+  $(id + '-prev').style.display = $(id + '-next').style.display = pg.pages > 1 ? '' : 'none';
+  $(id + '-prev').disabled = st.page <= 0; $(id + '-next').disabled = st.page >= pg.pages - 1;
+}
+function pagerWire(id, key, st, draw) {
+  $(id + '-size').innerHTML = PAGE_SIZES.map(n => `<option value="${n}">${n || 'All'}</option>`).join('');
+  $(id + '-size').value = String(st.size);
+  $(id + '-size').onchange = () => { st.size = Number($(id + '-size').value); st.page = 0; store.setItem(key, st.size); draw(); };
+  $(id + '-prev').onclick = () => { st.page--; draw(); };
+  $(id + '-next').onclick = () => { st.page++; draw(); };
+}
+// a picture of a file shown larger where you point (Files and Inspect's Full view)
+function pvShow(path, text, b2s) {
+  $('pv-zoom').innerHTML = `<img alt="" src="${ovThumb(path, b2s || '')}"><div>${esc(text)}</div>`; $('pv-zoom').style.display = 'block';
+  const im = $('pv-zoom').querySelector('img'); if (im) im.onerror = () => im.remove();
+}
+const pvHide = () => { $('pv-zoom').style.display = 'none'; };
+
+// ---------- Inspect: every table, in a Compact or a Full view
+const IN = {view: store.getItem('fitter-in-view') === 'full' ? 'full' : 'compact', open: '', page: 0, size: pageSizeOf('fitter-in-size')};
+const IN_SEL = new Set(), IN_STATUS = new Set(), IN_KIND = new Set();
+const inRows = () => {
+  const q = $('in-search').value.trim().toLowerCase();
+  return atLiveRows().filter(x => (!IN_STATUS.size || IN_STATUS.has(x.status)) && (IN.view !== 'compact' || !IN_KIND.size || x.kinds.some(k => IN_KIND.has(k))) && (!q || x.r.table.toLowerCase().includes(q)));
 };
+const inTick = t => `<input type="checkbox" class="in-sel" data-t="${esc(t)}" ${IN_SEL.has(t) ? 'checked' : ''}>`;
+function inSelNote() {
+  const n = (AT ? AT.rows : []).filter(r => IN_SEL.has(r.table)).length;
+  $('in-fixsel').disabled = !n; $('in-selnote').textContent = n ? `${n} table(s) selected` : '';
+}
+function inWire(root) {
+  root.querySelectorAll('.in-sel').forEach(c => c.onchange = () => { c.checked ? IN_SEL.add(c.dataset.t) : IN_SEL.delete(c.dataset.t); inSelNote(); });
+  root.querySelectorAll('.in-edit').forEach(b => b.onclick = () => guard(() => openMediaEditor(b.dataset.t, 'inspect')));
+}
+function inDraw() {
+  if (CUR_TAB !== 'inspect') return;
+  $('in-views').querySelectorAll('button[data-v]').forEach(b => b.className = 'bigbtn v' + (b.dataset.v === IN.view ? ' on' : ''));
+  $('in-views').querySelectorAll('button[data-f]').forEach(b => b.className = 'bigbtn f' + (b.dataset.f === G.front ? ' on' : ''));
+  $('in-other-l').textContent = `Show ${G.front === 'popper' ? "VPX 10.9's" : "Popper's"} menu too`;
+  $('in-compact').style.display = IN.view === 'compact' ? '' : 'none'; $('in-full').style.display = IN.view === 'full' ? '' : 'none';
+  if (!AT) return;
+  const live = atLiveRows();
+  const pill = (set, k, label, n) => `<button class="pill ${set.has(k) ? 'on' : ''}" data-k="${esc(k)}">${esc(label)} (${n})</button>`;
+  $('in-status').innerHTML = '<span class="small muted">Show:</span> ' + ['problem', 'review', 'healthy'].map(st => pill(IN_STATUS, st, AT_LABEL[st], live.filter(x => x.status === st).length)).join('') + (IN_STATUS.size ? '' : ' <span class="small muted">every table</span>');
+  $('in-status').querySelectorAll('button').forEach(b => b.onclick = () => { IN_STATUS.has(b.dataset.k) ? IN_STATUS.delete(b.dataset.k) : IN_STATUS.add(b.dataset.k); IN.page = 0; inDraw(); });
+  $('in-kinds').innerHTML = IN.view === 'compact' ? '<span class="small muted">Kind:</span> ' + Object.entries(AT_KINDS()).map(([k, l]) => pill(IN_KIND, k, l, live.filter(x => x.kinds.includes(k)).length)).join('') : '';
+  $('in-kinds').querySelectorAll('button').forEach(b => b.onclick = () => { IN_KIND.has(b.dataset.k) ? IN_KIND.delete(b.dataset.k) : IN_KIND.add(b.dataset.k); IN.page = 0; inDraw(); });
+  $('in-when').textContent = AT.running ? '' : AT.when ? `Checked ${AT.when}` : '';
+  const all = inRows(), pg = pageOf(all, IN);
+  pagerDraw('in', IN, pg);
+  if (IN.view === 'compact') inCompact(pg.rows); else inFull(pg.rows);
+  inSelNote();
+}
+function inCompact(rows) {
+  const menu = G.front === 'popper' ? 'Popper menu' : 'VPX menu';
+  const chip = (n, what, cls) => n ? `<span class="tag ${cls}">${n} ${what}</span>` : '';
+  const prob = (r, k) => r.items.filter(i => i.kind === k && i.level === 'problem').length;
+  $('in-head').innerHTML = `<tr><th style="width:24px"></th><th style="width:24px"><input type="checkbox" id="in-selpage" title="Select all on this page"></th><th style="width:24px"></th><th>Table</th><th>Screens / Layout</th><th>MediaLoop settings</th><th>${menu}</th><th>Playing</th><th></th></tr>`;
+  $('in-rows').innerHTML = rows.map(x => {
+    const r = x.r, open = IN.open === r.table, sp = prob(r, 'screens'), mp = prob(r, 'medialoop');
+    const detail = !open ? '' : `<tr class="at-detail"><td></td><td colspan="8">${r.items.map((i, k) => `<div class="at-item"><span class="tag c-problem">Problem</span><span class="tag kind-${i.kind}">${esc(AT.kinds[i.kind] || i.kind)}</span>${i.kind === 'screens' ? `<button class="small in-show" data-k="${k}">Show</button>` : ''}<span class="at-text">${esc(i.text)}</span></div>`).join('')}
+      <div class="small muted" style="margin:8px 0 2px">What shows where and when</div><div style="overflow-x:auto"><table class="at-views" id="in-views-t"><tr><td class="muted small">Loading ...</td></tr></table></div><div id="in-lines"></div></td></tr>`;
+    return `<tr class="at-row"><td><button class="small in-open" data-t="${esc(r.table)}">${open ? '\u25BE' : '\u25B8'}</button></td><td>${inTick(r.table)}</td><td>${ovDot(x.status)}</td><td>${esc(r.table)}</td>
+      <td>${chip(sp, sp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(mp, mp > 1 ? 'problems' : 'problem', 'c-problem')}</td><td>${chip(x.menu, 'missing', 'c-missing')}</td><td>${chip(x.play, 'missing', 'c-missing')}</td><td><button class="in-edit" data-t="${esc(r.table)}">Edit</button></td></tr>${detail}`;
+  }).join('') || '<tr><td colspan="9" class="muted">No table matches the filters.</td></tr>';
+  $('in-selpage').checked = rows.length > 0 && rows.every(x => IN_SEL.has(x.r.table));
+  $('in-selpage').onchange = () => { rows.forEach(x => $('in-selpage').checked ? IN_SEL.add(x.r.table) : IN_SEL.delete(x.r.table)); inDraw(); };
+  inWire($('in-rows'));
+  $('in-rows').querySelectorAll('.in-open').forEach(b => b.onclick = () => { IN.open = IN.open === b.dataset.t ? '' : b.dataset.t; inDraw(); });
+  const opened = rows.find(x => x.r.table === IN.open);
+  if (!opened) return;
+  $('in-rows').querySelectorAll('.in-show').forEach(b => b.onclick = () => showProblem(opened.r.items[Number(b.dataset.k)]));
+  guard(async () => {
+    const t = IN.open, r = VIEWS[t] || (VIEWS[t] = await api('/api/views', {table: t}));
+    if (IN.open !== t || !$('in-views-t')) return;
+    const v = inspectViews(t, r, $('in-other').checked); $('in-views-t').innerHTML = v.table; $('in-lines').innerHTML = v.lines;
+  });
+}
+function inFull(rows) {
+  const names = new Set(rows.map(x => x.r.table));
+  const list = ((G.data && G.data.rows) || []).filter(gr => names.has(gr.table));
+  blTable(list, $('in-bl-head'), $('in-bl-rows'), 'inspect', t => { IN.view = 'compact'; store.setItem('fitter-in-view', 'compact'); IN.open = t; inDraw(); }, {tweaks: true, other: $('in-other').checked});
+  $('in-bl-rows').querySelectorAll('.bl-name').forEach(td => {
+    const a = td.querySelector('a'), x = rows.find(y => y.r.table === a.dataset.t);
+    td.insertAdjacentHTML('afterbegin', `${inTick(a.dataset.t)} ${x ? ovDot(x.status) : ''} `);
+  });
+  inWire($('in-bl-rows'));
+}
+$('in-views').querySelectorAll('button[data-v]').forEach(b => b.onclick = () => { IN.view = b.dataset.v; IN.page = 0; store.setItem('fitter-in-view', IN.view); inDraw(); });
+$('in-views').querySelectorAll('button[data-f]').forEach(b => b.onclick = () => { G.front = b.dataset.f; store.setItem('fitter-guide-front', G.front); IN.page = 0; inDraw(); });
+$('in-other').checked = store.getItem('fitter-in-other') === '1';
+$('in-other').onchange = () => { store.setItem('fitter-in-other', $('in-other').checked ? '1' : ''); inDraw(); };
+$('in-search').oninput = () => { IN.page = 0; inDraw(); };
+$('in-again').onclick = () => guard(async () => { await loadAll(true); await loadMediaGrid(true); });
+$('in-selall').onclick = () => { inRows().forEach(x => IN_SEL.add(x.r.table)); inDraw(); };
+$('in-selnone').onclick = () => { IN_SEL.clear(); inDraw(); };
+$('in-fixsel').onclick = () => fixSelected(IN_SEL);
+pagerWire('in', 'fitter-in-size', IN, inDraw);
+
+// ---------- Files: every table's media as pictures, with the Media Map's filters (its status, type and front end choices are shared)
+const FL = {page: 0, size: pageSizeOf('fitter-fl-size')};
+const FL_SEL = new Set();
+const flShown = () => {
+  const q = $('fl-search').value.trim().toLowerCase();
+  return (MG ? MG.rows : []).filter(r => (!MG_STATUS.size || MG_STATUS.size === 3 || [...MG_STATUS].some(s => mgHas(r, s))) && (!q || r.table.toLowerCase().includes(q)));
+};
+function flSelNote() {
+  const n = (MG ? MG.rows : []).filter(r => FL_SEL.has(r.table)).length;
+  $('fl-fixsel').disabled = !n; $('fl-selnote').textContent = n ? `${n} table(s) selected` : '';
+}
+const flPath = (c, side) => side === 'vpx' ? (c.vpx_path || (c.b2s ? 'b2s' : '')) : c.popper_path;
+function flSlot(r, c, side) {  // one side of a cell: a picture of its file, a tick for a file with no picture, or a cross
+  const label = side === 'vpx' ? '10.9' : 'Popper';
+  const names = side === 'vpx' ? c.vpx_files : c.popper_files, path = side === 'vpx' ? c.vpx_path : c.popper_path;
+  if (side === 'vpx' && !c.vpx) return `<div class="ov-s"><span class="muted">\u2013</span><small>${label}</small></div>`;
+  const b2s = side === 'vpx' && !path && c.b2s;
+  if (!path && !b2s) return `<div class="ov-s"><span class="ov-n">\u2717</span><small>${label}</small></div>`;
+  const sound = /\.(mp3|ogg|wav|wma|flac|m4a)$/i.test(path || '');
+  const pic = sound ? '<span class="ov-y">\u266A</span>' : `<img loading="lazy" alt="" src="${ovThumb(path, b2s ? r.table : '')}">`;
+  return `<div class="ov-s" ${sound ? '' : `data-pv="1" data-path="${esc(path || '')}" data-b2s="${b2s ? esc(r.table) : ''}"`} data-name="${esc(b2s ? "the table's .directb2s backglass" : names.join(', '))}" data-side="${label}">${pic}<small><span class="ov-y">\u2713</span> ${label}${names.length > 1 ? ' +' + (names.length - 1) : ''}</small></div>`;
+}
+function flCell(r, c, both, seen) {
+  const st = mgState(r, c), own = G.front === 'popper' ? 'popper' : 'vpx', oth = own === 'popper' ? 'vpx' : 'popper';
+  const tip = [c.vpx ? `VPX 10.9: ${c.vpx_files.join(', ') || (c.b2s ? "the table's .directb2s" : '<blank>')}` : '', `Popper: ${c.popper_files.join(', ') || '<blank>'}`, 'Click to open in the Editor'].filter(Boolean).join('\n');
+  // the same file already shown in this row: a note, not the picture again
+  const key = both ? (flPath(c, 'vpx') || c.popper_path ? flPath(c, 'vpx') + '|' + c.popper_path : '') : st === 'ok' ? flPath(c, own) : st === 'copy' ? flPath(c, oth) : '';
+  let inner;
+  if (key && seen[key]) inner = `<span class="fl-same" title="The same file as the ${esc(seen[key])} picture">same as ${esc(seen[key])}</span>`;
+  else if (both) inner = `<div class="ov-pair">${flSlot(r, c, 'vpx')}${flSlot(r, c, 'popper')}</div>`;
+  else if (st === 'ok') inner = flSlot(r, c, own);
+  else if (st === 'copy') inner = `<div class="fl-copy">${flSlot(r, c, oth)}</div><small class="mm-copy">copy</small>`;
+  else if (st === 'blank') inner = '<span class="mm-blank">&lt;blank&gt;</span>';
+  else inner = '<span class="muted">-</span>';
+  if (key && !seen[key]) seen[key] = c.key;
+  return `<td class="ov-c" data-t="${esc(r.table)}" data-k="${esc(c.key)}" title="${esc(tip)}">${inner}</td>`;
+}
+function flDraw() {
+  if (CUR_TAB !== 'files') return;
+  $('fl-front').querySelectorAll('button[data-f]').forEach(b => b.className = 'bigbtn f' + (b.dataset.f === G.front ? ' on' : ''));
+  if (!MG) { $('fl-head').innerHTML = ''; $('fl-rows').innerHTML = '<tr><td class="muted">Checking ...</td></tr>'; return; }
+  const rows = MG.rows, cols = mgCols(), both = $('fl-both').checked;
+  $('fl-popper').innerHTML = MG.popper ? '' : '<span class="warn">PinUP Popper was not found: set its folder under Setup.</span>';
+  const pill = (set, key, label, count) => `<button class="pill ${set.has(key) ? 'on' : ''}" data-k="${esc(key)}">${esc(label)} (${count})</button>`;
+  $('fl-status').innerHTML = '<span class="small muted">Show:</span> ' + ['blank', 'copy', 'ok'].map(k => pill(MG_STATUS, k, MG_LABEL[k], rows.filter(r => mgHas(r, k)).length)).join('');
+  $('fl-types').innerHTML = '<span class="small muted">Type:</span> ' + cols.map(c => pill(MG_TYPE, c.key, c.key, rows.filter(r => r.cells.some(x => x.key === c.key && ['blank', 'copy'].includes(mgState(r, x)))).length)).join('')
+    + ' <button class="small" id="fl-type-all">All types</button> <button class="small" id="fl-type-main" title="Playfield, Backglass, ScoreView and Wheel">Main types</button> <button class="small" id="fl-type-vpx" title="Only the types VPX 10.9 itself uses, not the ones only Popper has">VPX types</button>';
+  const toggle = (set, key, store_key) => { set.has(key) ? set.delete(key) : set.add(key); store.setItem(store_key, [...set].join(',') || ' '); FL.page = 0; flDraw(); };
+  $('fl-status').querySelectorAll('button').forEach(b => b.onclick = () => toggle(MG_STATUS, b.dataset.k, 'fitter-mm-status'));
+  $('fl-types').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => toggle(MG_TYPE, b.dataset.k, 'fitter-mm-type'));
+  const types = list => { MG_TYPE = new Set(list); store.setItem('fitter-mm-type', list.join(',')); FL.page = 0; flDraw(); };
+  $('fl-type-all').onclick = () => types(cols.map(c => c.key));
+  $('fl-type-main').onclick = () => types(MM_MAIN);
+  $('fl-type-vpx').onclick = () => types(cols.filter(c => c.vpx).map(c => c.key));
+  const all = flShown(), pg = pageOf(all, FL), show = cols.filter(c => MG_TYPE.has(c.key));
+  pagerDraw('fl', FL, pg);
+  $('fl-table').className = $('fl-big').checked ? 'big' : '';
+  const name = {blank: 'Something is blank', copy: 'Something can be copied', ok: 'Complete', na: 'Popper does not list this table'}, dot = {blank: 'problem', copy: 'review', ok: 'healthy', na: ''};
+  const wrap = $('fl-table').parentNode, at = [wrap.scrollLeft, wrap.scrollTop];
+  $('fl-head').innerHTML = `<tr><th class="ov-first"><input type="checkbox" id="fl-selpage" title="Select all on this page"> Table</th>${show.map(c => `<th>${esc(c.key)}${c.vpx ? '' : '<small>Popper only</small>'}</th>`).join('')}</tr>`;
+  $('fl-rows').innerHTML = pg.rows.map(r => {
+    const seen = {};
+    return `<tr data-t="${esc(r.table)}"><td class="ov-first"><input type="checkbox" class="fl-sel" data-t="${esc(r.table)}" ${FL_SEL.has(r.table) ? 'checked' : ''}> <span class="dot ${dot[mgRowState(r)]}" title="${name[mgRowState(r)]}"></span> ${esc(r.table)}${G.front === 'popper' && !r.known ? ' <span class="small muted" title="Popper has no entry for this table\'s .vpx">not in Popper</span>' : ''}<button class="small fl-edit" data-t="${esc(r.table)}">Edit</button></td>`
+      + show.map(c => { const x = r.cells.find(y => y.key === c.key); return x ? flCell(r, x, both, seen) : '<td></td>'; }).join('') + '</tr>';
+  }).join('') || `<tr><td colspan="${show.length + 1}" class="muted">${rows.length ? 'No table matches the filters.' : 'Not checked yet.'}</td></tr>`;
+  wrap.scrollLeft = at[0]; wrap.scrollTop = at[1];
+  $('fl-selpage').checked = pg.rows.length > 0 && pg.rows.every(r => FL_SEL.has(r.table));
+  $('fl-selpage').onchange = () => { pg.rows.forEach(r => $('fl-selpage').checked ? FL_SEL.add(r.table) : FL_SEL.delete(r.table)); flDraw(); };
+  $('fl-rows').querySelectorAll('.fl-sel').forEach(c => c.onchange = () => { c.checked ? FL_SEL.add(c.dataset.t) : FL_SEL.delete(c.dataset.t); flSelNote(); });
+  $('fl-rows').querySelectorAll('.fl-edit').forEach(b => b.onclick = () => guard(() => openMediaEditor(b.dataset.t, 'files')));
+  $('fl-rows').querySelectorAll('img').forEach(i => i.onerror = () => { i.replaceWith(Object.assign(document.createElement('span'), {className: 'muted', textContent: '\u25B6'})); });  // no picture of it
+  $('fl-rows').querySelectorAll('td.ov-c').forEach(td => td.onclick = () => { pvHide(); guard(() => openMediaEditor(td.dataset.t, 'files', td.dataset.k)); });
+  $('fl-rows').querySelectorAll('.ov-s[data-pv]').forEach(d => {
+    d.onmouseenter = () => { if (d.querySelector('img')) pvShow(d.dataset.path, `${d.dataset.side}: ${d.dataset.name}`, d.dataset.b2s); };
+    d.onmouseleave = pvHide;
+  });
+  flSelNote();
+  $('fl-busy').textContent = MG.running ? '' : MG.error ? 'The check stopped: ' + MG.error : MG.when ? `Checked ${MG.when}` : '';
+  $('fl-again').disabled = !!MG.running;
+}
+$('fl-front').querySelectorAll('button[data-f]').forEach(b => b.onclick = () => { G.front = b.dataset.f; store.setItem('fitter-guide-front', G.front); FL.page = 0; flDraw(); });
+$('fl-both').checked = store.getItem('fitter-mm-both') === '1';
+$('fl-both').onchange = () => { store.setItem('fitter-mm-both', $('fl-both').checked ? '1' : ''); flDraw(); };
+$('fl-big').checked = store.getItem('fitter-ov-big') === '1';
+$('fl-big').onchange = () => { store.setItem('fitter-ov-big', $('fl-big').checked ? '1' : ''); flDraw(); };
+$('fl-search').oninput = () => { FL.page = 0; flDraw(); };
+$('fl-again').onclick = () => guard(() => loadMediaGrid(true));
+$('fl-selall').onclick = () => { flShown().forEach(r => FL_SEL.add(r.table)); flDraw(); };
+$('fl-selnone').onclick = () => { FL_SEL.clear(); flDraw(); };
+$('fl-fixsel').onclick = () => {
+  FX = [];
+  const to = G.front === 'popper' ? 'popper' : 'vpx';
+  for (const r of (MG ? MG.rows : []).filter(r => FL_SEL.has(r.table)))
+    for (const c of mgCells(r)) if (mgState(r, c) === 'copy')
+      FX.push({kind: 'bulk', table: r.table, type: c.key, to, text: `${c.key}: copy from ${mgOther()} to ${mgSide()}`});
+  fxShow(new Set((MG ? MG.rows : []).filter(r => FL_SEL.has(r.table)).map(r => r.table)).size,
+    `Nothing to copy into ${mgSide()} for the tables and types selected. A <blank> has no file on either side: add one in the Editor.`);
+};
+pagerWire('fl', 'fitter-fl-size', FL, flDraw);
 // Inspect first (what needs fixing anywhere), then the Editor (everything about one table, and where it is changed)
-const TABS = {all: ['tab-all'], table: ['tab-pick', 'tab-table'], media: ['tab-media'], overview: ['tab-overview'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
+const TABS = {all: ['tab-all'], table: ['tab-pick', 'tab-table'], media: ['tab-media'], overview: ['tab-overview'], inspect: ['tab-inspect'], files: ['tab-files'], dmd: ['tab-dmd', 'tab-dmd-results'], setup: ['tab-setup']};
 let CUR_TAB = '';
 function showTab(t) {
   if (!TABS[t]) t = 'dmd';
@@ -2940,11 +3185,14 @@ function showTab(t) {
   if (t === 'all') { loadAll(AT_DIRTY); AT_DIRTY = false; }
   if (t === 'media') guard(() => loadMediaGrid(false));
   if (t === 'overview') { loadAll(AT_DIRTY); AT_DIRTY = false; guard(() => loadMediaGrid(false)); ovDraw(); }
+  if (t === 'inspect') { loadAll(AT_DIRTY); AT_DIRTY = false; guard(() => loadMediaGrid(false)); inDraw(); }
+  if (t === 'files') { guard(() => loadMediaGrid(false)); flDraw(); }
+  $('main').style.maxWidth = t === 'inspect' || t === 'files' ? 'none' : '';  // the two new pages use the whole window
   if (t === 'setup') loadChanges();
 }
 
 function drawEditorHead() {
-  $('ed-back').style.display = ED_FROM ? '' : 'none'; $('ed-back').textContent = '\u2190 ' + (ED_FROM === 'media' ? 'Media Map' : ED_FROM === 'overview' ? 'Overview' : 'Inspect');
+  $('ed-back').style.display = ED_FROM ? '' : 'none'; $('ed-back').textContent = '\u2190 ' + ({media: 'Media Map (old)', overview: 'Overview (old)', inspect: 'Inspect', files: 'Files'}[ED_FROM] || 'Inspect (old)');
   $('sw-table').classList.toggle('empty', !SWT);
   $('sw-none').style.visibility = SWT ? '' : 'hidden';
   $('ed-undo').disabled = !(SW && SW.undo); $('ed-launch').disabled = !SWT;
@@ -2955,7 +3203,7 @@ function drawEditorHead() {
 $('ed-undo').onclick = () => guard(async () => { await screensFor('/api/screens-undo', {table: SWT}); await loadLoop(); });
 $('ed-launch').onclick = () => guard(async () => { const r = await api('/api/launch', {tables: [SWT]}); banner(r.message, 'ok'); });
 Object.keys(TABS).forEach(k => $('bar-' + k).onclick = () => showTab(k));
-showTab(['all', 'table', 'media', 'overview', 'dmd', 'setup'].includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'all');
+showTab(Object.keys(TABS).includes(store.getItem('fitter-tab')) ? store.getItem('fitter-tab') : 'inspect');
 $('sw-apply').onclick = () => guard(() => screensFor('/api/screens-apply', {table: SWT, want: WANT}));
 $('sw-reset').onclick = () => guard(() => screensFor('/api/screens-reset', {table: SWT}));
 $('sw-undo').onclick = () => guard(() => screensFor('/api/screens-undo', {table: SWT}));

@@ -30,7 +30,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 - 👀 **What Shows Where & When**: what each screen shows in the PinUP Popper menu, in VPX's table selector and while the table runs, with blank and default screens marked
 - 🎞️ **MediaLoop per table**: see which tables use VPX MediaLoop and which could, switch it on or off per window, pick the videos and pictures it plays on each window, give each one a run time (seconds, to its end, stay, random, loop, once), shuffle, crossfade, and show it instead of the table's B2S or PuP pack only where you say so
 - 📜 **Last run**: which monitor each window really opened on and which files were missing, read from VPX's log
-- 🧪 **Overview** (trial): the three above on one page, with a thumbnail of every file
+- 🧪 **New Inspect and Files** (trial): Compact and Full views, and every file as a picture
 - 🗂️ **Media Map**: every table against every media type for your front end: its own file, one you can copy, or blank. Click a cell to fix it, or copy many at once after approving the list
 - 🎯 **DMD position found for you**: scans your tables and measures each one's own FullDMD video or picture, whatever its shape
 - 🎞️ **PuP packs, Popper media and backglass (B2S) art** are all measured
@@ -49,7 +49,7 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 - [Quick install](#-quick-install-5-minutes)
 - [Inspect](#-inspect)
 - [Editor](#%EF%B8%8F-editor)
-- [Overview](#-overview-trial)
+- [New Inspect and Files](#-new-inspect-and-files-trial)
 - [Media Map](#%EF%B8%8F-media-map)
 - [DMD Position](#-dmd-position)
 - [Setup](#%EF%B8%8F-setup): folders, MediaLoop, changes, updates
@@ -256,17 +256,19 @@ A monitor is listed once VPX has used it (on Windows, **Screen Defaults** under 
 
 ---
 
-## 🧪 Overview (trial)
+## 🧪 New Inspect and Files pages (trial)
 
-Inspect, Blank screens and the Media Map on one page, to compare with the separate pages. The front end, search, status
-filter, ticks and **Fix selected** stay as you switch views:
+The Overview is now two pages, **Inspect** and **Files**, first in the top bar. The earlier pages stay, marked
+**(old)**, to compare with.
 
-- **Inspect**: the same rows and **What shows where and when** grid.
-- **Screens**: every table's monitors, in the menu and while playing.
-- **Files**: every table against every type, with a thumbnail of each file, 10.9 and Popper side by side (**✓** has
-  one, **✗** none). Hover for a larger picture and the file names, click a cell to open it in the Editor, or tick
-  **Large thumbnails**. Video thumbnails need ffmpeg; without it a video shows **▶**.
-- **Fix selected** also offers, unticked, copies into the other front end, in case you switch later.
+- **Inspect** has two views: **Compact** (one row per table, open one for its detail) and **Full** (every table's
+  screens side by side, in the menu and while playing, each screen in its own colour, with no *Playing* under the
+  playfield). **Show Popper's / VPX 10.9's menu too** works in both. Point at a file name in Full to see its picture.
+- **Files** is the Media Map with a picture of every file, 10.9 and Popper, and all the Media Map's filters (front end,
+  **Show both sides**, **Blank / Can be copied / Complete**, types with **All types**, **Main types** and **VPX
+  types**, search, **Fix selected**). A file used for several types of a table is shown once; the others say
+  **same as** it. Point at a picture to see it larger. Video pictures need ffmpeg.
+- **Per page** (25 to All) keeps a long list quick to draw. Both pages use the whole window.
 
 ---
 

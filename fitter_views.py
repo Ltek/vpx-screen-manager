@@ -61,18 +61,18 @@ def _defaults(pinup: Path, given: str) -> Path | None:
 ROLE = {"Backglass": "Backglass", "ScoreView": "FullDMD", "Topper": "Topper"}  # the page's short names
 
 
-def _item(role: str, text: str, tag: str = "", title: str = "", file: str = "", label: str = "") -> dict[str, str]:
+def _item(role: str, text: str, tag: str = "", title: str = "", file: str = "", label: str = "", path: str = "") -> dict[str, str]:
     """``role``: what it is (the page leaves it out under a column of that name); ``label``: a small heading such as
-    Wheel; ``file``: a second line naming the file; ``title``: shown on hover."""
-    return {"role": role, "text": text, "tag": tag, "title": title, "file": file, "label": label}
+    Wheel; ``file``: a second line naming the file; ``title``: shown on hover; ``path``: the file itself, for a picture."""
+    return {"role": role, "text": text, "tag": tag, "title": title, "file": file, "label": label, "path": path}
 
 
 def _file(role: str, files: list[Path], tag: str = "") -> dict[str, str]:
-    return _item(role, media._more([f.name for f in files]), tag)
+    return _item(role, media._more([f.name for f in files]), tag, path=str(files[0]) if files else "")
 
 
 def _wheel(files: list[Path], missing: str) -> dict[str, str]:
-    return (_item("", files[0].name, label="Wheel") if files else _item("", "no image", title=missing, label="Wheel"))
+    return (_item("", files[0].name, label="Wheel", path=str(files[0])) if files else _item("", "no image", title=missing, label="Wheel"))
 
 
 class Cabinet:

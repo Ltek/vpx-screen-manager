@@ -1,5 +1,16 @@
 # Changelog
 
+## v2027.01.02.83
+
+- **The Overview is now two new pages, Inspect and Files.** The earlier Inspect, Media Map and Overview stay, marked
+  **(old)**, at the end of the top bar.
+  - **Inspect**: **Compact** (the rows) and **Full** (every screen side by side) views. In Full each screen has its
+    own colour, the playfield has no *Playing* column, the *Table* heading is gone, each table link is its own
+    address, and pointing at a file shows its picture. **Show Popper's / VPX 10.9's menu too** works in both views.
+  - **Files**: the Media Map's filters (front end, **Show both sides**, **Show**, types with a new **VPX types**
+    button, search, **Fix selected**) over pictures of the files. A file used for several types is shown once.
+  - Both: **Per page**, the whole window's width, larger coloured **View** and **Recommend fixes for** buttons.
+
 ## v2027.01.01.82
 
 - **Overview tab (trial)**: Inspect, Blank screens and the Media Map on one page; the separate pages are unchanged.
