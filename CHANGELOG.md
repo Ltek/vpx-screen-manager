@@ -1,5 +1,17 @@
 # Changelog
 
+## v2027.01.02.87
+
+- **The old Inspect, Media Map and Overview pages are gone**: Inspect and Files replace them. A page you had open
+  opens as its new one.
+- **Status bar, Files**: counts the empty file slots (each table's type with no file for your front end, in the types
+  shown on Files), adding **N can be auto-fixed** only when a copy from the other side would fill some. Clicking it opens
+  Files on those cells.
+- **What shows where and when** is easier to read: each screen has its own colour (as in Full), the monitor's name is in
+  small letters beside the role (**FullDMD** (HETECH)), the menu and Playing rows have their own colour, and the text is
+  brighter. Its **Fix** and **Ignore** buttons work on the new Inspect.
+- README: Inspect and Files sections and new screenshots for them.
+
 ## v2027.01.02.86
 
 - **A blank screen is a Problem, other missing media a Review**, counted separately: Inspect's Problem / Review /

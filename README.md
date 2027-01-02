@@ -25,13 +25,13 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 
 - 🖥️ **Screens at a glance**: your monitors drawn left to right, each labeled with what it shows, down to the media file for the table you pick
 - 🔀 **Screen Swapper**: set your screen defaults, or put the FullDMD on the backglass monitor (or the other way round) for one table
-- 📋 **Inspect first**: **Blank screens** lists every table with a screen showing nothing, in the menu and while playing; choose your front end (PinUP Popper or VPX 10.9's own), then every table as Problem, Review or Healthy; a row opens to what shows where and when, (Popper's default media counts as missing), and **Fix selected** does every fix the app can make for the tables you tick, after you see the list
+- 📋 **Inspect first**: choose your front end (PinUP Popper or VPX 10.9's own), then every table as Problem, Review or Healthy, in a **Compact** list (open a row for what shows where and when) or **Full**, every screen of every table side by side; **Fix selected** does every fix the app can make for the tables you tick, after you see the list
 - 🕹️ **PinUP Popper screens** drawn inside your monitors, with the ones Popper keeps on during play
 - 👀 **What Shows Where & When**: what each screen shows in the PinUP Popper menu, in VPX's table selector and while the table runs, with blank and default screens marked
 - 🎞️ **MediaLoop per table**: see which tables use VPX MediaLoop and which could, switch it on or off per window, pick the videos and pictures it plays on each window, give each one a run time (seconds, to its end, stay, random, loop, once), shuffle, crossfade, and show it instead of the table's B2S or PuP pack only where you say so
 - 📜 **Last run**: which monitor each window really opened on and which files were missing, read from VPX's log
-- 🧪 **New Inspect and Files** (trial): Compact and Full views, and every file as a picture
-- 🗂️ **Media Map**: every table against every media type for your front end: its own file, one you can copy, or blank. Click a cell to fix it, or copy many at once after approving the list
+- 🗂️ **Files**: every table against every media type for your front end, as pictures of the files: its own file, one you can copy, or blank. Click a cell to fix it, drop a file on it, or copy many at once after approving the list
+- 📥 **Drag and drop**: drop a file from File Explorer onto a cell, or drag a picture to another cell of the table; it always asks first
 - 🎯 **DMD position found for you**: scans your tables and measures each one's own FullDMD video or picture, whatever its shape
 - 🎞️ **PuP packs, Popper media and backglass (B2S) art** are all measured
 - ✋ **Adjust by hand** on a large picture: drag, resize or draw the DMD box, arrow keys, per-edge nudges
@@ -48,9 +48,8 @@ the [MediaLoop](https://github.com/Ltek/vpx-medialoop) plugin.
 - [Screenshots](#-screenshots)
 - [Quick install](#-quick-install-5-minutes)
 - [Inspect](#-inspect)
+- [Files](#%EF%B8%8F-files)
 - [Editor](#%EF%B8%8F-editor)
-- [New Inspect and Files](#-new-inspect-and-files-trial)
-- [Media Map](#%EF%B8%8F-media-map)
 - [DMD Position](#-dmd-position)
 - [Setup](#%EF%B8%8F-setup): folders, MediaLoop, changes, updates
 - [Safe by default](#%EF%B8%8F-safe-by-default)
@@ -68,7 +67,15 @@ The screenshots show a made-up vPin.
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="screenshots/all-tables.png"><img src="screenshots/all-tables.png" width="100%" alt="Inspect: the front end chosen, a row opened with what shows where and when and the fix for each gap"></a><br><sub>Inspect: status dots, a column per kind, one row opened (made-up tables)</sub>
+      <a href="screenshots/inspect.png"><img src="screenshots/inspect.png" width="100%" alt="Inspect, Compact: the status bar, a row opened with what shows where and when"></a><br><sub>Inspect, Compact: one row opened, the status bar above (made-up tables)</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="screenshots/inspect-full.png"><img src="screenshots/inspect-full.png" width="100%" alt="Inspect, Full: every table's screens in the menu and while playing"></a><br><sub>Inspect, Full: each screen in its own colour (made-up tables)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="screenshots/files.png"><img src="screenshots/files.png" width="100%" alt="Files: a picture of every table's files, VPX and Popper"></a><br><sub>Files: every table's files as pictures (made-up tables)</sub>
     </td>
     <td width="50%" valign="top">
       <a href="screenshots/table.png"><img src="screenshots/table.png" width="100%" alt="Editor: everything about one table"></a><br><sub>Editor: one table, its health, screens and Undo</sub>
@@ -84,39 +91,25 @@ The screenshots show a made-up vPin.
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="screenshots/blank-screens.png"><img src="screenshots/blank-screens.png" width="100%" alt="Blank screens: every table with a screen showing nothing"></a><br><sub>Blank screens: each table's screens in the menu and while playing (made-up tables)</sub>
-    </td>
-    <td></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="screenshots/overview.png"><img src="screenshots/overview.png" width="100%" alt="Overview, Files view: a thumbnail of every table's files, 10.9 and Popper"></a><br><sub>Overview, Files view: every table's files with thumbnails (made-up tables)</sub>
-    </td>
-    <td></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="screenshots/media.png"><img src="screenshots/media.png" width="100%" alt="Media Map: every table against every media type"></a><br><sub>Media Map: each table's media for your front end (made-up tables)</sub>
-    </td>
-    <td width="50%" valign="top">
       <a href="screenshots/media-editor.png"><img src="screenshots/media-editor.png" width="100%" alt="Editor, Media: a row per type, one opened with previews and copy"></a><br><sub>Editor, Media: a row per type, one opened to preview and copy (made-up media)</sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="screenshots/media-replace.png"><img src="screenshots/media-replace.png" width="100%" alt="Editor, Media: a name that is taken offers Replace, and the old file is kept"></a><br><sub>Editor, Media: copy between the boxes; when the name is taken, Replace keeps the old file</sub>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="screenshots/dmd-position.png"><img src="screenshots/dmd-position.png" width="100%" alt="DMD Position: each table's media with the new DMD in red"></a><br><sub>DMD Position: each table's media with the new DMD in red</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="screenshots/large-picture.png"><img src="screenshots/large-picture.png" width="100%" alt="The large picture: move and resize the DMD by hand"></a><br><sub>The large picture: move and resize the DMD by hand</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="screenshots/large-picture.png"><img src="screenshots/large-picture.png" width="100%" alt="The large picture: move and resize the DMD by hand"></a><br><sub>The large picture: move and resize the DMD by hand</sub>
-    </td>
-    <td width="50%" valign="top">
       <a href="screenshots/health.png"><img src="screenshots/health.png" width="100%" alt="Show: a problem drawn on your screens, with Fix"></a><br><sub>Show: a problem drawn on your screens, with Fix</sub>
     </td>
+    <td></td>
   </tr>
 </table>
 
@@ -137,38 +130,42 @@ after you close the page.
 
 ## 📋 Inspect
 
-The app opens here. First choose the front end you start your tables from: **PinUP Popper** or **VPX 10.9's own
-front end** (remembered). The media check then looks only at what that one shows, and each table is a **Problem**
-(something does not work as set), **Review** (it lacks media for your front end) or **Healthy**. The checks run by
-themselves at start and their results are kept for the next start; **Check again** runs them anew. After a change
-anywhere in the app, that table's row is checked again.
+The app opens here. First choose the front end you start your tables from under **Recommend fixes for**: **PinUP
+Popper** or **VPX 10.9's own front end** (remembered). The media check then looks only at what that one shows, and each
+table is a **Problem**, **Review** or **Healthy**. The checks run by themselves at start and their results are kept for
+the next start; **Check again** runs them anew. After a change anywhere in the app, that table's row is checked again.
 
-- **Show**: Problem, Review and Healthy, with counts; pick any of them together.
-- **Kind**: Screens and layout, MediaLoop, your front end's menu media, Playing media; pick one or more.
-- **Search** by table name.
-- Each table is one row: a dot for its status (red a problem, yellow something missing, green fine), then a column
-  each for **Screens / Layout**, **MediaLoop settings** (MediaLoop set up in a way that will not show), your front
-  end's **menu** and **Playing**, with a red chip for problems and a yellow one for what is missing. Open it (**▸**, one row at a time) for the details:
+- **Problem** (red): something does not work as set (the screen checks below, MediaLoop set where it will not show),
+  or a screen shows nothing (the playfield, backglass, ScoreView or topper; the wheel aside). **Review** (amber): other
+  media is missing, such as a loading video, a wheel or Popper's default media. **Healthy** (green): nothing to do.
+- The **status bar** under the page buttons shows these counts on every page, and Files' empty file slots (with how
+  many a copy would fill). Its border is red, amber or green; click a count to open the page on those tables.
+- **Compact** view, one row per table: the pencil (opens the Editor), the status dot, then a column each for **Screens
+  / Layout**, **MediaLoop settings**, your front end's **menu** and **Playing**, with a red chip for problems and blank
+  screens and an amber one for other missing media. Point at a chip to see what it counts; click it to open the table at
+  that part. The magnifier (blue while open) opens a row:
   - each problem, tagged with its kind, with **Show** to see it drawn on your screens
-  - **What shows where and when**, one column per monitor: your front end's menu (while you choose and load a table)
-    and **Playing**. For Popper, a screen with no file of its own is **Missing**, and one where Popper shows its
-    **Default media** counts as missing too. While playing, every monitor should be drawn by VPX (the table's B2S
-    backglass, a PuP pack, its own screen or MediaLoop): a window nothing draws, or that shows only the plain DMD, is
-    missing. **Show … too** adds the other front end's menu row. Gaps with no screen of their own (Popper's Loading
-    video, for example) are listed under the grid.
-- **Blank screens** (one click) lists only the tables with a screen that shows nothing, one row per table, with a
-  **Menu** and a **Playing** column for each monitor. Each says what the screen shows (a file name, B2S backglass, PuP
-  pack, MediaLoop, Table) or **\<blank\>**, **\<popper default\>** or **\<live DMD only\>**. Click one of those to open
-  the table in the Editor at that type.
+  - **What shows where and when**, one coloured column per monitor (its role, then the monitor's name): your front
+    end's menu and **Playing**. While playing, every monitor should be drawn by VPX (the table's B2S backglass, a PuP
+    pack, its own screen or MediaLoop). Gaps with no screen of their own (Popper's Loading video, for example) are
+    listed under the grid, with **Fix** and **Ignore**.
+- **Full** view: every table's screens side by side, in the menu and while playing (the playfield has no Playing
+  column: it shows the table). Each entry says what the screen shows, or **\<blank\>**, **\<popper default\>** or
+  **\<live DMD only\>** (the DMD the table draws as it runs, with no picture or video of its own behind it). Click one
+  of those to open the table in the Editor at that type.
+- **Show Popper's / VPX 10.9's menu too** adds the other front end's menu in both views. **Show**, **Kind**, **Search**
+  and **Per page** (25 to All) filter the list; the page uses the whole window.
+- Point at a file name to see its picture, **drop a file** on a cell to add it, or **drag a picture** to another cell of
+  the table to copy it (see [Files](#%EF%B8%8F-files)).
 - **Fix selected**: tick tables (or **Select all shown**), then **Fix selected** lists every fix the app can make for
   them: the screen fixes, copies from the side that has a file, MediaLoop put first where it has the file but another
   plugin wins, and switching MediaLoop on. Untick what you do not want, then **Fix these**. Each file is backed up
   first, nothing is overwritten, and each table's Undo takes its change back. Media no side has yet is added in the
   Editor.
-- **Edit** opens the table in the Editor. Inspect only shows; changes are made in the Editor or with Fix selected.
 
 **Recommended:** let VPX draw every monitor while a table plays, and do not keep Popper's own screens on during play.
-VPX then owns each screen, MediaLoop lets you choose the files per table, and nothing sits over a VPX window.
+VPX then owns each screen, MediaLoop lets you choose the files per table, and nothing sits over a VPX window. The app
+shows this under **Recommended setup** on Inspect and Files, and in the Editor.
 
 **Problem** means something does not work as set: a screen check below, or MediaLoop set for a window where it will
 not show (a file not found, a run time it would not read, the B2S backglass, a PuP pack or the table's own screen
@@ -193,6 +190,32 @@ The screen checks (**Show** draws your screens with the problem one marked in re
 | Popper starting VPX with other settings, or keeping a screen on over a VPX window | Change it in Popper |
 | Backglass art with no place for the DMD | Apply it under DMD Position |
 
+
+---
+
+## 🗂️ Files
+
+Every table's media at a glance: one row per table, one column per type, for the front end you choose (**PinUP Popper**
+or **VPX 10.9**, the same choice as on Inspect), as a picture of each file. It is checked by itself at start and the
+result is kept; **Check again** runs it anew.
+
+- **Cells**: a picture with **✓** when the table has its own file for your front end, a faded one marked **copy** when
+  only the other side has it, **\<blank\>** when neither does. **Show both sides** shows VPX and Popper side by side.
+  Point at a picture to see it larger; **Large thumbnails** makes them bigger. Video pictures need ffmpeg.
+- **A picture is drawn once.** The app compares the files' content, so the same picture on both sides of a cell is one
+  picture (**VPX = Popper**), and one already drawn for another type of the table says **same as** it. The Editor also
+  says which other file a file equals.
+- **Click a cell** (or the pencil) to open the table in the Editor at that type; **← Files** brings you back.
+- **Show**: **Blank**, **Can be copied** and **Complete**, with counts. **Type**: pick any, or **All types**, **Main
+  types** (Playfield, Backglass, ScoreView, Wheel) or **VPX types** (those VPX 10.9 itself uses). **Search** by name,
+  **Per page** (25 to All).
+- **Drop a file from File Explorer** on a cell to add it there, or **drag a picture** to another cell of the same table
+  to copy it. Both work on Inspect's grids and the Editor too, and always ask first: the type (when a screen has more
+  than one), VPX and/or Popper, **Replace**, and for a copy the name it would get. Nothing is overwritten; **Undo last
+  change** takes it back. Each can be switched off under **Setup**.
+- **Fix selected**: tick tables, then approve the list of copies into your front end for the types shown. Nothing is
+  overwritten, and each table's **Undo last change** takes its copy back. A **\<blank\>** has no file on either side:
+  drop one on it, or add one in the Editor.
 
 ---
 
@@ -253,51 +276,6 @@ section made it, and **Launch** starts the table.
 - **Refresh table info**, next to the table picker, reads the table's files again.
 
 A monitor is listed once VPX has used it (on Windows, **Screen Defaults** under Setup also lists the others).
-
----
-
-## 🧪 New Inspect and Files pages (trial)
-
-The Overview is now two pages, **Inspect** and **Files**, first in the top bar. The earlier pages stay, marked
-**(old)**, to compare with.
-
-- **Inspect** has two views: **Compact** (one row per table, open one for its detail) and **Full** (every table's
-  screens side by side, in the menu and while playing, each screen in its own colour, with no *Playing* under the
-  playfield). **Show Popper's / VPX 10.9's menu too** works in both. Point at a file name in Full to see its picture.
-- **Files** is the Media Map with a picture of every file, 10.9 and Popper, and all the Media Map's filters (front end,
-  **Show both sides**, **Blank / Can be copied / Complete**, types with **All types**, **Main types** and **VPX
-  types**, search, **Fix selected**). A picture is drawn once: the same content on both sides of a cell is one
-  picture (**10.9 = Popper**), and one already drawn for another type of the table says **same as** it. Point at a
-  picture to see it larger, here, on Inspect and in the Editor, where a file also says which other file it equals.
-  Video pictures need ffmpeg.
-- **Edit** is a pencil, left of the status dot on Inspect and Files.
-- **Problem and Review are counted apart.** A screen that shows nothing (the wheel aside) is a **Problem**; any other
-  media that is missing is a **Review**. The bar under the page buttons shows both counts and Files' (click one to
-  filter), with a red, amber or green border. In Compact a **blank** chip is red and a **missing** chip amber: point at
-  one to see what it counts, click it to open that table at the part it is about. **Recommended setup** (the ⓘ
-  button) is on Inspect and Files and in the Editor.
-- **Drop a file on a cell** (Files, Inspect's grids and the Editor) to add it for that table and type, or **drag a
-  picture to another cell of the same table** to copy it. Both ask first (type, VPX and/or Popper, **Replace**, and
-  what the copy would be called) and **Undo last change** takes either back. Each can be switched off under **Setup**.
-- **Per page** (25 to All) keeps a long list quick to draw. Both pages use the whole window.
-
----
-
-## 🗂️ Media Map
-
-Every table's media at a glance: one row per table, one column per type, for the front end you choose (**PinUP Popper**
-or **VPX 10.9**, the same choice as on Inspect). It is checked by itself at start and the result is kept; **Check
-again** runs it anew.
-
-- **Cells**: **✓** the table has its own file for your front end, **copy** it has none but the other side does,
-  **\<blank\>** neither side has one. Hover a cell for the file names. **Show both sides** adds what 10.9 and Popper
-  each have.
-- **Click a cell** (or **Edit**) to open the table in the Editor at that type; **← Media Map** brings you back.
-- **Show**: **Blank**, **Can be copied** and **Complete**, with counts. **Type**: starts on Playfield, Backglass,
-  ScoreView and Wheel; pick others, **All types** or **Main types**. **Search** by name.
-- **Fix selected**: tick tables, then approve the list of copies into your front end for the types shown. Nothing is
-  overwritten, and each table's **Undo last change** takes its copy back. A **\<blank\>** has no file on either side:
-  add one in the Editor.
 
 ---
 
@@ -377,7 +355,7 @@ up MediaLoop** when needed. Each asks first and keeps a copy of what it changes.
 - Windows with **Visual Pinball X 10.9**, one folder per table
 - **ffmpeg**. The app searches `tools\ffmpeg.exe` next to it, `PATH`, then your vPin folders (PinUP Popper installs a
   copy). If it finds none, put `ffmpeg.exe` in the `tools` folder or enter its path under Setup.
-- **PinUP Popper** only if you want to compare and copy its media on the Media Map and in the Editor
+- **PinUP Popper** only if you want to compare and copy its media on Files and in the Editor
 - **MediaLoop**, for DMD positions on tables without a PuP pack or backglass art
 
 ---
